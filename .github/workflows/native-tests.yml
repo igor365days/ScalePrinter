@@ -1,0 +1,32 @@
+name: ScalePrinter native tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "applications/scaleprinter/**"
+      - "tests/native/**"
+      - ".github/workflows/native-tests.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run application tests
+        run: |
+          set -euo pipefail
+          sh tests/native/run_scaleprinter_parser_tests.sh
+          sh tests/native/run_scaleprinter_catalog_json_tests.sh
+          sh tests/native/run_scaleprinter_config_tests.sh
+          sh tests/native/run_scaleprinter_catalog_repository_tests.sh
+          sh tests/native/run_scaleprinter_stream_decoder_tests.sh
+          sh tests/native/run_scaleprinter_zpl_forms_tests.sh
+          sh tests/native/run_scaleprinter_print_command_tests.sh
+          sh tests/native/run_scaleprinter_printer_transport_tests.sh
