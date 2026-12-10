@@ -40,6 +40,7 @@ jobs:
         with:
           repository: igor365days/CT
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ct_ref || 'main' }}
+          token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
 
       - name: Check out ScalePrinter APPLICATION
