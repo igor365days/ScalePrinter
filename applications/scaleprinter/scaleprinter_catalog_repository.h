@@ -252,6 +252,62 @@ inline bool loadTemplateAtIndex(uint8_t index, TemplateRecord& destination)
     return (parsed || lookup.found) && !reader.failed && lookup.found;
 }
 
+struct TemplateChunkLookup {
+    uint8_t target;
+    uint8_t current;
+    size_t offset;
+    uint8_t* output;
+    size_t capacity;
+    size_t totalSize;
+    size_t bytesRead;
+    bool found;
+};
+
+inline bool captureTemplateChunk(const TemplateRecord& record, void* context)
+{
+    TemplateChunkLookup* lookup = static_cast<TemplateChunkLookup*>(context);
+    if (lookup == nullptr || lookup->output == nullptr) return false;
+    if (lookup->current != lookup->target) {
+        ++lookup->current;
+        return true;
+    }
+    lookup->totalSize = sizeof(record);
+    if (lookup->offset > lookup->totalSize) return false;
+    size_t count = lookup->totalSize - lookup->offset;
+    if (count > lookup->capacity) count = lookup->capacity;
+    if (count != 0) {
+        const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&record);
+        memcpy(lookup->output, bytes + lookup->offset, count);
+    }
+    lookup->bytesRead = count;
+    lookup->found = true;
+    return false;
+}
+
+inline bool readTemplateAtIndexChunk(uint8_t index, size_t offset,
+                                     uint8_t* output, size_t capacity,
+                                     size_t& totalSize, size_t& bytesRead)
+{
+    totalSize = 0;
+    bytesRead = 0;
+    if (index >= CATALOG_MAX_TEMPLATES || output == nullptr || capacity == 0)
+        return false;
+    size_t fileLength = 0;
+    if (!commonAppFileOpenRead(TEMPLATE_CATALOG_PATH, fileLength)) return false;
+    CatalogFileReader reader = {{0}, 0, 0, fileLength, false};
+    TemplateChunkLookup lookup = {index, 0, offset, output, capacity, 0, 0, false};
+    uint8_t count = 0;
+    const bool parsed = parseTemplateCatalog(
+        readCatalogByte, &reader, fileLength, captureTemplateChunk,
+        &lookup, count);
+    commonAppFileClose();
+    if ((!parsed && !lookup.found) || reader.failed || !lookup.found)
+        return false;
+    totalSize = lookup.totalSize;
+    bytesRead = lookup.bytesRead;
+    return true;
+}
+
 inline bool catalogIdentifierValid(const char* identifier)
 {
     if (identifier == nullptr) return false;
