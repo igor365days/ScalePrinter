@@ -632,20 +632,16 @@ inline bool scalePrinterHandleWebActionResponse(const char* action, const char* 
             recordLength = sizeof(scaleprinter::ProductRecord);
         } else {
             if (index >= scaleprinter::CATALOG_MAX_TEMPLATES) return false;
-            scaleprinter::TemplateRecord record = {};
-            if (!scaleprinter::loadTemplateAtIndex(index, record)) return false;
-            recordBytes = reinterpret_cast<const uint8_t*>(&record);
-            recordLength = sizeof(record);
-            if (offset > recordLength) return false;
-            size_t chunkLength = recordLength - offset;
-            if (chunkLength > outputCapacity - 4) chunkLength = outputCapacity - 4;
-            if (chunkLength > 512) chunkLength = 512;
+            size_t bytesRead = 0;
+            if (!scaleprinter::readTemplateAtIndexChunk(index, offset, output + 4,
+                    outputCapacity - 4 < 512 ? outputCapacity - 4 : 512,
+                    recordLength, bytesRead) || bytesRead == 0)
+                return false;
             output[0] = static_cast<uint8_t>(recordLength);
             output[1] = static_cast<uint8_t>(recordLength >> 8);
             output[2] = static_cast<uint8_t>(recordLength >> 16);
             output[3] = static_cast<uint8_t>(recordLength >> 24);
-            memcpy(output + 4, recordBytes + offset, chunkLength);
-            outputLength = chunkLength + 4;
+            outputLength = bytesRead + 4;
             outputType = 3;
             return true;
         }
