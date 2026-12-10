@@ -182,7 +182,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
     static const char* backupPath = nullptr;
 
     if (!commonAppFileUploadRequestValid(request)) {
-        applicationFileUploadAppError = 1;
+        applicationUploadErrorCode = 1;
         return false;
     }
 
@@ -196,9 +196,9 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
         const char* extension = strrchr(request.filename, '.');
         const bool jsonFile =
             extension != nullptr && strcasecmp(extension, ".json") == 0;
-        if (request.catalogKind == 1) {
+        if (request.context == 1) {
             if (!jsonFile) {
-                applicationFileUploadAppError = 2;
+                applicationUploadErrorCode = 2;
                 return false;
             }
             catalogUpload = true;
@@ -206,13 +206,13 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
             temporaryPath = "/products.tmp";
             targetPath = "/products.json";
             backupPath = "/products.bak";
-        } else if (request.catalogKind == 2 && jsonFile) {
+        } else if (request.context == 2 && jsonFile) {
             catalogUpload = true;
             products = false;
             temporaryPath = "/templates.tmp";
             targetPath = "/templates.json";
             backupPath = "/templates.bak";
-        } else if (request.catalogKind == 2) {
+        } else if (request.context == 2) {
             const bool supportedAsset =
                 extension != nullptr &&
                 (strcasecmp(extension, ".zpl") == 0 ||
@@ -221,11 +221,11 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
                  strcasecmp(extension, ".jpeg") == 0 ||
                  strcasecmp(extension, ".svg") == 0);
             if (!supportedAsset) {
-                applicationFileUploadAppError = 3;
+                applicationUploadErrorCode = 3;
                 return false;
             }
             if (!commonAppFileMakeDirectory("/templates")) {
-                applicationFileUploadAppError = 4;
+                applicationUploadErrorCode = 4;
                 return false;
             }
             char canonicalFilename[64];
@@ -233,12 +233,12 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
                     request.filename, canonicalFilename, sizeof(canonicalFilename)) ||
                 !scaleprinter::catalogAssetNameValid(
                     canonicalFilename, strcasecmp(extension, ".zpl") != 0)) {
-                applicationFileUploadAppError = 3;
+                applicationUploadErrorCode = 3;
                 return false;
             }
             const size_t filenameLength = strlen(canonicalFilename);
             if (filenameLength + 12 > sizeof(assetTargetPath)) {
-                applicationFileUploadAppError = 3;
+                applicationUploadErrorCode = 3;
                 return false;
             }
             catalogUpload = false;
@@ -249,11 +249,11 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
             targetPath = assetTargetPath;
             backupPath = nullptr;
         } else {
-            applicationFileUploadAppError = 3;
+            applicationUploadErrorCode = 3;
             return false;
         }
         if (products && !scaleprinter::recoverProductCatalogBackup()) {
-            applicationFileUploadAppError = 6;
+            applicationUploadErrorCode = 6;
             return false;
         }
         // Enforce the product catalog limit before creating the temporary file.
@@ -261,7 +261,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
             ? scaleprinter::PRODUCT_CATALOG_IMPORT_MAX_BYTES
             : COMMON_APP_FILE_UPLOAD_TOTAL_MAX;
         if (request.totalSize != 0 && request.totalSize > uploadLimit) {
-            applicationFileUploadAppError = 8;
+            applicationUploadErrorCode = 8;
             return false;
         }
         size_t freeBytes = 0;
@@ -269,7 +269,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
             ? request.totalSize : uploadLimit;
         if (products && (!commonAppFileFreeBytes(freeBytes) ||
                          freeBytes < requiredBytes)) {
-            applicationFileUploadAppError = 8;
+            applicationUploadErrorCode = 8;
             return false;
         }
         // Match the proven legacy ScalePrinter upload sequence:
@@ -279,7 +279,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
         // must not reject an otherwise writable upload target.
         (void)commonAppFileRemove(temporaryPath);
         if (!commonAppFileOpenWrite(temporaryPath)) {
-            applicationFileUploadAppError = 6;
+            applicationUploadErrorCode = 6;
             return false;
         }
         expectedSizeKnown = request.totalSize != 0;
@@ -290,7 +290,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
     }
 
     if (!active) {
-        applicationFileUploadAppError = 7;
+        applicationUploadErrorCode = 7;
         return false;
     }
 
@@ -298,12 +298,12 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
     {
         if (writtenBytes > expectedBytes ||
             request.length > expectedBytes - writtenBytes) {
-            applicationFileUploadAppError = 8;
+            applicationUploadErrorCode = 8;
             return false;
         }
         const size_t written = commonAppFileWrite(request.data, request.length);
         if (written != request.length) {
-            applicationFileUploadAppError = 9;
+            applicationUploadErrorCode = 9;
             return false;
         }
         writtenBytes += written;
@@ -425,12 +425,6 @@ inline void appLoop()
         return;
     }
 
-    commonPublishApplicationWeightSnapshot(
-        scaleprinter::getLatestWeightKg(),
-        scaleprinter::getDecodedWeightCount() != 0,
-        scaleprinter::hasStableWeight(),
-        scaleprinter::isUartReady());
-
     const uint32_t decodedAfter = scaleprinter::getDecodedWeightCount();
     if (decodedAfter != decodedBefore &&
         decodedAfter != scalePrinterHandledWeightCount) {
@@ -449,7 +443,7 @@ inline int appStop()
     return 0;
 }
 
-inline bool appHandleCatalogItem(const char* action, const char* payload,
+inline bool scalePrinterHandleWebActionResponse(const char* action, const char* payload,
                                size_t payloadLength, uint8_t* output,
                                size_t outputCapacity, size_t& outputLength,
                                uint8_t& outputType)
@@ -589,7 +583,7 @@ inline bool appHandleCatalogItem(const char* action, const char* payload,
     return false;
 }
 
-inline bool appHandleWebAction(const char* action, const char* payload, size_t payloadLength)
+inline bool scalePrinterHandleWebActionCommand(const char* action, const char* payload, size_t payloadLength)
 {
     if (action != nullptr && strcmp(action, "template-clear") == 0)
         return payloadLength == 0 && scaleprinter::clearTemplateStorage();
@@ -694,7 +688,22 @@ inline bool appHandleWebAction(const char* action, const char* payload, size_t p
 }
 
 
-// Upload kind is selected by a dedicated COMMON endpoint, never by a multipart query argument.
+inline bool appHandleWebAction(const char* action, const char* payload,
+                               size_t payloadLength, uint8_t* response,
+                               size_t responseCapacity, size_t& responseLength,
+                               uint8_t& responseType)
+{
+    responseLength = 0;
+    responseType = 0;
+    if (scalePrinterHandleWebActionResponse(action, payload, payloadLength,
+            response, responseCapacity, responseLength, responseType))
+        return true;
+    responseLength = 0;
+    responseType = 0;
+    return scalePrinterHandleWebActionCommand(action, payload, payloadLength);
+}
+
+// APPLICATION-owned catalog, template, and profile pages.
 inline void appCatalogPage(bool products)
 {
     beginHtmlStreamResponse();
@@ -1189,4 +1198,229 @@ inline void appWebPage()
     html += "</div>";
     htmlFooterStream(html);
     html.finish();
+}
+
+static void handleScalePrinterProductsPage() { appCatalogPage(true); }
+static void handleScalePrinterTemplatesPage() { appCatalogPage(false); }
+static void handleScalePrinterProfilesPage() { appScaleProfilesPage(); }
+static void handleScalePrinterSettingsPage() { appSettingsPage(); }
+static void handleScalePrinterTemplateBuilderPage() { appTemplateBuilderPage(); }
+
+static void handleScalePrinterWeightStatus()
+{
+    commonWebSendHeader("Cache-Control", "no-store");
+    char response[112];
+    const bool valid = scaleprinter::getDecodedWeightCount() != 0;
+    snprintf(response, sizeof(response),
+        "{\"ok\":true,\"uart\":%s,\"valid\":%s,\"stable\":%s,\"weight\":%.4f}",
+        scaleprinter::isUartReady() ? "true" : "false",
+        valid ? "true" : "false",
+        scaleprinter::hasStableWeight() ? "true" : "false",
+        static_cast<double>(scaleprinter::getLatestWeightKg()));
+    commonWebSend(200, "application/json; charset=UTF-8", response);
+}
+
+static void handleScalePrinterCatalogItem()
+{
+    if (!commonWebHasArg("kind")) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "missing kind");
+        return;
+    }
+
+    const String kind = commonWebArg("kind");
+    const bool selected = commonWebHasArg("selected") && commonWebArg("selected") == "1";
+    const String indexText = commonWebHasArg("index") ? commonWebArg("index") : String();
+    const String offsetText = commonWebHasArg("offset") ? commonWebArg("offset") : String();
+    const char* action = nullptr;
+    char payload[6] = {};
+    size_t payloadLength = 0;
+
+    if (kind == "product-json") {
+        if (offsetText.length() == 0 || offsetText.length() > 5) {
+            commonWebSend(400, "text/plain; charset=UTF-8", "invalid offset");
+            return;
+        }
+        for (size_t i = 0; i < offsetText.length(); ++i) {
+            if (offsetText[i] < '0' || offsetText[i] > '9') {
+                commonWebSend(400, "text/plain; charset=UTF-8", "invalid offset");
+                return;
+            }
+        }
+        memcpy(payload, offsetText.c_str(), offsetText.length());
+        payloadLength = offsetText.length();
+        action = "product-catalog-chunk";
+    } else if (kind == "print-diagnostic") {
+        action = "print-diagnostic";
+    } else if (selected) {
+        if (kind == "product") action = "product-current";
+        else if (kind == "template") action = "template-current";
+    } else {
+        if (indexText.length() == 0 || indexText.length() > 2) {
+            commonWebSend(400, "text/plain; charset=UTF-8", "invalid index");
+            return;
+        }
+        uint8_t index = 0;
+        for (size_t i = 0; i < indexText.length(); ++i) {
+            if (indexText[i] < '0' || indexText[i] > '9') {
+                commonWebSend(400, "text/plain; charset=UTF-8", "invalid index");
+                return;
+            }
+            index = static_cast<uint8_t>(index * 10 + indexText[i] - '0');
+        }
+        if (kind == "product" && index < 50) action = "catalog-product";
+        else if (kind == "template" && index < 10) action = "catalog-template";
+        if (action != nullptr) {
+            const int length = snprintf(payload, sizeof(payload), "%u", index);
+            if (length <= 0) action = nullptr;
+            else payloadLength = static_cast<size_t>(length);
+        }
+    }
+
+    if (action == nullptr) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid catalog request");
+        return;
+    }
+
+    uint32_t sequence = 0;
+    if (!commonSubmitApplicationWebAction(action, payload, payloadLength, sequence)) {
+        commonWebSend(409, "text/plain; charset=UTF-8", "application busy");
+        return;
+    }
+
+    const uint32_t startedAt = millis();
+    CommonApplicationWebActionState state;
+    do {
+        state = commonGetApplicationWebActionState(sequence);
+        if (state == CommonApplicationWebActionState::COMPLETED ||
+            state == CommonApplicationWebActionState::FAILED)
+            break;
+        delay(1);
+    } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
+
+    uint8_t response[COMMON_APP_WEB_ACTION_RESPONSE_CAPACITY] = {};
+    size_t responseLength = 0;
+    uint8_t responseType = 0;
+    if (state != CommonApplicationWebActionState::COMPLETED ||
+        !commonCopyApplicationWebActionResponse(sequence, response, sizeof(response),
+                                                responseLength, responseType)) {
+        commonWebSend(state == CommonApplicationWebActionState::FAILED ? 404 : 503,
+                      "text/plain; charset=UTF-8", "catalog item unavailable");
+        return;
+    }
+
+    const char* contentType = responseType == 1
+        ? "application/x-ct-product"
+        : ((responseType == 3 || responseType == 4)
+            ? "application/octet-stream" : "application/x-ct-template");
+    commonWebSetContentLength(responseLength);
+    commonWebSend(200, contentType, "");
+    commonWebSendContent(response, responseLength);
+    commonWebSendContent(nullptr, 0);
+}
+
+static bool requestTemplatePreviewChunk(const char* filename, size_t offset,
+                                        uint8_t* response, size_t responseCapacity,
+                                        size_t& totalSize, size_t& bytesRead)
+{
+    char payload[80];
+    const int payloadLength = snprintf(payload, sizeof(payload), "%s|%lu",
+        filename, static_cast<unsigned long>(offset));
+    if (payloadLength <= 0 || static_cast<size_t>(payloadLength) >= sizeof(payload))
+        return false;
+    uint32_t sequence = 0;
+    if (!commonSubmitApplicationWebAction("template-preview", payload,
+            static_cast<size_t>(payloadLength), sequence)) return false;
+    const uint32_t startedAt = millis();
+    CommonApplicationWebActionState state;
+    do {
+        state = commonGetApplicationWebActionState(sequence);
+        if (state == CommonApplicationWebActionState::COMPLETED ||
+            state == CommonApplicationWebActionState::FAILED) break;
+        delay(1);
+    } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
+    size_t responseLength = 0;
+    uint8_t responseType = 0;
+    if (state != CommonApplicationWebActionState::COMPLETED ||
+        !commonCopyApplicationWebActionResponse(sequence, response, responseCapacity,
+                                                responseLength, responseType) ||
+        responseType != 3 || responseLength < 4) return false;
+    totalSize = static_cast<size_t>(response[0]) |
+        (static_cast<size_t>(response[1]) << 8) |
+        (static_cast<size_t>(response[2]) << 16) |
+        (static_cast<size_t>(response[3]) << 24);
+    bytesRead = responseLength - 4;
+    return totalSize > 0 && totalSize <= COMMON_APP_FILE_UPLOAD_TOTAL_MAX &&
+           bytesRead <= 512 && offset <= totalSize;
+}
+
+static void handleScalePrinterPreview()
+{
+    if (!commonWebHasArg("name")) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "missing preview name");
+        return;
+    }
+    const String name = commonWebArg("name");
+    if (name.length() == 0 || name.length() > 63) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid preview name");
+        return;
+    }
+    char filename[64] = {};
+    memcpy(filename, name.c_str(), name.length());
+    const char* extension = strrchr(filename, '.');
+    const bool imageExtension = extension != nullptr &&
+        (strcasecmp(extension, ".png") == 0 ||
+         strcasecmp(extension, ".jpg") == 0 ||
+         strcasecmp(extension, ".jpeg") == 0 ||
+         strcasecmp(extension, ".svg") == 0);
+    if (!commonAppFileUploadFilenameValid(filename) || !imageExtension) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid preview name");
+        return;
+    }
+
+    uint8_t response[COMMON_APP_WEB_ACTION_RESPONSE_CAPACITY] = {};
+    size_t totalSize = 0;
+    size_t bytesRead = 0;
+    if (!requestTemplatePreviewChunk(filename, 0, response, sizeof(response),
+                                     totalSize, bytesRead) || bytesRead == 0) {
+        commonWebSend(404, "text/plain; charset=UTF-8", "preview unavailable");
+        return;
+    }
+
+    const char* contentType = "application/octet-stream";
+    if (extension != nullptr) {
+        if (strcasecmp(extension, ".png") == 0) contentType = "image/png";
+        else if (strcasecmp(extension, ".jpg") == 0 ||
+                 strcasecmp(extension, ".jpeg") == 0) contentType = "image/jpeg";
+        else if (strcasecmp(extension, ".svg") == 0) contentType = "image/svg+xml";
+    }
+    commonWebSendHeader("Cache-Control", "no-store");
+    commonWebSetContentLength(totalSize);
+    commonWebSend(200, contentType, "");
+    commonWebSendContent(response + 4, bytesRead);
+
+    size_t offset = bytesRead;
+    while (offset < totalSize) {
+        size_t nextTotal = 0;
+        size_t nextBytes = 0;
+        if (!requestTemplatePreviewChunk(filename, offset, response, sizeof(response),
+                                         nextTotal, nextBytes) ||
+            nextTotal != totalSize || nextBytes == 0) return;
+        commonWebSendContent(response + 4, nextBytes);
+        offset += nextBytes;
+    }
+    commonWebSendContent(nullptr, 0);
+}
+
+inline void appRegisterWebRoutes()
+{
+    commonWebRegisterRoute("/products", CommonWebMethod::GET, handleScalePrinterProductsPage);
+    commonWebRegisterRoute("/scale-profiles", CommonWebMethod::GET, handleScalePrinterProfilesPage);
+    commonWebRegisterRoute("/templates", CommonWebMethod::GET, handleScalePrinterTemplatesPage);
+    commonWebRegisterRoute("/application/settings", CommonWebMethod::GET, handleScalePrinterSettingsPage);
+    commonWebRegisterRoute("/templates/builder", CommonWebMethod::GET, handleScalePrinterTemplateBuilderPage);
+    commonWebRegisterRoute("/application/weight-status", CommonWebMethod::GET, handleScalePrinterWeightStatus);
+    commonWebRegisterRoute("/application/catalog-item", CommonWebMethod::GET, handleScalePrinterCatalogItem);
+    commonWebRegisterRoute("/application/preview", CommonWebMethod::GET, handleScalePrinterPreview);
+    commonWebRegisterUploadRoute("/application/products-upload", 1);
+    commonWebRegisterUploadRoute("/application/templates-upload", 2);
 }
