@@ -7,10 +7,10 @@
 
 ## Ecosystem model
 1. Hardware platform: ESP32 controller.
-2. COMMON: shared software level; CT is the platform / controller operating-system layer.
+2. CT (COMMON): one shared controller platform / controller operating-system layer. COMMON and CT are the same entity, not separate layers.
 3. APPLICATION: application layer. ScalePrinter is one application alongside future ScaleServer, TesterRS, etc.
 
-ScalePrinter owns scale parsers/profiles, product catalog/import, label templates, print command generation, ZPL and application UI. CT/COMMON owns lifecycle, Wi-Fi, HTTP server, authorization, physical GPIO/UART ownership, generic TCP, storage services, diagnostics and OTA.
+ScalePrinter owns scale parsers/profiles, product catalog/import, label templates, print command generation, ZPL and application UI. CT owns lifecycle, Wi-Fi, HTTP server, authorization, physical GPIO/UART ownership, generic TCP, storage services, diagnostics and OTA.
 
 ## Current application composition
 Current runtime/build selects one primary APPLICATION. Multiple applications on one controller are a possible future extension subject to CT runtime support and total resource budget; they are not currently implemented.
@@ -27,4 +27,4 @@ Current runtime/build selects one primary APPLICATION. Multiple applications on 
 Live weight endpoint returns valid stable weight, but the page updates only after manual refresh. This remains open until physically/reproducibly retested and documented as fixed.
 
 ## Development
-CT repository is the platform source of truth. Never copy/fork COMMON implementation into ScalePrinter. The CT integration workflow builds the combined firmware; each tested build must identify exact CT and ScalePrinter revisions. See `docs/STATUS.md` for current verified state.
+CT repository is the platform source of truth. Never copy/fork CT implementation into ScalePrinter. The CT integration workflow builds the combined firmware; each tested build must identify exact CT and ScalePrinter revisions. See `docs/STATUS.md` for current verified state.
