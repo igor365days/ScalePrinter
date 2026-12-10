@@ -8,7 +8,7 @@ on:
       - "tests/native/**"
       - ".github/workflows/native-tests.yml"
   pull_request:
-    branches: [main]
+    branches: [main, docs/ecosystem-operating-model]
   workflow_dispatch:
 
 permissions:
