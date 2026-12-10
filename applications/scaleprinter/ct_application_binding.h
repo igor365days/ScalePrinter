@@ -63,6 +63,10 @@ struct ScalePrinterWeightSnapshot {
 static portMUX_TYPE scalePrinterWeightSnapshotMux = portMUX_INITIALIZER_UNLOCKED;
 static ScalePrinterWeightSnapshot scalePrinterWeightSnapshot = {};
 
+// Shared by the synchronous HTTP callbacks (WebServer dispatch is single-threaded).
+// Keep the bounded copy off the Arduino loop stack.
+static uint8_t scalePrinterWebActionResponse[COMMON_APP_WEB_ACTION_RESPONSE_CAPACITY] = {};
+
 inline void scalePrinterPublishWeightSnapshot()
 {
     const ScalePrinterWeightSnapshot snapshot = {
@@ -1332,11 +1336,10 @@ static void handleScalePrinterCatalogItem()
         delay(1);
     } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
 
-    uint8_t response[COMMON_APP_WEB_ACTION_RESPONSE_CAPACITY] = {};
     size_t responseLength = 0;
     uint8_t responseType = 0;
     if (state != CommonApplicationWebActionState::COMPLETED ||
-        !commonCopyApplicationWebActionResponse(sequence, response, sizeof(response),
+        !commonCopyApplicationWebActionResponse(sequence, scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
                                                 responseLength, responseType)) {
         commonWebSend(state == CommonApplicationWebActionState::FAILED ? 404 : 503,
                       "text/plain; charset=UTF-8", "catalog item unavailable");
@@ -1349,7 +1352,7 @@ static void handleScalePrinterCatalogItem()
             ? "application/octet-stream" : "application/x-ct-template");
     commonWebSetContentLength(responseLength);
     commonWebSend(200, contentType, "");
-    commonWebSendContent(response, responseLength);
+    commonWebSendContent(scalePrinterWebActionResponse, responseLength);
     commonWebSendContent(nullptr, 0);
 }
 
@@ -1412,10 +1415,9 @@ static void handleScalePrinterPreview()
         return;
     }
 
-    uint8_t response[COMMON_APP_WEB_ACTION_RESPONSE_CAPACITY] = {};
     size_t totalSize = 0;
     size_t bytesRead = 0;
-    if (!requestTemplatePreviewChunk(filename, 0, response, sizeof(response),
+    if (!requestTemplatePreviewChunk(filename, 0, scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
                                      totalSize, bytesRead) || bytesRead == 0) {
         commonWebSend(404, "text/plain; charset=UTF-8", "preview unavailable");
         return;
@@ -1431,16 +1433,16 @@ static void handleScalePrinterPreview()
     commonWebSendHeader("Cache-Control", "no-store");
     commonWebSetContentLength(totalSize);
     commonWebSend(200, contentType, "");
-    commonWebSendContent(response + 4, bytesRead);
+    commonWebSendContent(scalePrinterWebActionResponse + 4, bytesRead);
 
     size_t offset = bytesRead;
     while (offset < totalSize) {
         size_t nextTotal = 0;
         size_t nextBytes = 0;
-        if (!requestTemplatePreviewChunk(filename, offset, response, sizeof(response),
+        if (!requestTemplatePreviewChunk(filename, offset, scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
                                          nextTotal, nextBytes) ||
             nextTotal != totalSize || nextBytes == 0) return;
-        commonWebSendContent(response + 4, nextBytes);
+        commonWebSendContent(scalePrinterWebActionResponse + 4, nextBytes);
         offset += nextBytes;
     }
     commonWebSendContent(nullptr, 0);
