@@ -231,7 +231,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             extension != nullptr && strcasecmp(extension, ".json") == 0;
         if (request.context == 1) {
             if (!jsonFile) {
-                applicationUploadErrorCode = 2;
+                errorCode = 2;
                 return false;
             }
             catalogUpload = true;
@@ -254,11 +254,11 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
                  strcasecmp(extension, ".jpeg") == 0 ||
                  strcasecmp(extension, ".svg") == 0);
             if (!supportedAsset) {
-                applicationUploadErrorCode = 3;
+                errorCode = 3;
                 return false;
             }
             if (!commonAppFileMakeDirectory("/templates")) {
-                applicationUploadErrorCode = 4;
+                errorCode = 4;
                 return false;
             }
             char canonicalFilename[64];
@@ -266,12 +266,12 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
                     request.filename, canonicalFilename, sizeof(canonicalFilename)) ||
                 !scaleprinter::catalogAssetNameValid(
                     canonicalFilename, strcasecmp(extension, ".zpl") != 0)) {
-                applicationUploadErrorCode = 3;
+                errorCode = 3;
                 return false;
             }
             const size_t filenameLength = strlen(canonicalFilename);
             if (filenameLength + 12 > sizeof(assetTargetPath)) {
-                applicationUploadErrorCode = 3;
+                errorCode = 3;
                 return false;
             }
             catalogUpload = false;
@@ -282,11 +282,11 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             targetPath = assetTargetPath;
             backupPath = nullptr;
         } else {
-            applicationUploadErrorCode = 3;
+            errorCode = 3;
             return false;
         }
         if (products && !scaleprinter::recoverProductCatalogBackup()) {
-            applicationUploadErrorCode = 6;
+            errorCode = 6;
             return false;
         }
         // Enforce the product catalog limit before creating the temporary file.
@@ -294,7 +294,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             ? scaleprinter::PRODUCT_CATALOG_IMPORT_MAX_BYTES
             : COMMON_APP_FILE_UPLOAD_TOTAL_MAX;
         if (request.totalSize != 0 && request.totalSize > uploadLimit) {
-            applicationUploadErrorCode = 8;
+            errorCode = 8;
             return false;
         }
         size_t freeBytes = 0;
@@ -302,7 +302,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             ? request.totalSize : uploadLimit;
         if (products && (!commonAppFileFreeBytes(freeBytes) ||
                          freeBytes < requiredBytes)) {
-            applicationUploadErrorCode = 8;
+            errorCode = 8;
             return false;
         }
         // Match the proven legacy ScalePrinter upload sequence:
@@ -312,7 +312,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         // must not reject an otherwise writable upload target.
         (void)commonAppFileRemove(temporaryPath);
         if (!commonAppFileOpenWrite(temporaryPath)) {
-            applicationUploadErrorCode = 6;
+            errorCode = 6;
             return false;
         }
         expectedSizeKnown = request.totalSize != 0;
@@ -323,7 +323,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     }
 
     if (!active) {
-        applicationUploadErrorCode = 7;
+        errorCode = 7;
         return false;
     }
 
@@ -331,12 +331,12 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     {
         if (writtenBytes > expectedBytes ||
             request.length > expectedBytes - writtenBytes) {
-            applicationUploadErrorCode = 8;
+            errorCode = 8;
             return false;
         }
         const size_t written = commonAppFileWrite(request.data, request.length);
         if (written != request.length) {
-            applicationUploadErrorCode = 9;
+            errorCode = 9;
             return false;
         }
         writtenBytes += written;
