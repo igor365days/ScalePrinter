@@ -52,6 +52,38 @@ static scaleprinter::PrintDiagnostic scalePrinterLastPrintDiagnostic =
     scaleprinter::PrintDiagnostic::NONE;
 static char scalePrinterLastTemplatePath[80] = {};
 
+// Weight telemetry is application-owned. Keep the worker-to-HTTP snapshot
+// synchronized without exposing scale semantics or mutable state through CT.
+struct ScalePrinterWeightSnapshot {
+    float weightKg;
+    bool hasWeight;
+    bool stable;
+    bool uartReady;
+};
+static portMUX_TYPE scalePrinterWeightSnapshotMux = portMUX_INITIALIZER_UNLOCKED;
+static ScalePrinterWeightSnapshot scalePrinterWeightSnapshot = {};
+
+inline void scalePrinterPublishWeightSnapshot()
+{
+    const ScalePrinterWeightSnapshot snapshot = {
+        scaleprinter::getLatestWeightKg(),
+        scaleprinter::getDecodedWeightCount() != 0,
+        scaleprinter::hasStableWeight(),
+        scaleprinter::isUartReady()
+    };
+    portENTER_CRITICAL(&scalePrinterWeightSnapshotMux);
+    scalePrinterWeightSnapshot = snapshot;
+    portEXIT_CRITICAL(&scalePrinterWeightSnapshotMux);
+}
+
+inline ScalePrinterWeightSnapshot scalePrinterReadWeightSnapshot()
+{
+    portENTER_CRITICAL(&scalePrinterWeightSnapshotMux);
+    const ScalePrinterWeightSnapshot snapshot = scalePrinterWeightSnapshot;
+    portEXIT_CRITICAL(&scalePrinterWeightSnapshotMux);
+    return snapshot;
+}
+
 // One print path for automatic stable readings and manual weight entry.
 inline bool appPrintWeightText(const char* weight)
 {
@@ -424,6 +456,8 @@ inline void appLoop()
         );
         return;
     }
+
+    scalePrinterPublishWeightSnapshot();
 
     const uint32_t decodedAfter = scaleprinter::getDecodedWeightCount();
     if (decodedAfter != decodedBefore &&
@@ -1210,13 +1244,13 @@ static void handleScalePrinterWeightStatus()
 {
     commonWebSendHeader("Cache-Control", "no-store");
     char response[112];
-    const bool valid = scaleprinter::getDecodedWeightCount() != 0;
+    const ScalePrinterWeightSnapshot snapshot = scalePrinterReadWeightSnapshot();
     snprintf(response, sizeof(response),
         "{\"ok\":true,\"uart\":%s,\"valid\":%s,\"stable\":%s,\"weight\":%.4f}",
-        scaleprinter::isUartReady() ? "true" : "false",
-        valid ? "true" : "false",
-        scaleprinter::hasStableWeight() ? "true" : "false",
-        static_cast<double>(scaleprinter::getLatestWeightKg()));
+        snapshot.uartReady ? "true" : "false",
+        snapshot.hasWeight ? "true" : "false",
+        snapshot.stable ? "true" : "false",
+        static_cast<double>(snapshot.weightKg));
     commonWebSend(200, "application/json; charset=UTF-8", response);
 }
 
