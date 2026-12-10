@@ -224,6 +224,16 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     static const char* targetPath = nullptr;
     static const char* backupPath = nullptr;
 
+    const auto clearActiveUpload = [&]() -> bool {
+        if (!commonAppFileClose()) return false;
+        if (temporaryPath != nullptr && !commonAppFileRemove(temporaryPath))
+            return false;
+        active = false;
+        expectedBytes = writtenBytes = 0;
+        expectedSizeKnown = false;
+        return true;
+    };
+
     if (!commonAppFileUploadRequestValid(request)) {
         errorCode = 1;
         return false;
@@ -231,10 +241,9 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
 
     if (request.event == CommonAppFileUploadEvent::START)
     {
-        if (active) {
-            commonAppFileClose();
-            if (temporaryPath != nullptr) commonAppFileRemove(temporaryPath);
-            active = false;
+        if (active && !clearActiveUpload()) {
+            errorCode = 6;
+            return false;
         }
         const char* extension = strrchr(request.filename, '.');
         const bool jsonFile =
@@ -317,13 +326,11 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             errorCode = 8;
             return false;
         }
-        // Match the proven legacy ScalePrinter upload sequence:
-        // close/remove the previous temporary file before opening a fresh one.
-        // Legacy ScalePrinter treated stale-temp removal as best-effort.
-        // Opening with "w" creates or truncates the file; a failed remove
-        // must not reject an otherwise writable upload target.
-        (void)commonAppFileRemove(temporaryPath);
-        if (!commonAppFileOpenWrite(temporaryPath)) {
+        // Refuse to start if a stale temporary file cannot be removed. This
+        // prevents a failed cleanup from being silently carried into another
+        // upload context; the previous committed catalog remains untouched.
+        if (!commonAppFileRemove(temporaryPath) ||
+            !commonAppFileOpenWrite(temporaryPath)) {
             errorCode = 6;
             return false;
         }
@@ -331,6 +338,14 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         expectedBytes = expectedSizeKnown ? request.totalSize : uploadLimit;
         writtenBytes = 0;
         active = true;
+        return true;
+    }
+
+    if (request.event == CommonAppFileUploadEvent::ABORT) {
+        if (!clearActiveUpload()) {
+            errorCode = 10;
+            return false;
+        }
         return true;
     }
 
@@ -357,28 +372,20 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
 
     if (request.event == CommonAppFileUploadEvent::ABORT)
     {
-        commonAppFileClose();
-        commonAppFileRemove(temporaryPath);
-        active = false;
-        expectedBytes = writtenBytes = 0;
-        expectedSizeKnown = false;
-        return true;
+        return clearActiveUpload();
     }
 
     if (request.event != CommonAppFileUploadEvent::FINISH) return false;
     commonAppFileClose();
     if (writtenBytes == 0 || (expectedSizeKnown && writtenBytes != expectedBytes)) {
-        commonAppFileRemove(temporaryPath);
-        active = false;
+        if (!clearActiveUpload()) errorCode = 10;
         return false;
     }
 
     size_t fileLength = 0;
     if (!commonAppFileOpenRead(temporaryPath, fileLength) ||
         (expectedSizeKnown && fileLength != expectedBytes)) {
-        commonAppFileClose();
-        commonAppFileRemove(temporaryPath);
-        active = false;
+        if (!clearActiveUpload()) errorCode = 10;
         return false;
     }
 
@@ -399,8 +406,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         ? appCommitCatalogImport(temporaryPath, targetPath, backupPath)
         : commonAppFileCommitReplace(temporaryPath, targetPath));
     if (!replaced) {
-        commonAppFileRemove(temporaryPath);
-        active = false;
+        if (!clearActiveUpload()) errorCode = 10;
         return false;
     }
 
