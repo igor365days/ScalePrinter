@@ -60,7 +60,9 @@ Build profile: Espressif Arduino core `3.3.12`, `PartitionScheme=min_spiffs`, Cl
 - Для product/template catalog сохранён существующий backup/rollback через `appCommitCatalogImport()`. Восстановление backup выполняется до новой загрузки и при запуске, поэтому незавершённая замена после перезапуска возвращает предыдущий каталог, если новый target ещё не установлен.
 - При ошибках START, WRITE и FINISH CT запрашивает ABORT; если mailbox занят или отказал, CT оставляет deferred-abort latch, который с приоритетом забирает уже существующий APPLICATION worker loop. Дополнительная задача, очередь или polling не добавлены.
 
-Проверки ScalePrinter native tests: PASS, run [48531701865](https://github.com/igor365days/ScalePrinter/actions/runs/48531701865), head `780eba09378d1cbec71e9a5be1637dd14b7e00e6`. Интеграционная сборка точной пары CT/ScalePrinter выполняется отдельно в CT workflow.
+Каталоговый commit/rollback и startup recovery вынесены в `scaleprinter_upload_recovery.h`. Native tests проверяют успешную замену, отказ установки с немедленным rollback, отказ rollback с последующим восстановлением backup, очистку временных файлов и отказ удаления backup без потери установленного каталога.
+
+Проверки ScalePrinter native tests: PASS, run [48532480436](https://github.com/igor365days/ScalePrinter/actions/runs/48532480436), head `10db896dd829f97c525b005c94d898b75b9c58b1`. Интеграционная сборка точной пары CT/ScalePrinter выполняется отдельно в CT workflow.
 
 Изменения не затрагивают протоколы весов, генерацию команд печати, ZPL и последовательности обмена с принтером. Новые динамические буферы и статические массивы не добавлены.
 
