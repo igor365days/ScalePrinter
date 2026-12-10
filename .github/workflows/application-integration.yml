@@ -1,0 +1,120 @@
+name: ScalePrinter APPLICATION integration
+
+on:
+  workflow_dispatch:
+    inputs:
+      ct_ref:
+        description: "CT branch, published tag, or exact commit SHA. Exact SHA is recommended."
+        required: true
+        default: "main"
+        type: string
+  pull_request:
+    branches: [main]
+    paths:
+      - "applications/scaleprinter/**"
+      - ".github/workflows/application-integration.yml"
+  push:
+    branches: [main]
+    paths:
+      - "applications/scaleprinter/**"
+      - ".github/workflows/application-integration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: ScalePrinter on ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: esp32c3
+            fqbn: esp32:esp32:esp32c3:PartitionScheme=min_spiffs
+          - target: classic-esp32
+            fqbn: esp32:esp32:esp32:PartitionScheme=min_spiffs
+    steps:
+      - name: Check out CT platform
+        uses: actions/checkout@v4
+        with:
+          repository: igor365days/CT
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ct_ref || 'main' }}
+          path: external/CT
+
+      - name: Check out ScalePrinter APPLICATION
+        uses: actions/checkout@v4
+        with:
+          path: external/ScalePrinter
+
+      - name: Record exact source revisions
+        id: revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          CT_SHA="$(git -C external/CT rev-parse HEAD)"
+          APP_SHA="$(git -C external/ScalePrinter rev-parse HEAD)"
+          echo "ct_sha=$CT_SHA" >> "$GITHUB_OUTPUT"
+          echo "app_sha=$APP_SHA" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Integrated source revisions"
+            echo "- CT: $CT_SHA"
+            echo "- ScalePrinter APPLICATION: $APP_SHA"
+            echo "- Target: ${{ matrix.target }}"
+            echo "- FQBN: ${{ matrix.fqbn }}"
+            echo "- Arduino ESP32 core: 3.3.12"
+            echo "- Partition scheme: min_spiffs"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Install Espressif Arduino core
+        run: |
+          set -euo pipefail
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.12
+
+      - name: Stage CT + ScalePrinter composition
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="external/CT/projects/ct_transition_v0_1"
+          APP="external/ScalePrinter/applications/scaleprinter"
+          DEST="build-src/ct_transition_v0_1"
+          mkdir -p "$DEST"
+          cp "$SOURCE/ct_transition_v0_1.ino" "$DEST/"
+          cp "$SOURCE"/*.h "$DEST/"
+          cp "$APP/ct_application_binding.h" "$DEST/ct_application_binding.h"
+          for file in "$APP"/*.h; do
+            [ "$(basename "$file")" = "ct_application_binding.h" ] || cp "$file" "$DEST/"
+          done
+          CT_SHA="$(git -C external/CT rev-parse HEAD)"
+          APP_SHA="$(git -C external/ScalePrinter rev-parse HEAD)"
+          cat > "$DEST/ct_build_info.h" <<EOF
+          #pragma once
+          #define CT_BUILD_COMMIT "${CT_SHA:0:7}"
+          #define CT_BUILD_BRANCH "external"
+          #define CT_BUILD_RUN "#${GITHUB_RUN_NUMBER}"
+          #define CT_BUILD_STAGE "application-integration"
+          #define CT_ENABLE_BLE 0
+          #define APPLICATION_BUILD_COMMIT "${APP_SHA:0:7}"
+          #define APPLICATION_BUILD_BRANCH "${GITHUB_REF_NAME}"
+          EOF
+
+      - name: Compile integrated firmware and record resource profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "build/${{ matrix.target }}"
+          arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings all --output-dir "build/${{ matrix.target }}" build-src/ct_transition_v0_1 2>&1 | tee "build/${{ matrix.target }}/compile.log"
+          grep -E "Sketch uses|Global variables use|Maximum is" "build/${{ matrix.target }}/compile.log" | tee "build/${{ matrix.target }}/resource-profile.txt"
+
+      - name: Upload integrated firmware and resource profile
+        uses: actions/upload-artifact@v4
+        with:
+          name: scaleprinter-${{ matrix.target }}-${{ steps.revisions.outputs.ct_sha }}
+          path: build/${{ matrix.target }}/
+          if-no-files-found: error
+          retention-days: 14
