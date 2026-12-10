@@ -1,73 +1,103 @@
 # ScalePrinter — текущий статус
 
-Дата проверки: 2026-12-10. GitHub — источник состояния.
+Дата актуализации: 2026-12-10. GitHub — источник истины.
 
-## Репозиторий и ветки
+## Репозиторий
 
 - Repository: `igor365days/ScalePrinter`
-- `main`: `6d943ebe8409839827f4934fa39d31a1be271f08` — не изменялась.
-- Рабочая ветка: `refactor/application-web-boundary`
-- Проверенный APPLICATION source SHA: `b47c25de20e856d3bb86a15aa4347b8325292f25`
-- PR #1 — [инструкции и модель экосистемы](https://github.com/igor365days/ScalePrinter/pull/1), открыт.
-- PR #2 — [прикладные HTTP routes и handlers](https://github.com/igor365days/ScalePrinter/pull/2), открыт; основан на ветке документационного PR #1.
-- Слияний нет.
+- Default branch: `main`
+- Текущий main SHA: `168acd2f640ce86c2edde604a679861f81f68158`
+- PR #1 — архитектурные инструкции и документация — merged.
+- PR #2 — перенос HTTP routes/handlers в APPLICATION — merged.
+- Открытых PR и Issues на момент актуализации не было.
+- Актуальная рабочая ветка текущей итерации: `chore/align-scalepinter-with-ct-platform`.
+- Issue #3: [Bring ScalePrinter repository and build lifecycle in line with CT platform](https://github.com/igor365days/ScalePrinter/issues/3).
 
-## Назначение и граница
+Предыдущая версия этого файла ошибочно описывала старый main SHA `6d943ebe...`, незавершённые PR #1/#2 и отсутствие слияний. Эти сведения устарели и заменены фактическим состоянием GitHub.
 
-ScalePrinter владеет профилями/парсерами весов, каталогом товаров, импортом, шаблонами, генерацией команд печати/ZPL, прикладным UI, HTML, HTTP routes и обработчиками. CT владеет WebServer, авторизацией и проверкой web session.
+## Положение в экосистеме
 
-- ScalePrinter подключает маршруты статическим `appRegisterWebRoutes()`.
-- Все маршруты регистрируются через CT-owned protected helpers; WebServer object и session internals недоступны APPLICATION.
-- Upload context values объявлены в ScalePrinter enum (`PRODUCTS`, `TEMPLATES`); CT передаёт непрозрачный byte без предметной интерпретации.
-- Worker-to-HTTP snapshot веса и critical-section synchronization принадлежат ScalePrinter.
-- Каталожные binary responses сохранены; большие записи передаются bounded chunks, HTTP формат для браузера не изменён.
+ScalePrinter — APPLICATION. Репозиторий содержит только прикладную реализацию:
+- профили, конфигурацию и протоколы весов;
+- парсеры CAS и stream decoder;
+- каталог товаров и импорт;
+- шаблоны этикеток;
+- формирование команд печати, ZPL и взаимодействие с HPRT;
+- прикладные страницы, маршруты и обработчики;
+- прикладные native tests.
 
-## Существующая функциональная основа сохранена
+CT owns lifecycle, Wi-Fi, HTTP server, authentication/session validation, physical UART/GPIO, generic TCP, storage services, OTA and system diagnostics through public APIs. ScalePrinter не должен копировать CT, напрямую обращаться к его внутренним объектам или создавать параллельные системные службы.
+
+Общая модель: [CT Ecosystem Operating Model](https://github.com/igor365days/CT/blob/main/docs/ECOSYSTEM_OPERATING_MODEL.md).
+
+## Архитектурная граница, реализованная в main
+
+- ScalePrinter регистрирует прикладные маршруты через статический `appRegisterWebRoutes()`.
+- WebServer и session internals остаются внутри CT.
+- Маршруты используют CT-owned protected helpers.
+- Upload context values (`PRODUCTS`, `TEMPLATES`) определяются приложением; CT передаёт непрозрачный контекст.
+- Snapshot веса и синхронизация worker-to-HTTP принадлежат ScalePrinter.
+- Большие ответы и загрузки обрабатываются bounded chunks.
+- Каталожные форматы и browser-facing HTTP behavior сохранены.
+
+## Функциональная основа, которую нельзя менять без отдельного основания
 
 - Модельные парсеры и stream decoder.
 - Правило автоматической печати стабильного ненулевого веса.
 - Проверенная последовательность TCP-сессий HPRT HD600.
 - UTF-8 → CP1251 для проверенной конфигурации принтера.
-- Работа с полными названиями товаров и составом.
-- Форматы каталога/шаблонов и upload validation.
-- В рамках этой работы не менялись протокол весов, генерация печатных команд и последовательности обмена с принтером.
+- Полные названия товаров и состав.
+- Форматы каталога/шаблонов, upload validation, backup/rollback и interrupted-upload recovery.
 
-## Проверки
+Протоколы весов, генерацию печатных команд, ZPL, CP1251 и последовательности обмена с принтером не переписывать ради архитектурного выравнивания.
 
-- ScalePrinter native tests: PASS, run [48521786132](https://github.com/igor365days/ScalePrinter/actions/runs/48521786132). Выполнены parser, catalog JSON/repository, config, stream decoder, ZPL, print command и printer transport tests.
-- CT standalone firmware: PASS для ESP32-C3 и Classic ESP32, run [48522058072](https://github.com/igor365days/CT/actions/runs/48522058072).
-- CT + ScalePrinter integration: PASS для ESP32-C3 и Classic ESP32, run [48522058146](https://github.com/igor365days/CT/actions/runs/48522058146).
+## Проверки и доказательства
 
-Точная интеграционная пара:
+Ранее успешно выполнялись:
+- ScalePrinter native tests: [run 48532480436](https://github.com/igor365days/ScalePrinter/actions/runs/48532480436), source head `10db896dd829f97c525b005c94d898b75b9c58b1`.
+- Дополнительный native run на документационном head: [48532915525](https://github.com/igor365days/ScalePrinter/actions/runs/48532915525).
+- Интеграционная сборка CT + ScalePrinter на ESP32-C3 и Classic ESP32: [CT run 48532606660](https://github.com/igor365days/CT/actions/runs/48532606660).
+- Точная пара той интеграционной сборки: CT `b102f9628a78b5559c2ef542b4d28ae63eb436df` + ScalePrinter `10db896dd829f97c525b005c94d898b75b9c58b1`.
+- Build profile: Espressif Arduino core `3.3.12`, `PartitionScheme=min_spiffs`, ESP32-C3 и Classic ESP32.
 
-- CT: `3b748bd0f76477446e6c54437d8b8adc8fdcd07c`
-- ScalePrinter: `b47c25de20e856d3bb86a15aa4347b8325292f25`
-
-Build profile: Espressif Arduino core `3.3.12`, `PartitionScheme=min_spiffs`, Classic ESP32 и ESP32-C3. Подробное сравнение Flash/Global RAM зафиксировано в CT `docs/STATUS.md`.
+Это исторические CI-результаты для указанных SHA, а не доказательство, что текущий main уже прошёл новую интеграционную сборку с актуальным CT.
 
 ## Известные ограничения
 
-- Известная проблема из README/PROJECT_CONTEXT остаётся открытой: endpoint `/application/weight-status` возвращает корректный стабильный вес, но UI обновляет показание только после ручного обновления страницы. Перенос snapshot/route не объявляется исправлением этой проблемы; нужна физическая проверка.
-- Runtime Heap, largest block, worker stack high-water и CPU на реальном контроллере не измерялись.
-- Весы и принтер физически не тестировались в рамках CI; успешная компиляция не подтверждает работу оборудования.
-- Indexed template chunking повторно проходит каталог для следующей части, чтобы не выделять дополнительный record-sized buffer; это осознанный bounded-memory/CPU tradeoff.
+- Открытая функциональная проблема: endpoint `/application/weight-status` возвращает стабильный вес, но UI обновляет показание только после ручного обновления страницы. Перенос snapshot/route не является исправлением; требуется отдельный тест.
+- Runtime Heap, минимальный Heap, largest free block, worker stack high-water, CPU и динамика памяти для актуальной интеграционной пары не зафиксированы.
+- CI compile не подтверждает физическую работу весов и принтера.
+- Indexed template chunking повторно проходит каталог для следующей части. Это осознанный bounded-memory/CPU tradeoff; оптимизировать только по результатам измерений.
+- Исторический ресурсный baseline ESP32-C3 в `docs/SCALEPRINTER_RESOURCE_BASELINE_ESP32C3.md` относится к CT-Modular и не должен выдаваться за baseline текущего CT main.
+- Ресурсные показатели обеих актуальных integrated target configurations требуется сформировать заново.
 
-## Исправления по дополнительному review
+## Исправления надёжности, уже присутствующие в исходниках
 
-- Для каталога и preview обработчики `handleScalePrinterCatalogItem()` и `handleScalePrinterPreview()` при ошибке получения или проверки очередного фрагмента после отправки HTTP-заголовков вызывают CT API `commonWebAbortResponse()`. Клиентское TCP-соединение закрывается без штатного завершения фиксированного `Content-Length`; браузер получает неполный ответ, а не ложный успешный документ. Ошибки до начала ответа по-прежнему возвращаются обычным HTTP status.
-- Upload cleanup вынесен в локальную процедуру очистки состояния `appHandleFileUpload()`. Состояние активной загрузки сбрасывается только после успешного удаления временного файла. Новый START не переключает upload context, пока не удалён временный файл предыдущей загрузки.
-- `appRecoverInterruptedUploads()` вызывается при старте APPLICATION: закрывает и очищает in-RAM upload state, восстанавливает `/products.bak` и `/templates.bak`, затем удаляет незавершённые `/products.tmp`, `/templates.tmp` и `/upload.tmp`. Если восстановление/очистка не удалось, APPLICATION сообщает DEGRADED с кодом 2005; запуск UART и штатной работы весов не блокируется.
-- Для product/template catalog сохранён существующий backup/rollback через `appCommitCatalogImport()`. Восстановление backup выполняется до новой загрузки и при запуске, поэтому незавершённая замена после перезапуска возвращает предыдущий каталог, если новый target ещё не установлен.
-- При ошибках START, WRITE и FINISH CT запрашивает ABORT; если mailbox занят или отказал, CT оставляет deferred-abort latch, который с приоритетом забирает уже существующий APPLICATION worker loop. Дополнительная задача, очередь или polling не добавлены.
+- HTTP streaming error использует `commonWebAbortResponse()`, чтобы не завершать ошибочный фиксированный Content-Length как успешный документ.
+- Upload cleanup сохраняет активное состояние до успешного удаления временного файла.
+- Startup recovery восстанавливает `/products.bak` и `/templates.bak`, удаляет незавершённые временные файлы; ошибка приводит к DEGRADED, но не блокирует запуск UART.
+- Catalog commit/rollback сохраняет предыдущие данные при ошибке установки.
+- Deferred ABORT использует уже существующий APPLICATION worker; отдельные задачи, очереди и polling не добавлены.
 
-Каталоговый commit/rollback и startup recovery вынесены в `scaleprinter_upload_recovery.h`. Native tests проверяют успешную замену, отказ установки с немедленным rollback, отказ rollback с последующим восстановлением backup, очистку временных файлов и отказ удаления backup без потери установленного каталога.
+## Текущая работа: выравнивание с CT
 
-Проверки ScalePrinter native tests: PASS, run [48532480436](https://github.com/igor365days/ScalePrinter/actions/runs/48532480436), source head `10db896dd829f97c525b005c94d898b75b9c58b1`. Дополнительный запуск на документационном head `abf354e4c20f26a29e3a4cd301fb3f7d4044bd85` также PASS: [run 48532915525](https://github.com/igor365days/ScalePrinter/actions/runs/48532915525).
+Issue #3 ведёт работу по этапам:
 
-Интеграционная сборка точной пары CT `b102f9628a78b5559c2ef542b4d28ae63eb436df` + ScalePrinter `10db896dd829f97c525b005c94d898b75b9c58b1`: PASS для ESP32-C3 и Classic ESP32, [CT run 48532606660](https://github.com/igor365days/CT/actions/runs/48532606660). Сборочные метрики и ограничения зафиксированы в CT STATUS.
+1. Актуализировать документацию и точное состояние.
+2. Обеспечить собственный ScalePrinter integration workflow в этом репозитории.
+3. Зафиксировать точную CT dependency revision и совместимость; не указывать `v1.0.0`, пока тег/релиз CT фактически не опубликован.
+4. Собирать CT + ScalePrinter для ESP32-C3 и Classic ESP32, сохранять оба исходных SHA.
+5. Сформировать Flash/Static RAM baseline для обеих плат.
+6. Проверить прикладную границу и заменить только подтверждённые нарушения существующими CT API.
+7. Оставить физические проверки весов, браузерного обновления, каталога/шаблонов и печати отдельным этапом.
 
-Изменения не затрагивают протоколы весов, генерацию команд печати, ZPL и последовательности обмена с принтером. Новые динамические буферы и статические массивы не добавлены.
+Любая новая общая возможность сначала рассматривается в CT; её реализация не копируется в ScalePrinter.
 
-## Следующий шаг
+## Критерий завершения
 
-Review PR #2, затем физический тест весов, обновления веса в браузере, каталога/шаблонов и печати на целевых платах. Протоколы и проверенные последовательности обмена не менять без отдельного основания.
+- Документация отражает фактический main и реальную совместимость.
+- Native tests и APPLICATION-owned integration CI проходят.
+- Есть воспроизводимые сборки обеих плат с точными CT/Application SHA.
+- Flash и Static RAM записаны отдельно по target.
+- Runtime и физические проверки не смешаны с CI.
+- Проверенные протоколы и пользовательские сценарии сохранены.
