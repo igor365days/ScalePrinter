@@ -1422,9 +1422,13 @@ static void handleScalePrinterCatalogItem()
             if (!requestScalePrinterWebAction(action, payload,
                     static_cast<size_t>(payloadCount), responseLength, responseType, state) ||
                 responseType != 3 || responseLength < 5) {
-                if (!responseStarted)
-                    commonWebSend(state == CommonApplicationWebActionState::FAILED ? 404 : 503,
-                                  "text/plain; charset=UTF-8", "catalog item unavailable");
+                if (!responseStarted) {
+                    const int status = state == CommonApplicationWebActionState::EMPTY ? 409 :
+                        (state == CommonApplicationWebActionState::FAILED ? 404 : 503);
+                    commonWebSend(status, "text/plain; charset=UTF-8",
+                        state == CommonApplicationWebActionState::EMPTY
+                            ? "application busy" : "catalog item unavailable");
+                }
                 return;
             }
             const size_t chunkTotal = static_cast<size_t>(scalePrinterWebActionResponse[0]) |
@@ -1458,8 +1462,11 @@ static void handleScalePrinterCatalogItem()
     CommonApplicationWebActionState state;
     if (!requestScalePrinterWebAction(action, payload, payloadLength,
             responseLength, responseType, state)) {
-        commonWebSend(state == CommonApplicationWebActionState::FAILED ? 404 : 503,
-                      "text/plain; charset=UTF-8", "catalog item unavailable");
+        const int status = state == CommonApplicationWebActionState::EMPTY ? 409 :
+            (state == CommonApplicationWebActionState::FAILED ? 404 : 503);
+        commonWebSend(status, "text/plain; charset=UTF-8",
+            state == CommonApplicationWebActionState::EMPTY
+                ? "application busy" : "catalog item unavailable");
         return;
     }
 
