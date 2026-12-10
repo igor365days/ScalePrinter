@@ -241,7 +241,15 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
 
     if (request.event == CommonAppFileUploadEvent::START)
     {
-        if (active && !clearActiveUpload()) {
+        if (active) {
+            if (!clearActiveUpload()) {
+                errorCode = 6;
+                return false;
+            }
+        } else if (temporaryPath != nullptr &&
+                   !commonAppFileRemove(temporaryPath)) {
+            // A prior abort may have failed after clearing the active flag.
+            // Do not switch upload contexts until its old temp path is gone.
             errorCode = 6;
             return false;
         }
