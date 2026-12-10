@@ -1,38 +1,57 @@
 # ScalePrinter — текущий статус
 
-Дата фиксации: 2026-12-10. Источник: текущая ветка `main`, commits и GitHub Actions.
+Дата проверки: 2026-12-10. GitHub — источник состояния.
 
-## Репозиторий
+## Репозиторий и ветки
+
 - Repository: `igor365days/ScalePrinter`
-- Branch: `main`
-- HEAD на момент проверки: `6d943ebe8409839827f4934fa39d31a1be271f08`
-- Приложение: `applications/scaleprinter/`
+- `main`: `6d943ebe8409839827f4934fa39d31a1be271f08` — не изменялась.
+- Рабочая ветка: `refactor/application-web-boundary`
+- Проверенный APPLICATION source SHA: `b47c25de20e856d3bb86a15aa4347b8325292f25`
+- PR #1 — [инструкции и модель экосистемы](https://github.com/igor365days/ScalePrinter/pull/1), открыт.
+- PR #2 — [прикладные HTTP routes и handlers](https://github.com/igor365days/ScalePrinter/pull/2), открыт; основан на ветке документационного PR #1.
+- Слияний нет.
 
 ## Назначение и граница
-ScalePrinter — APPLICATION для получения веса с весов и печати этикеток. Владеет профилями/парсерами весов, каталогом товаров, импортом, шаблонами, генерацией команд печати/ZPL и прикладным UI. Общие системные механизмы принадлежат CT/COMMON.
 
-## Существующая функциональная основа, которую нельзя переписывать без причины
+ScalePrinter владеет профилями/парсерами весов, каталогом товаров, импортом, шаблонами, генерацией команд печати/ZPL, прикладным UI, HTML, HTTP routes и обработчиками. CT владеет WebServer, авторизацией и проверкой web session.
+
+- ScalePrinter подключает маршруты статическим `appRegisterWebRoutes()`.
+- Все маршруты регистрируются через CT-owned protected helpers; WebServer object и session internals недоступны APPLICATION.
+- Upload context values объявлены в ScalePrinter enum (`PRODUCTS`, `TEMPLATES`); CT передаёт непрозрачный byte без предметной интерпретации.
+- Worker-to-HTTP snapshot веса и critical-section synchronization принадлежат ScalePrinter.
+- Каталожные binary responses сохранены; большие записи передаются bounded chunks, HTTP формат для браузера не изменён.
+
+## Существующая функциональная основа сохранена
+
 - Модельные парсеры и stream decoder.
 - Правило автоматической печати стабильного ненулевого веса.
 - Проверенная последовательность TCP-сессий HPRT HD600.
 - UTF-8 → CP1251 для проверенной конфигурации принтера.
 - Работа с полными названиями товаров и составом.
-Подробности проверять в исходниках и профильной документации.
+- Форматы каталога/шаблонов и upload validation.
+- В рамках этой работы не менялись протокол весов, генерация печатных команд и последовательности обмена с принтером.
 
-## Проверка
-- ScalePrinter native tests: PASS, run `48313998052`.
-- Интеграционная firmware сборка выполняется workflow CT; CT + ScalePrinter прошли на ESP32-C3 и Classic ESP32, run `48314142958`.
-- Успешная компиляция не подтверждает физическую работу весов/принтера.
-- Известная проблема из README/PROJECT_CONTEXT: endpoint `/application/weight-status` возвращает корректный стабильный вес, но UI обновляет показание только после ручного обновления страницы. Не считать исправленной без повторной проверки.
+## Проверки
 
-## Ограничения
-- Текущая интеграция собирает одно выбранное основное APPLICATION.
-- Точная совместимая пара commit CT + commit ScalePrinter должна быть зафиксирована для каждого проверяемого firmware build.
-- Физические проверки на весах и принтере не подтверждены указанными CI runs.
+- ScalePrinter native tests: PASS, run [48521786132](https://github.com/igor365days/ScalePrinter/actions/runs/48521786132). Выполнены parser, catalog JSON/repository, config, stream decoder, ZPL, print command и printer transport tests.
+- CT standalone firmware: PASS для ESP32-C3 и Classic ESP32, run [48522058072](https://github.com/igor365days/CT/actions/runs/48522058072).
+- CT + ScalePrinter integration: PASS для ESP32-C3 и Classic ESP32, run [48522058146](https://github.com/igor365days/CT/actions/runs/48522058146).
 
-## Следующий приоритет
-Сначала устранить CT standalone build dependency (работа в репозитории CT), не меняя прикладные парсеры и печать. Затем воспроизводимо собирать пару точных SHA и провести физический тест текущего сценария, включая обновление веса в браузере.
+Точная интеграционная пара:
 
-Проверки:
-- Native tests: https://github.com/igor365days/ScalePrinter/actions/runs/48313998052
-- CT integration: https://github.com/igor365days/CT/actions/runs/48314142958
+- CT: `3b748bd0f76477446e6c54437d8b8adc8fdcd07c`
+- ScalePrinter: `b47c25de20e856d3bb86a15aa4347b8325292f25`
+
+Build profile: Espressif Arduino core `3.3.12`, `PartitionScheme=min_spiffs`, Classic ESP32 и ESP32-C3. Подробное сравнение Flash/Global RAM зафиксировано в CT `docs/STATUS.md`.
+
+## Известные ограничения
+
+- Известная проблема из README/PROJECT_CONTEXT остаётся открытой: endpoint `/application/weight-status` возвращает корректный стабильный вес, но UI обновляет показание только после ручного обновления страницы. Перенос snapshot/route не объявляется исправлением этой проблемы; нужна физическая проверка.
+- Runtime Heap, largest block, worker stack high-water и CPU на реальном контроллере не измерялись.
+- Весы и принтер физически не тестировались в рамках CI; успешная компиляция не подтверждает работу оборудования.
+- Indexed template chunking повторно проходит каталог для следующей части, чтобы не выделять дополнительный record-sized buffer; это осознанный bounded-memory/CPU tradeoff.
+
+## Следующий шаг
+
+Review PR #2, затем физический тест весов, обновления веса в браузере, каталога/шаблонов и печати на целевых платах. Протоколы и проверенные последовательности обмена не менять без отдельного основания.
