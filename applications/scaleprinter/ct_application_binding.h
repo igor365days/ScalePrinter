@@ -200,8 +200,9 @@ inline bool appCommitCatalogImport(const char* temporaryPath,
 
 // Multipart catalog upload is consumed only by the APPLICATION worker.
 // A single temp file is written and validated before atomic replacement.
-inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
+inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8_t& errorCode)
 {
+    errorCode = 0;
     static bool active = false;
     static bool products = false;
     static bool catalogUpload = false;
@@ -214,7 +215,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
     static const char* backupPath = nullptr;
 
     if (!commonAppFileUploadRequestValid(request)) {
-        applicationUploadErrorCode = 1;
+        errorCode = 1;
         return false;
     }
 
