@@ -30,6 +30,7 @@ bool commonAppFileCommitReplace(const char* temporaryPath, const char* targetPat
 bool commonAppFileClearDirectory(const char* path);
 
 #include "../../applications/scaleprinter/scaleprinter_catalog_repository.h"
+#include "../../applications/scaleprinter/scaleprinter_upload_recovery.h"
 
 bool commonAppFilePathValid(const char* path)
 {
