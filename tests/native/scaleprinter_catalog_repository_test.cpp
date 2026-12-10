@@ -11,6 +11,7 @@ static std::string readBuffer;
 static size_t readPosition = 0;
 static bool writeMode = false;
 static bool failOpenRead = false;
+static bool failRemove = false;
 
 bool commonAppFilePathValid(const char* path);
 bool commonAppFileOpenRead(const char* path, size_t& fileSize);
@@ -116,6 +117,7 @@ bool commonAppFileRemove(const char* path)
 {
     commonAppFileClose();
     if (!commonAppFilePathValid(path)) return false;
+    if (failRemove && files.find(path) != files.end()) return false;
     files.erase(path);
     return true;
 }
@@ -184,6 +186,7 @@ static void resetFiles(const char* catalog)
     files.clear();
     commonAppFileClose();
     failOpenRead = false;
+    failRemove = false;
     files["/templates.json"] = catalog;
     files["/templates/shared.zpl"] = "shared-zpl";
     files["/templates/shared.png"] = "shared-preview";
@@ -222,9 +225,71 @@ static void testProductSelection()
     assert(files["/selected_product.txt"] == "p-002");
 }
 
+static void testInterruptedUploadRecovery()
+{
+    files.clear();
+    commonAppFileClose();
+    failOpenRead = false;
+    failRemove = false;
+    files["/products.json"] = productCatalog;
+    files["/templates.json"] = flatCatalog;
+    const std::string oldProducts = files["/products.json"];
+    const std::string oldTemplates = files["/templates.json"];
+    files["/products.tmp"] = "partial-products";
+    files["/templates.tmp"] = "partial-templates";
+    files["/upload.tmp"] = "partial-asset";
+
+    assert(scaleprinter::recoverInterruptedUploadFiles());
+    assert(files["/products.json"] == oldProducts);
+    assert(files["/templates.json"] == oldTemplates);
+    assert(files.find("/products.tmp") == files.end());
+    assert(files.find("/templates.tmp") == files.end());
+    assert(files.find("/upload.tmp") == files.end());
+
+    // Power loss after moving the old catalogs to backups must restore them.
+    files.erase("/products.json");
+    files.erase("/templates.json");
+    files["/products.bak"] = oldProducts;
+    files["/templates.bak"] = oldTemplates;
+    files["/products.tmp"] = "uncommitted-products";
+    files["/templates.tmp"] = "uncommitted-templates";
+    assert(scaleprinter::recoverInterruptedUploadFiles());
+    assert(files["/products.json"] == oldProducts);
+    assert(files["/templates.json"] == oldTemplates);
+    assert(files.find("/products.bak") == files.end());
+    assert(files.find("/templates.bak") == files.end());
+    assert(files.find("/products.tmp") == files.end());
+    assert(files.find("/templates.tmp") == files.end());
+
+    // If replacement completed before power loss, keep the new catalog and
+    // discard the now-obsolete backup.
+    files["/products.json"] = "new-valid-products";
+    files["/templates.json"] = "new-valid-templates";
+    files["/products.bak"] = oldProducts;
+    files["/templates.bak"] = oldTemplates;
+    assert(scaleprinter::recoverInterruptedUploadFiles());
+    assert(files["/products.json"] == "new-valid-products");
+    assert(files["/templates.json"] == "new-valid-templates");
+    assert(files.find("/products.bak") == files.end());
+    assert(files.find("/templates.bak") == files.end());
+
+    // A cleanup failure is reported and leaves the committed catalog intact;
+    // a later startup/retry can complete the cleanup.
+    files["/products.tmp"] = "partial-products";
+    failRemove = true;
+    assert(!scaleprinter::recoverInterruptedUploadFiles());
+    assert(files["/products.json"] == "new-valid-products");
+    assert(files["/products.tmp"] == "partial-products");
+    failRemove = false;
+    assert(scaleprinter::recoverInterruptedUploadFiles());
+    assert(files.find("/products.tmp") == files.end());
+    assert(files["/products.json"] == "new-valid-products");
+}
+
 int main()
 {
     testProductSelection();
+    testInterruptedUploadRecovery();
 
     resetFiles(flatCatalog);
     assert(scaleprinter::deleteTemplateById("delete"));

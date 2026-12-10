@@ -9,6 +9,7 @@
 #include "scaleprinter_print_command.h"
 #include "scaleprinter_legacy_selection.h"
 #include "scaleprinter_catalog_repository.h"
+#include "scaleprinter_upload_recovery.h"
 #include "scaleprinter_product_import_json.h"
 
 // ScalePrinter APPLICATION binding. All hardware access goes through
@@ -294,7 +295,9 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             errorCode = 3;
             return false;
         }
-        if (products && !scaleprinter::recoverProductCatalogBackup()) {
+        if ((products && !scaleprinter::recoverProductCatalogBackup()) ||
+            (catalogUpload && !products &&
+             !scaleprinter::recoverTemplateCatalogBackup())) {
             errorCode = 6;
             return false;
         }
@@ -408,9 +411,26 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     return true;
 }
 
+inline bool appRecoverInterruptedUploads()
+{
+    // Reset any in-RAM upload state left by an APPLICATION worker restart.
+    CommonAppFileUploadRequest abortRequest = {};
+    abortRequest.event = CommonAppFileUploadEvent::ABORT;
+    uint8_t ignoredError = 0;
+    (void)appHandleFileUpload(abortRequest, ignoredError);
+
+    // After a controller reboot the RAM state is gone, so recover any catalog
+    // backup first, then remove incomplete temporary upload files.
+    return scaleprinter::recoverInterruptedUploadFiles();
+}
+
 inline void appSetup()
 {
     commonSetAppHeaderInfo("ScalePrinter v0.1.0-dev");
+
+    const bool uploadRecoverySucceeded = appRecoverInterruptedUploads();
+    if (!uploadRecoverySucceeded)
+        Serial.println("ScalePrinter: interrupted upload recovery failed.");
 
     // Catalog files are accessed only by the APPLICATION worker. Keep only
     // the selected records in RAM; the full JSON files are parsed in chunks.
@@ -444,7 +464,10 @@ inline void appSetup()
         return;
     }
 
-    commonReportApplicationState(ApplicationLifecycleState::RUNNING, 0);
+    commonReportApplicationState(
+        uploadRecoverySucceeded ? ApplicationLifecycleState::RUNNING
+                                : ApplicationLifecycleState::DEGRADED,
+        uploadRecoverySucceeded ? 0 : scaleprinter::ERROR_UPLOAD_RECOVERY);
 }
 
 inline void appLoop()
@@ -1415,6 +1438,8 @@ static void handleScalePrinterCatalogItem()
             if (payloadCount <= 0 || static_cast<size_t>(payloadCount) >= sizeof(payload)) {
                 if (!responseStarted)
                     commonWebSend(400, "text/plain; charset=UTF-8", "invalid catalog offset");
+                else
+                    commonWebAbortResponse();
                 return;
             }
             size_t responseLength = 0;
@@ -1429,6 +1454,8 @@ static void handleScalePrinterCatalogItem()
                     commonWebSend(status, "text/plain; charset=UTF-8",
                         state == CommonApplicationWebActionState::EMPTY
                             ? "application busy" : "catalog item unavailable");
+                } else {
+                    commonWebAbortResponse();
                 }
                 return;
             }
@@ -1441,6 +1468,8 @@ static void handleScalePrinterCatalogItem()
                 offset > chunkTotal || bytesRead > chunkTotal - offset) {
                 if (!responseStarted)
                     commonWebSend(500, "text/plain; charset=UTF-8", "invalid catalog response");
+                else
+                    commonWebAbortResponse();
                 return;
             }
             if (!responseStarted) {
@@ -1449,6 +1478,7 @@ static void handleScalePrinterCatalogItem()
                 commonWebSend(200, contentType, "");
                 responseStarted = true;
             } else if (chunkTotal != totalSize) {
+                commonWebAbortResponse();
                 return;
             }
             commonWebSendContent(scalePrinterWebActionResponse + 4, bytesRead);
@@ -1513,7 +1543,8 @@ static bool requestTemplatePreviewChunk(const char* filename, size_t offset,
         (static_cast<size_t>(response[3]) << 24);
     bytesRead = responseLength - 4;
     return totalSize > 0 && totalSize <= COMMON_APP_FILE_UPLOAD_TOTAL_MAX &&
-           bytesRead <= 512 && offset <= totalSize;
+           offset <= totalSize && bytesRead > 0 && bytesRead <= 512 &&
+           bytesRead <= totalSize - offset;
 }
 
 static void handleScalePrinterPreview()
@@ -1566,7 +1597,10 @@ static void handleScalePrinterPreview()
         size_t nextBytes = 0;
         if (!requestTemplatePreviewChunk(filename, offset, scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
                                          nextTotal, nextBytes) ||
-            nextTotal != totalSize || nextBytes == 0) return;
+            nextTotal != totalSize || nextBytes == 0) {
+            commonWebAbortResponse();
+            return;
+        }
         commonWebSendContent(scalePrinterWebActionResponse + 4, nextBytes);
         offset += nextBytes;
     }
