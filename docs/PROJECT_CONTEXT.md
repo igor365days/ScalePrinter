@@ -10,7 +10,7 @@
 2. CT (COMMON): one shared controller platform / controller operating-system layer. COMMON and CT are the same entity, not separate layers.
 3. APPLICATION: application layer. ScalePrinter is one application alongside future ScaleServer, TesterRS, etc.
 
-ScalePrinter owns scale parsers/profiles, product catalog/import, label templates, print command generation, ZPL and application UI. CT owns lifecycle, Wi-Fi, HTTP server, authorization, physical GPIO/UART ownership, generic TCP, storage services, diagnostics and OTA.
+ScalePrinter owns scale parsers/profiles, product catalog/import, label templates, print command generation, ZPL, all application HTML/handlers and all application HTTP routes. CT owns lifecycle, Wi-Fi, HTTP server, authorization/session validation, physical GPIO/UART ownership, generic TCP, storage services, diagnostics and OTA. ScalePrinter registers protected routes through the static appRegisterWebRoutes() hook and CT-owned helpers; it never receives the WebServer object.
 
 ## Current application composition
 Current runtime/build selects one primary APPLICATION. Multiple applications on one controller are a possible future extension subject to CT runtime support and total resource budget; they are not currently implemented.

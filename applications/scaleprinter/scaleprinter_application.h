@@ -168,6 +168,7 @@ static const int ERROR_UART_ACQUIRE = 2001;
 static const int ERROR_UART_HANDLE = 2002;
 static const int ERROR_SCALE_PROFILE_UNAVAILABLE = 2003;
 static const int ERROR_UART_RELEASE = 2004;
+static const int ERROR_UPLOAD_RECOVERY = 2005;
 
 inline ParserId parserForSelectedProfile()
 {

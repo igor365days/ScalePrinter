@@ -9,6 +9,7 @@
 #include "scaleprinter_print_command.h"
 #include "scaleprinter_legacy_selection.h"
 #include "scaleprinter_catalog_repository.h"
+#include "scaleprinter_upload_recovery.h"
 #include "scaleprinter_product_import_json.h"
 
 // ScalePrinter APPLICATION binding. All hardware access goes through
@@ -51,6 +52,47 @@ static uint32_t scalePrinterHandledWeightCount = 0;
 static scaleprinter::PrintDiagnostic scalePrinterLastPrintDiagnostic =
     scaleprinter::PrintDiagnostic::NONE;
 static char scalePrinterLastTemplatePath[80] = {};
+
+enum class ScalePrinterUploadContext : uint8_t {
+    PRODUCTS = 1,
+    TEMPLATES = 2
+};
+
+// Weight telemetry is application-owned. Keep the worker-to-HTTP snapshot
+// synchronized without exposing scale semantics or mutable state through CT.
+struct ScalePrinterWeightSnapshot {
+    float weightKg;
+    bool hasWeight;
+    bool stable;
+    bool uartReady;
+};
+static portMUX_TYPE scalePrinterWeightSnapshotMux = portMUX_INITIALIZER_UNLOCKED;
+static ScalePrinterWeightSnapshot scalePrinterWeightSnapshot = {};
+
+// Shared by the synchronous HTTP callbacks (WebServer dispatch is single-threaded).
+// Keep the bounded copy off the Arduino loop stack.
+static uint8_t scalePrinterWebActionResponse[COMMON_APP_WEB_ACTION_RESPONSE_CAPACITY] = {};
+
+inline void scalePrinterPublishWeightSnapshot()
+{
+    const ScalePrinterWeightSnapshot snapshot = {
+        scaleprinter::getLatestWeightKg(),
+        scaleprinter::getDecodedWeightCount() != 0,
+        scaleprinter::hasStableWeight(),
+        scaleprinter::isUartReady()
+    };
+    portENTER_CRITICAL(&scalePrinterWeightSnapshotMux);
+    scalePrinterWeightSnapshot = snapshot;
+    portEXIT_CRITICAL(&scalePrinterWeightSnapshotMux);
+}
+
+inline ScalePrinterWeightSnapshot scalePrinterReadWeightSnapshot()
+{
+    portENTER_CRITICAL(&scalePrinterWeightSnapshotMux);
+    const ScalePrinterWeightSnapshot snapshot = scalePrinterWeightSnapshot;
+    portEXIT_CRITICAL(&scalePrinterWeightSnapshotMux);
+    return snapshot;
+}
 
 // One print path for automatic stable readings and manual weight entry.
 inline bool appPrintWeightText(const char* weight)
@@ -144,32 +186,28 @@ inline bool appPrintManualWeight(const char* payload, size_t payloadLength)
     return appPrintWeightText(input);
 }
 
-// Rename the old catalog to a backup before installing the validated upload.
-// This avoids a third data copy and allows rollback if the new rename fails.
+// The APPLICATION repository owns backup/rollback semantics for catalog imports.
 inline bool appCommitCatalogImport(const char* temporaryPath,
                                    const char* targetPath,
                                    const char* backupPath)
 {
-    (void)commonAppFileRemove(backupPath);
-    const bool hadTarget = commonAppFileExists(targetPath);
-    if (hadTarget && !commonAppFileRename(targetPath, backupPath))
-        return false;
-
-    if (!commonAppFileRename(temporaryPath, targetPath)) {
-        if (hadTarget && !commonAppFileRename(backupPath, targetPath))
-            Serial.println("ScalePrinter: catalog rollback failed; backup retained.");
-        return false;
-    }
-
-    if (hadTarget && !commonAppFileRemove(backupPath))
+    bool rollbackFailed = false;
+    bool backupCleanupFailed = false;
+    const bool committed = scaleprinter::commitCatalogImport(
+        temporaryPath, targetPath, backupPath,
+        rollbackFailed, backupCleanupFailed);
+    if (rollbackFailed)
+        Serial.println("ScalePrinter: catalog rollback failed; backup retained.");
+    if (backupCleanupFailed)
         Serial.println("ScalePrinter: catalog installed; stale backup could not be removed.");
-    return true;
+    return committed;
 }
 
 // Multipart catalog upload is consumed only by the APPLICATION worker.
 // A single temp file is written and validated before atomic replacement.
-inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
+inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8_t& errorCode)
 {
+    errorCode = 0;
     static bool active = false;
     static bool products = false;
     static bool catalogUpload = false;
@@ -181,24 +219,41 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
     static const char* targetPath = nullptr;
     static const char* backupPath = nullptr;
 
+    const auto clearActiveUpload = [&]() -> bool {
+        if (!commonAppFileClose()) return false;
+        if (temporaryPath != nullptr && !commonAppFileRemove(temporaryPath))
+            return false;
+        active = false;
+        expectedBytes = writtenBytes = 0;
+        expectedSizeKnown = false;
+        return true;
+    };
+
     if (!commonAppFileUploadRequestValid(request)) {
-        applicationFileUploadAppError = 1;
+        errorCode = 1;
         return false;
     }
 
     if (request.event == CommonAppFileUploadEvent::START)
     {
         if (active) {
-            commonAppFileClose();
-            if (temporaryPath != nullptr) commonAppFileRemove(temporaryPath);
-            active = false;
+            if (!clearActiveUpload()) {
+                errorCode = 6;
+                return false;
+            }
+        } else if (temporaryPath != nullptr &&
+                   !commonAppFileRemove(temporaryPath)) {
+            // A prior abort may have failed after clearing the active flag.
+            // Do not switch upload contexts until its old temp path is gone.
+            errorCode = 6;
+            return false;
         }
         const char* extension = strrchr(request.filename, '.');
         const bool jsonFile =
             extension != nullptr && strcasecmp(extension, ".json") == 0;
-        if (request.catalogKind == 1) {
+        if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::PRODUCTS)) {
             if (!jsonFile) {
-                applicationFileUploadAppError = 2;
+                errorCode = 2;
                 return false;
             }
             catalogUpload = true;
@@ -206,13 +261,13 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
             temporaryPath = "/products.tmp";
             targetPath = "/products.json";
             backupPath = "/products.bak";
-        } else if (request.catalogKind == 2 && jsonFile) {
+        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES) && jsonFile) {
             catalogUpload = true;
             products = false;
             temporaryPath = "/templates.tmp";
             targetPath = "/templates.json";
             backupPath = "/templates.bak";
-        } else if (request.catalogKind == 2) {
+        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES)) {
             const bool supportedAsset =
                 extension != nullptr &&
                 (strcasecmp(extension, ".zpl") == 0 ||
@@ -221,11 +276,11 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
                  strcasecmp(extension, ".jpeg") == 0 ||
                  strcasecmp(extension, ".svg") == 0);
             if (!supportedAsset) {
-                applicationFileUploadAppError = 3;
+                errorCode = 3;
                 return false;
             }
             if (!commonAppFileMakeDirectory("/templates")) {
-                applicationFileUploadAppError = 4;
+                errorCode = 4;
                 return false;
             }
             char canonicalFilename[64];
@@ -233,12 +288,12 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
                     request.filename, canonicalFilename, sizeof(canonicalFilename)) ||
                 !scaleprinter::catalogAssetNameValid(
                     canonicalFilename, strcasecmp(extension, ".zpl") != 0)) {
-                applicationFileUploadAppError = 3;
+                errorCode = 3;
                 return false;
             }
             const size_t filenameLength = strlen(canonicalFilename);
             if (filenameLength + 12 > sizeof(assetTargetPath)) {
-                applicationFileUploadAppError = 3;
+                errorCode = 3;
                 return false;
             }
             catalogUpload = false;
@@ -249,11 +304,13 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
             targetPath = assetTargetPath;
             backupPath = nullptr;
         } else {
-            applicationFileUploadAppError = 3;
+            errorCode = 3;
             return false;
         }
-        if (products && !scaleprinter::recoverProductCatalogBackup()) {
-            applicationFileUploadAppError = 6;
+        if ((products && !scaleprinter::recoverProductCatalogBackup()) ||
+            (catalogUpload && !products &&
+             !scaleprinter::recoverTemplateCatalogBackup())) {
+            errorCode = 6;
             return false;
         }
         // Enforce the product catalog limit before creating the temporary file.
@@ -261,7 +318,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
             ? scaleprinter::PRODUCT_CATALOG_IMPORT_MAX_BYTES
             : COMMON_APP_FILE_UPLOAD_TOTAL_MAX;
         if (request.totalSize != 0 && request.totalSize > uploadLimit) {
-            applicationFileUploadAppError = 8;
+            errorCode = 8;
             return false;
         }
         size_t freeBytes = 0;
@@ -269,17 +326,15 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
             ? request.totalSize : uploadLimit;
         if (products && (!commonAppFileFreeBytes(freeBytes) ||
                          freeBytes < requiredBytes)) {
-            applicationFileUploadAppError = 8;
+            errorCode = 8;
             return false;
         }
-        // Match the proven legacy ScalePrinter upload sequence:
-        // close/remove the previous temporary file before opening a fresh one.
-        // Legacy ScalePrinter treated stale-temp removal as best-effort.
-        // Opening with "w" creates or truncates the file; a failed remove
-        // must not reject an otherwise writable upload target.
-        (void)commonAppFileRemove(temporaryPath);
-        if (!commonAppFileOpenWrite(temporaryPath)) {
-            applicationFileUploadAppError = 6;
+        // Refuse to start if a stale temporary file cannot be removed. This
+        // prevents a failed cleanup from being silently carried into another
+        // upload context; the previous committed catalog remains untouched.
+        if (!commonAppFileRemove(temporaryPath) ||
+            !commonAppFileOpenWrite(temporaryPath)) {
+            errorCode = 6;
             return false;
         }
         expectedSizeKnown = request.totalSize != 0;
@@ -289,8 +344,16 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
         return true;
     }
 
+    if (request.event == CommonAppFileUploadEvent::ABORT) {
+        if (!clearActiveUpload()) {
+            errorCode = 10;
+            return false;
+        }
+        return true;
+    }
+
     if (!active) {
-        applicationFileUploadAppError = 7;
+        errorCode = 7;
         return false;
     }
 
@@ -298,42 +361,29 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
     {
         if (writtenBytes > expectedBytes ||
             request.length > expectedBytes - writtenBytes) {
-            applicationFileUploadAppError = 8;
+            errorCode = 8;
             return false;
         }
         const size_t written = commonAppFileWrite(request.data, request.length);
         if (written != request.length) {
-            applicationFileUploadAppError = 9;
+            errorCode = 9;
             return false;
         }
         writtenBytes += written;
         return true;
     }
 
-    if (request.event == CommonAppFileUploadEvent::ABORT)
-    {
-        commonAppFileClose();
-        commonAppFileRemove(temporaryPath);
-        active = false;
-        expectedBytes = writtenBytes = 0;
-        expectedSizeKnown = false;
-        return true;
-    }
-
     if (request.event != CommonAppFileUploadEvent::FINISH) return false;
     commonAppFileClose();
     if (writtenBytes == 0 || (expectedSizeKnown && writtenBytes != expectedBytes)) {
-        commonAppFileRemove(temporaryPath);
-        active = false;
+        if (!clearActiveUpload()) errorCode = 10;
         return false;
     }
 
     size_t fileLength = 0;
     if (!commonAppFileOpenRead(temporaryPath, fileLength) ||
         (expectedSizeKnown && fileLength != expectedBytes)) {
-        commonAppFileClose();
-        commonAppFileRemove(temporaryPath);
-        active = false;
+        if (!clearActiveUpload()) errorCode = 10;
         return false;
     }
 
@@ -354,8 +404,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
         ? appCommitCatalogImport(temporaryPath, targetPath, backupPath)
         : commonAppFileCommitReplace(temporaryPath, targetPath));
     if (!replaced) {
-        commonAppFileRemove(temporaryPath);
-        active = false;
+        if (!clearActiveUpload()) errorCode = 10;
         return false;
     }
 
@@ -366,9 +415,26 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request)
     return true;
 }
 
+inline bool appRecoverInterruptedUploads()
+{
+    // Reset any in-RAM upload state left by an APPLICATION worker restart.
+    CommonAppFileUploadRequest abortRequest = {};
+    abortRequest.event = CommonAppFileUploadEvent::ABORT;
+    uint8_t ignoredError = 0;
+    (void)appHandleFileUpload(abortRequest, ignoredError);
+
+    // After a controller reboot the RAM state is gone, so recover any catalog
+    // backup first, then remove incomplete temporary upload files.
+    return scaleprinter::recoverInterruptedUploadFiles();
+}
+
 inline void appSetup()
 {
     commonSetAppHeaderInfo("ScalePrinter v0.1.0-dev");
+
+    const bool uploadRecoverySucceeded = appRecoverInterruptedUploads();
+    if (!uploadRecoverySucceeded)
+        Serial.println("ScalePrinter: interrupted upload recovery failed.");
 
     // Catalog files are accessed only by the APPLICATION worker. Keep only
     // the selected records in RAM; the full JSON files are parsed in chunks.
@@ -402,7 +468,10 @@ inline void appSetup()
         return;
     }
 
-    commonReportApplicationState(ApplicationLifecycleState::RUNNING, 0);
+    commonReportApplicationState(
+        uploadRecoverySucceeded ? ApplicationLifecycleState::RUNNING
+                                : ApplicationLifecycleState::DEGRADED,
+        uploadRecoverySucceeded ? 0 : scaleprinter::ERROR_UPLOAD_RECOVERY);
 }
 
 inline void appLoop()
@@ -425,11 +494,7 @@ inline void appLoop()
         return;
     }
 
-    commonPublishApplicationWeightSnapshot(
-        scaleprinter::getLatestWeightKg(),
-        scaleprinter::getDecodedWeightCount() != 0,
-        scaleprinter::hasStableWeight(),
-        scaleprinter::isUartReady());
+    scalePrinterPublishWeightSnapshot();
 
     const uint32_t decodedAfter = scaleprinter::getDecodedWeightCount();
     if (decodedAfter != decodedBefore &&
@@ -449,7 +514,7 @@ inline int appStop()
     return 0;
 }
 
-inline bool appHandleCatalogItem(const char* action, const char* payload,
+inline bool scalePrinterHandleWebActionResponse(const char* action, const char* payload,
                                size_t payloadLength, uint8_t* output,
                                size_t outputCapacity, size_t& outputLength,
                                uint8_t& outputType)
@@ -518,7 +583,7 @@ inline bool appHandleCatalogItem(const char* action, const char* payload,
                                  outputCapacity - 4 < 512 ? outputCapacity - 4 : 512,
                                  fileSize, bytesRead) ||
             fileSize == 0 || fileSize > COMMON_APP_FILE_UPLOAD_TOTAL_MAX ||
-            offset > fileSize) return false;
+            offset > fileSize || bytesRead == 0) return false;
         output[0] = static_cast<uint8_t>(fileSize);
         output[1] = static_cast<uint8_t>(fileSize >> 8);
         output[2] = static_cast<uint8_t>(fileSize >> 16);
@@ -543,53 +608,94 @@ inline bool appHandleCatalogItem(const char* action, const char* payload,
         return true;
     }
 
-    if (payloadLength > 2) return false;
+    // The catalog page needs only the selected identifier for these requests.
     if (strcmp(action, "product-current") == 0) {
         const scaleprinter::ProductRecord* current = scaleprinter::getSelectedProductRecord();
-        if (payloadLength != 0 || current == nullptr || outputCapacity < sizeof(*current)) return false;
-        memcpy(output, current, sizeof(*current));
-        outputLength = sizeof(*current);
+        if (payloadLength != 0 || current == nullptr ||
+            outputCapacity < sizeof(current->id)) return false;
+        memcpy(output, current->id, sizeof(current->id));
+        outputLength = sizeof(current->id);
         outputType = 1;
         return true;
     }
     if (strcmp(action, "template-current") == 0) {
         const scaleprinter::TemplateRecord* current = scaleprinter::getSelectedTemplateRecord();
-        if (payloadLength != 0 || current == nullptr || outputCapacity < sizeof(*current)) return false;
-        memcpy(output, current, sizeof(*current));
-        outputLength = sizeof(*current);
+        if (payloadLength != 0 || current == nullptr ||
+            outputCapacity < sizeof(current->id)) return false;
+        memcpy(output, current->id, sizeof(current->id));
+        outputLength = sizeof(current->id);
         outputType = 2;
         return true;
     }
 
-    if (payloadLength == 0) return false;
-    uint8_t index = 0;
-    for (size_t i = 0; i < payloadLength; ++i) {
-        if (payload[i] < '0' || payload[i] > '9') return false;
-        index = static_cast<uint8_t>(index * 10 + payload[i] - '0');
+    // Indexed catalog records are returned in bounded chunks. This preserves
+    // the existing binary HTTP response while keeping the COMMON mailbox small.
+    if (strcmp(action, "catalog-product-chunk") == 0 ||
+        strcmp(action, "catalog-template-chunk") == 0) {
+        if (payloadLength < 3 || payloadLength > 8 || outputCapacity < 5)
+            return false;
+        const char* separator = static_cast<const char*>(
+            memchr(payload, '|', payloadLength));
+        if (separator == nullptr) return false;
+        const size_t indexLength = static_cast<size_t>(separator - payload);
+        const size_t offsetLength = payloadLength - indexLength - 1;
+        if (indexLength == 0 || indexLength > 2 ||
+            offsetLength == 0 || offsetLength > 5) return false;
+        uint8_t index = 0;
+        for (size_t i = 0; i < indexLength; ++i) {
+            if (payload[i] < '0' || payload[i] > '9') return false;
+            index = static_cast<uint8_t>(index * 10 + payload[i] - '0');
+        }
+        size_t offset = 0;
+        for (size_t i = 0; i < offsetLength; ++i) {
+            const char digit = separator[1 + i];
+            if (digit < '0' || digit > '9') return false;
+            offset = offset * 10 + static_cast<size_t>(digit - '0');
+        }
+
+        const uint8_t* recordBytes = nullptr;
+        size_t recordLength = 0;
+        if (strcmp(action, "catalog-product-chunk") == 0) {
+            if (index >= scaleprinter::CATALOG_MAX_PRODUCTS ||
+                !scaleprinter::loadProductAtIndex(index, scaleprinter::catalogProductRecord))
+                return false;
+            recordBytes = reinterpret_cast<const uint8_t*>(
+                &scaleprinter::catalogProductRecord);
+            recordLength = sizeof(scaleprinter::ProductRecord);
+        } else {
+            if (index >= scaleprinter::CATALOG_MAX_TEMPLATES) return false;
+            size_t bytesRead = 0;
+            if (!scaleprinter::readTemplateAtIndexChunk(index, offset, output + 4,
+                    outputCapacity - 4 < 512 ? outputCapacity - 4 : 512,
+                    recordLength, bytesRead) || bytesRead == 0)
+                return false;
+            output[0] = static_cast<uint8_t>(recordLength);
+            output[1] = static_cast<uint8_t>(recordLength >> 8);
+            output[2] = static_cast<uint8_t>(recordLength >> 16);
+            output[3] = static_cast<uint8_t>(recordLength >> 24);
+            outputLength = bytesRead + 4;
+            outputType = 3;
+            return true;
+        }
+
+        if (offset > recordLength) return false;
+        size_t chunkLength = recordLength - offset;
+        if (chunkLength > outputCapacity - 4) chunkLength = outputCapacity - 4;
+        if (chunkLength > 512) chunkLength = 512;
+        output[0] = static_cast<uint8_t>(recordLength);
+        output[1] = static_cast<uint8_t>(recordLength >> 8);
+        output[2] = static_cast<uint8_t>(recordLength >> 16);
+        output[3] = static_cast<uint8_t>(recordLength >> 24);
+        memcpy(output + 4, recordBytes + offset, chunkLength);
+        outputLength = chunkLength + 4;
+        outputType = 3;
+        return true;
     }
 
-    if (strcmp(action, "catalog-product") == 0) {
-        if (outputCapacity < sizeof(scaleprinter::ProductRecord)) return false;
-        scaleprinter::ProductRecord& record =
-            *reinterpret_cast<scaleprinter::ProductRecord*>(output);
-        if (!scaleprinter::loadProductAtIndex(index, record)) return false;
-        outputLength = sizeof(record);
-        outputType = 1;
-        return true;
-    }
-    if (strcmp(action, "catalog-template") == 0) {
-        if (outputCapacity < sizeof(scaleprinter::TemplateRecord)) return false;
-        scaleprinter::TemplateRecord& record =
-            *reinterpret_cast<scaleprinter::TemplateRecord*>(output);
-        if (!scaleprinter::loadTemplateAtIndex(index, record)) return false;
-        outputLength = sizeof(record);
-        outputType = 2;
-        return true;
-    }
     return false;
 }
 
-inline bool appHandleWebAction(const char* action, const char* payload, size_t payloadLength)
+inline bool scalePrinterHandleWebActionCommand(const char* action, const char* payload, size_t payloadLength)
 {
     if (action != nullptr && strcmp(action, "template-clear") == 0)
         return payloadLength == 0 && scaleprinter::clearTemplateStorage();
@@ -694,7 +800,22 @@ inline bool appHandleWebAction(const char* action, const char* payload, size_t p
 }
 
 
-// Upload kind is selected by a dedicated COMMON endpoint, never by a multipart query argument.
+inline bool appHandleWebAction(const char* action, const char* payload,
+                               size_t payloadLength, uint8_t* response,
+                               size_t responseCapacity, size_t& responseLength,
+                               uint8_t& responseType)
+{
+    responseLength = 0;
+    responseType = 0;
+    if (scalePrinterHandleWebActionResponse(action, payload, payloadLength,
+            response, responseCapacity, responseLength, responseType))
+        return true;
+    responseLength = 0;
+    responseType = 0;
+    return scalePrinterHandleWebActionCommand(action, payload, payloadLength);
+}
+
+// APPLICATION-owned catalog, template, and profile pages.
 inline void appCatalogPage(bool products)
 {
     beginHtmlStreamResponse();
@@ -1189,4 +1310,319 @@ inline void appWebPage()
     html += "</div>";
     htmlFooterStream(html);
     html.finish();
+}
+
+static void handleScalePrinterProductsPage() { appCatalogPage(true); }
+static void handleScalePrinterTemplatesPage() { appCatalogPage(false); }
+static void handleScalePrinterProfilesPage() { appScaleProfilesPage(); }
+static void handleScalePrinterSettingsPage() { appSettingsPage(); }
+static void handleScalePrinterTemplateBuilderPage() { appTemplateBuilderPage(); }
+
+static void handleScalePrinterWeightStatus()
+{
+    commonWebSendHeader("Cache-Control", "no-store");
+    char response[112];
+    const ScalePrinterWeightSnapshot snapshot = scalePrinterReadWeightSnapshot();
+    snprintf(response, sizeof(response),
+        "{\"ok\":true,\"uart\":%s,\"valid\":%s,\"stable\":%s,\"weight\":%.4f}",
+        snapshot.uartReady ? "true" : "false",
+        snapshot.hasWeight ? "true" : "false",
+        snapshot.stable ? "true" : "false",
+        static_cast<double>(snapshot.weightKg));
+    commonWebSend(200, "application/json; charset=UTF-8", response);
+}
+
+static bool requestScalePrinterWebAction(const char* action, const char* payload,
+                                         size_t payloadLength, size_t& responseLength,
+                                         uint8_t& responseType,
+                                         CommonApplicationWebActionState& finalState)
+{
+    uint32_t sequence = 0;
+    responseLength = 0;
+    responseType = 0;
+    finalState = CommonApplicationWebActionState::EMPTY;
+    if (!commonSubmitApplicationWebAction(action, payload, payloadLength, sequence))
+        return false;
+    const uint32_t startedAt = millis();
+    do {
+        finalState = commonGetApplicationWebActionState(sequence);
+        if (finalState == CommonApplicationWebActionState::COMPLETED ||
+            finalState == CommonApplicationWebActionState::FAILED)
+            break;
+        delay(1);
+    } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
+    return finalState == CommonApplicationWebActionState::COMPLETED &&
+        commonCopyApplicationWebActionResponse(sequence, scalePrinterWebActionResponse,
+            sizeof(scalePrinterWebActionResponse), responseLength, responseType);
+}
+
+static void handleScalePrinterCatalogItem()
+{
+    if (!commonWebHasArg("kind")) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "missing kind");
+        return;
+    }
+
+    const String kind = commonWebArg("kind");
+    const bool selected = commonWebHasArg("selected") && commonWebArg("selected") == "1";
+    const String indexText = commonWebHasArg("index") ? commonWebArg("index") : String();
+    const String offsetText = commonWebHasArg("offset") ? commonWebArg("offset") : String();
+    const char* action = nullptr;
+    char payload[16] = {};
+    size_t payloadLength = 0;
+    bool indexedRecord = false;
+    bool productRecord = false;
+
+    if (kind == "product-json") {
+        if (offsetText.length() == 0 || offsetText.length() > 5) {
+            commonWebSend(400, "text/plain; charset=UTF-8", "invalid offset");
+            return;
+        }
+        for (size_t i = 0; i < offsetText.length(); ++i) {
+            if (offsetText[i] < '0' || offsetText[i] > '9') {
+                commonWebSend(400, "text/plain; charset=UTF-8", "invalid offset");
+                return;
+            }
+        }
+        memcpy(payload, offsetText.c_str(), offsetText.length());
+        payloadLength = offsetText.length();
+        action = "product-catalog-chunk";
+    } else if (kind == "print-diagnostic") {
+        action = "print-diagnostic";
+    } else if (selected) {
+        if (kind == "product") action = "product-current";
+        else if (kind == "template") action = "template-current";
+    } else {
+        if (indexText.length() == 0 || indexText.length() > 2) {
+            commonWebSend(400, "text/plain; charset=UTF-8", "invalid index");
+            return;
+        }
+        uint8_t index = 0;
+        for (size_t i = 0; i < indexText.length(); ++i) {
+            if (indexText[i] < '0' || indexText[i] > '9') {
+                commonWebSend(400, "text/plain; charset=UTF-8", "invalid index");
+                return;
+            }
+            index = static_cast<uint8_t>(index * 10 + indexText[i] - '0');
+        }
+        if (kind == "product" && index < scaleprinter::CATALOG_MAX_PRODUCTS) {
+            action = "catalog-product-chunk";
+            productRecord = true;
+            indexedRecord = true;
+        } else if (kind == "template" && index < scaleprinter::CATALOG_MAX_TEMPLATES) {
+            action = "catalog-template-chunk";
+            indexedRecord = true;
+        }
+        if (action != nullptr) {
+            const int length = snprintf(payload, sizeof(payload), "%u|0", index);
+            if (length <= 0 || static_cast<size_t>(length) >= sizeof(payload))
+                action = nullptr;
+            else payloadLength = static_cast<size_t>(length);
+        }
+    }
+
+    if (action == nullptr) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid catalog request");
+        return;
+    }
+
+    if (indexedRecord) {
+        const size_t expectedLength = productRecord
+            ? sizeof(scaleprinter::ProductRecord)
+            : sizeof(scaleprinter::TemplateRecord);
+        const char* contentType = productRecord
+            ? "application/x-ct-product" : "application/x-ct-template";
+        size_t offset = 0;
+        size_t totalSize = 0;
+        bool responseStarted = false;
+        while (!responseStarted || offset < totalSize) {
+            const int payloadCount = snprintf(payload, sizeof(payload), "%u|%lu",
+                static_cast<unsigned>(indexText.toInt()),
+                static_cast<unsigned long>(offset));
+            if (payloadCount <= 0 || static_cast<size_t>(payloadCount) >= sizeof(payload)) {
+                if (!responseStarted)
+                    commonWebSend(400, "text/plain; charset=UTF-8", "invalid catalog offset");
+                else
+                    commonWebAbortResponse();
+                return;
+            }
+            size_t responseLength = 0;
+            uint8_t responseType = 0;
+            CommonApplicationWebActionState state;
+            if (!requestScalePrinterWebAction(action, payload,
+                    static_cast<size_t>(payloadCount), responseLength, responseType, state) ||
+                responseType != 3 || responseLength < 5) {
+                if (!responseStarted) {
+                    const int status = state == CommonApplicationWebActionState::EMPTY ? 409 :
+                        (state == CommonApplicationWebActionState::FAILED ? 404 : 503);
+                    commonWebSend(status, "text/plain; charset=UTF-8",
+                        state == CommonApplicationWebActionState::EMPTY
+                            ? "application busy" : "catalog item unavailable");
+                } else {
+                    commonWebAbortResponse();
+                }
+                return;
+            }
+            const size_t chunkTotal = static_cast<size_t>(scalePrinterWebActionResponse[0]) |
+                (static_cast<size_t>(scalePrinterWebActionResponse[1]) << 8) |
+                (static_cast<size_t>(scalePrinterWebActionResponse[2]) << 16) |
+                (static_cast<size_t>(scalePrinterWebActionResponse[3]) << 24);
+            const size_t bytesRead = responseLength - 4;
+            if (chunkTotal != expectedLength || bytesRead == 0 ||
+                offset > chunkTotal || bytesRead > chunkTotal - offset) {
+                if (!responseStarted)
+                    commonWebSend(500, "text/plain; charset=UTF-8", "invalid catalog response");
+                else
+                    commonWebAbortResponse();
+                return;
+            }
+            if (!responseStarted) {
+                totalSize = chunkTotal;
+                commonWebSetContentLength(totalSize);
+                commonWebSend(200, contentType, "");
+                responseStarted = true;
+            } else if (chunkTotal != totalSize) {
+                commonWebAbortResponse();
+                return;
+            }
+            commonWebSendContent(scalePrinterWebActionResponse + 4, bytesRead);
+            offset += bytesRead;
+        }
+        commonWebSendContent(nullptr, 0);
+        return;
+    }
+
+    size_t responseLength = 0;
+    uint8_t responseType = 0;
+    CommonApplicationWebActionState state;
+    if (!requestScalePrinterWebAction(action, payload, payloadLength,
+            responseLength, responseType, state)) {
+        const int status = state == CommonApplicationWebActionState::EMPTY ? 409 :
+            (state == CommonApplicationWebActionState::FAILED ? 404 : 503);
+        commonWebSend(status, "text/plain; charset=UTF-8",
+            state == CommonApplicationWebActionState::EMPTY
+                ? "application busy" : "catalog item unavailable");
+        return;
+    }
+
+    const char* contentType = responseType == 1
+        ? "application/x-ct-product"
+        : (responseType == 3 || responseType == 4
+            ? "application/octet-stream" : "application/x-ct-template");
+    commonWebSetContentLength(responseLength);
+    commonWebSend(200, contentType, "");
+    commonWebSendContent(scalePrinterWebActionResponse, responseLength);
+    commonWebSendContent(nullptr, 0);
+}
+
+static bool requestTemplatePreviewChunk(const char* filename, size_t offset,
+                                        uint8_t* response, size_t responseCapacity,
+                                        size_t& totalSize, size_t& bytesRead)
+{
+    char payload[80];
+    const int payloadLength = snprintf(payload, sizeof(payload), "%s|%lu",
+        filename, static_cast<unsigned long>(offset));
+    if (payloadLength <= 0 || static_cast<size_t>(payloadLength) >= sizeof(payload))
+        return false;
+    uint32_t sequence = 0;
+    if (!commonSubmitApplicationWebAction("template-preview", payload,
+            static_cast<size_t>(payloadLength), sequence)) return false;
+    const uint32_t startedAt = millis();
+    CommonApplicationWebActionState state;
+    do {
+        state = commonGetApplicationWebActionState(sequence);
+        if (state == CommonApplicationWebActionState::COMPLETED ||
+            state == CommonApplicationWebActionState::FAILED) break;
+        delay(1);
+    } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
+    size_t responseLength = 0;
+    uint8_t responseType = 0;
+    if (state != CommonApplicationWebActionState::COMPLETED ||
+        !commonCopyApplicationWebActionResponse(sequence, response, responseCapacity,
+                                                responseLength, responseType) ||
+        responseType != 3 || responseLength < 4) return false;
+    totalSize = static_cast<size_t>(response[0]) |
+        (static_cast<size_t>(response[1]) << 8) |
+        (static_cast<size_t>(response[2]) << 16) |
+        (static_cast<size_t>(response[3]) << 24);
+    bytesRead = responseLength - 4;
+    return totalSize > 0 && totalSize <= COMMON_APP_FILE_UPLOAD_TOTAL_MAX &&
+           offset <= totalSize && bytesRead > 0 && bytesRead <= 512 &&
+           bytesRead <= totalSize - offset;
+}
+
+static void handleScalePrinterPreview()
+{
+    if (!commonWebHasArg("name")) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "missing preview name");
+        return;
+    }
+    const String name = commonWebArg("name");
+    if (name.length() == 0 || name.length() > 63) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid preview name");
+        return;
+    }
+    char filename[64] = {};
+    memcpy(filename, name.c_str(), name.length());
+    const char* extension = strrchr(filename, '.');
+    const bool imageExtension = extension != nullptr &&
+        (strcasecmp(extension, ".png") == 0 ||
+         strcasecmp(extension, ".jpg") == 0 ||
+         strcasecmp(extension, ".jpeg") == 0 ||
+         strcasecmp(extension, ".svg") == 0);
+    if (!commonAppFileUploadFilenameValid(filename) || !imageExtension) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid preview name");
+        return;
+    }
+
+    size_t totalSize = 0;
+    size_t bytesRead = 0;
+    if (!requestTemplatePreviewChunk(filename, 0, scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
+                                     totalSize, bytesRead) || bytesRead == 0) {
+        commonWebSend(404, "text/plain; charset=UTF-8", "preview unavailable");
+        return;
+    }
+
+    const char* contentType = "application/octet-stream";
+    if (extension != nullptr) {
+        if (strcasecmp(extension, ".png") == 0) contentType = "image/png";
+        else if (strcasecmp(extension, ".jpg") == 0 ||
+                 strcasecmp(extension, ".jpeg") == 0) contentType = "image/jpeg";
+        else if (strcasecmp(extension, ".svg") == 0) contentType = "image/svg+xml";
+    }
+    commonWebSendHeader("Cache-Control", "no-store");
+    commonWebSetContentLength(totalSize);
+    commonWebSend(200, contentType, "");
+    commonWebSendContent(scalePrinterWebActionResponse + 4, bytesRead);
+
+    size_t offset = bytesRead;
+    while (offset < totalSize) {
+        size_t nextTotal = 0;
+        size_t nextBytes = 0;
+        if (!requestTemplatePreviewChunk(filename, offset, scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
+                                         nextTotal, nextBytes) ||
+            nextTotal != totalSize || nextBytes == 0) {
+            commonWebAbortResponse();
+            return;
+        }
+        commonWebSendContent(scalePrinterWebActionResponse + 4, nextBytes);
+        offset += nextBytes;
+    }
+    commonWebSendContent(nullptr, 0);
+}
+
+inline void appRegisterWebRoutes()
+{
+    commonWebRegisterRoute("/products", CommonWebMethod::GET, handleScalePrinterProductsPage);
+    commonWebRegisterRoute("/scale-profiles", CommonWebMethod::GET, handleScalePrinterProfilesPage);
+    commonWebRegisterRoute("/templates", CommonWebMethod::GET, handleScalePrinterTemplatesPage);
+    commonWebRegisterRoute("/application/settings", CommonWebMethod::GET, handleScalePrinterSettingsPage);
+    commonWebRegisterRoute("/templates/builder", CommonWebMethod::GET, handleScalePrinterTemplateBuilderPage);
+    commonWebRegisterRoute("/application/weight-status", CommonWebMethod::GET, handleScalePrinterWeightStatus);
+    commonWebRegisterRoute("/application/catalog-item", CommonWebMethod::GET, handleScalePrinterCatalogItem);
+    commonWebRegisterRoute("/application/preview", CommonWebMethod::GET, handleScalePrinterPreview);
+    commonWebRegisterUploadRoute("/application/products-upload",
+        static_cast<uint8_t>(ScalePrinterUploadContext::PRODUCTS));
+    commonWebRegisterUploadRoute("/application/templates-upload",
+        static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES));
 }
