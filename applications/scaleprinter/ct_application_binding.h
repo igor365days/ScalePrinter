@@ -52,6 +52,11 @@ static scaleprinter::PrintDiagnostic scalePrinterLastPrintDiagnostic =
     scaleprinter::PrintDiagnostic::NONE;
 static char scalePrinterLastTemplatePath[80] = {};
 
+enum class ScalePrinterUploadContext : uint8_t {
+    PRODUCTS = 1,
+    TEMPLATES = 2
+};
+
 // Weight telemetry is application-owned. Keep the worker-to-HTTP snapshot
 // synchronized without exposing scale semantics or mutable state through CT.
 struct ScalePrinterWeightSnapshot {
@@ -233,7 +238,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         const char* extension = strrchr(request.filename, '.');
         const bool jsonFile =
             extension != nullptr && strcasecmp(extension, ".json") == 0;
-        if (request.context == 1) {
+        if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::PRODUCTS)) {
             if (!jsonFile) {
                 errorCode = 2;
                 return false;
@@ -243,13 +248,13 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             temporaryPath = "/products.tmp";
             targetPath = "/products.json";
             backupPath = "/products.bak";
-        } else if (request.context == 2 && jsonFile) {
+        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES) && jsonFile) {
             catalogUpload = true;
             products = false;
             temporaryPath = "/templates.tmp";
             targetPath = "/templates.json";
             backupPath = "/templates.bak";
-        } else if (request.context == 2) {
+        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES)) {
             const bool supportedAsset =
                 extension != nullptr &&
                 (strcasecmp(extension, ".zpl") == 0 ||
@@ -1578,6 +1583,8 @@ inline void appRegisterWebRoutes()
     commonWebRegisterRoute("/application/weight-status", CommonWebMethod::GET, handleScalePrinterWeightStatus);
     commonWebRegisterRoute("/application/catalog-item", CommonWebMethod::GET, handleScalePrinterCatalogItem);
     commonWebRegisterRoute("/application/preview", CommonWebMethod::GET, handleScalePrinterPreview);
-    commonWebRegisterUploadRoute("/application/products-upload", 1);
-    commonWebRegisterUploadRoute("/application/templates-upload", 2);
+    commonWebRegisterUploadRoute("/application/products-upload",
+        static_cast<uint8_t>(ScalePrinterUploadContext::PRODUCTS));
+    commonWebRegisterUploadRoute("/application/templates-upload",
+        static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES));
 }
