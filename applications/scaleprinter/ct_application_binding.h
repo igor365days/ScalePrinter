@@ -186,26 +186,21 @@ inline bool appPrintManualWeight(const char* payload, size_t payloadLength)
     return appPrintWeightText(input);
 }
 
-// Rename the old catalog to a backup before installing the validated upload.
-// This avoids a third data copy and allows rollback if the new rename fails.
+// The APPLICATION repository owns backup/rollback semantics for catalog imports.
 inline bool appCommitCatalogImport(const char* temporaryPath,
                                    const char* targetPath,
                                    const char* backupPath)
 {
-    (void)commonAppFileRemove(backupPath);
-    const bool hadTarget = commonAppFileExists(targetPath);
-    if (hadTarget && !commonAppFileRename(targetPath, backupPath))
-        return false;
-
-    if (!commonAppFileRename(temporaryPath, targetPath)) {
-        if (hadTarget && !commonAppFileRename(backupPath, targetPath))
-            Serial.println("ScalePrinter: catalog rollback failed; backup retained.");
-        return false;
-    }
-
-    if (hadTarget && !commonAppFileRemove(backupPath))
+    bool rollbackFailed = false;
+    bool backupCleanupFailed = false;
+    const bool committed = scaleprinter::commitCatalogImport(
+        temporaryPath, targetPath, backupPath,
+        rollbackFailed, backupCleanupFailed);
+    if (rollbackFailed)
+        Serial.println("ScalePrinter: catalog rollback failed; backup retained.");
+    if (backupCleanupFailed)
         Serial.println("ScalePrinter: catalog installed; stale backup could not be removed.");
-    return true;
+    return committed;
 }
 
 // Multipart catalog upload is consumed only by the APPLICATION worker.
