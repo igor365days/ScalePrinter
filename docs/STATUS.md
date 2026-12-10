@@ -62,7 +62,9 @@ Build profile: Espressif Arduino core `3.3.12`, `PartitionScheme=min_spiffs`, Cl
 
 Каталоговый commit/rollback и startup recovery вынесены в `scaleprinter_upload_recovery.h`. Native tests проверяют успешную замену, отказ установки с немедленным rollback, отказ rollback с последующим восстановлением backup, очистку временных файлов и отказ удаления backup без потери установленного каталога.
 
-Проверки ScalePrinter native tests: PASS, run [48532480436](https://github.com/igor365days/ScalePrinter/actions/runs/48532480436), head `10db896dd829f97c525b005c94d898b75b9c58b1`. Интеграционная сборка точной пары CT/ScalePrinter выполняется отдельно в CT workflow.
+Проверки ScalePrinter native tests: PASS, run [48532480436](https://github.com/igor365days/ScalePrinter/actions/runs/48532480436), source head `10db896dd829f97c525b005c94d898b75b9c58b1`. Дополнительный запуск на документационном head `abf354e4c20f26a29e3a4cd301fb3f7d4044bd85` также PASS: [run 48532915525](https://github.com/igor365days/ScalePrinter/actions/runs/48532915525).
+
+Интеграционная сборка точной пары CT `b102f9628a78b5559c2ef542b4d28ae63eb436df` + ScalePrinter `10db896dd829f97c525b005c94d898b75b9c58b1`: PASS для ESP32-C3 и Classic ESP32, [CT run 48532606660](https://github.com/igor365days/CT/actions/runs/48532606660). Сборочные метрики и ограничения зафиксированы в CT STATUS.
 
 Изменения не затрагивают протоколы весов, генерацию команд печати, ZPL и последовательности обмена с принтером. Новые динамические буферы и статические массивы не добавлены.
 
