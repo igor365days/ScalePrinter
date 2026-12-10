@@ -370,11 +370,6 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         return true;
     }
 
-    if (request.event == CommonAppFileUploadEvent::ABORT)
-    {
-        return clearActiveUpload();
-    }
-
     if (request.event != CommonAppFileUploadEvent::FINISH) return false;
     commonAppFileClose();
     if (writtenBytes == 0 || (expectedSizeKnown && writtenBytes != expectedBytes)) {
