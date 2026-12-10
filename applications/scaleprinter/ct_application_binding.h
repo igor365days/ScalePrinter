@@ -551,7 +551,7 @@ inline bool scalePrinterHandleWebActionResponse(const char* action, const char* 
                                  outputCapacity - 4 < 512 ? outputCapacity - 4 : 512,
                                  fileSize, bytesRead) ||
             fileSize == 0 || fileSize > COMMON_APP_FILE_UPLOAD_TOTAL_MAX ||
-            offset > fileSize) return false;
+            offset > fileSize || bytesRead == 0) return false;
         output[0] = static_cast<uint8_t>(fileSize);
         output[1] = static_cast<uint8_t>(fileSize >> 8);
         output[2] = static_cast<uint8_t>(fileSize >> 16);
@@ -576,49 +576,94 @@ inline bool scalePrinterHandleWebActionResponse(const char* action, const char* 
         return true;
     }
 
-    if (payloadLength > 2) return false;
+    // The catalog page needs only the selected identifier for these requests.
     if (strcmp(action, "product-current") == 0) {
         const scaleprinter::ProductRecord* current = scaleprinter::getSelectedProductRecord();
-        if (payloadLength != 0 || current == nullptr || outputCapacity < sizeof(*current)) return false;
-        memcpy(output, current, sizeof(*current));
-        outputLength = sizeof(*current);
+        if (payloadLength != 0 || current == nullptr ||
+            outputCapacity < sizeof(current->id)) return false;
+        memcpy(output, current->id, sizeof(current->id));
+        outputLength = sizeof(current->id);
         outputType = 1;
         return true;
     }
     if (strcmp(action, "template-current") == 0) {
         const scaleprinter::TemplateRecord* current = scaleprinter::getSelectedTemplateRecord();
-        if (payloadLength != 0 || current == nullptr || outputCapacity < sizeof(*current)) return false;
-        memcpy(output, current, sizeof(*current));
-        outputLength = sizeof(*current);
+        if (payloadLength != 0 || current == nullptr ||
+            outputCapacity < sizeof(current->id)) return false;
+        memcpy(output, current->id, sizeof(current->id));
+        outputLength = sizeof(current->id);
         outputType = 2;
         return true;
     }
 
-    if (payloadLength == 0) return false;
-    uint8_t index = 0;
-    for (size_t i = 0; i < payloadLength; ++i) {
-        if (payload[i] < '0' || payload[i] > '9') return false;
-        index = static_cast<uint8_t>(index * 10 + payload[i] - '0');
+    // Indexed catalog records are returned in bounded chunks. This preserves
+    // the existing binary HTTP response while keeping the COMMON mailbox small.
+    if (strcmp(action, "catalog-product-chunk") == 0 ||
+        strcmp(action, "catalog-template-chunk") == 0) {
+        if (payloadLength < 3 || payloadLength > 8 || outputCapacity < 5)
+            return false;
+        const char* separator = static_cast<const char*>(
+            memchr(payload, '|', payloadLength));
+        if (separator == nullptr) return false;
+        const size_t indexLength = static_cast<size_t>(separator - payload);
+        const size_t offsetLength = payloadLength - indexLength - 1;
+        if (indexLength == 0 || indexLength > 2 ||
+            offsetLength == 0 || offsetLength > 5) return false;
+        uint8_t index = 0;
+        for (size_t i = 0; i < indexLength; ++i) {
+            if (payload[i] < '0' || payload[i] > '9') return false;
+            index = static_cast<uint8_t>(index * 10 + payload[i] - '0');
+        }
+        size_t offset = 0;
+        for (size_t i = 0; i < offsetLength; ++i) {
+            const char digit = separator[1 + i];
+            if (digit < '0' || digit > '9') return false;
+            offset = offset * 10 + static_cast<size_t>(digit - '0');
+        }
+
+        const uint8_t* recordBytes = nullptr;
+        size_t recordLength = 0;
+        if (strcmp(action, "catalog-product-chunk") == 0) {
+            if (index >= scaleprinter::CATALOG_MAX_PRODUCTS ||
+                !scaleprinter::loadProductAtIndex(index, scaleprinter::catalogProductRecord))
+                return false;
+            recordBytes = reinterpret_cast<const uint8_t*>(
+                &scaleprinter::catalogProductRecord);
+            recordLength = sizeof(scaleprinter::ProductRecord);
+        } else {
+            if (index >= scaleprinter::CATALOG_MAX_TEMPLATES) return false;
+            scaleprinter::TemplateRecord record = {};
+            if (!scaleprinter::loadTemplateAtIndex(index, record)) return false;
+            recordBytes = reinterpret_cast<const uint8_t*>(&record);
+            recordLength = sizeof(record);
+            if (offset > recordLength) return false;
+            size_t chunkLength = recordLength - offset;
+            if (chunkLength > outputCapacity - 4) chunkLength = outputCapacity - 4;
+            if (chunkLength > 512) chunkLength = 512;
+            output[0] = static_cast<uint8_t>(recordLength);
+            output[1] = static_cast<uint8_t>(recordLength >> 8);
+            output[2] = static_cast<uint8_t>(recordLength >> 16);
+            output[3] = static_cast<uint8_t>(recordLength >> 24);
+            memcpy(output + 4, recordBytes + offset, chunkLength);
+            outputLength = chunkLength + 4;
+            outputType = 3;
+            return true;
+        }
+
+        if (offset > recordLength) return false;
+        size_t chunkLength = recordLength - offset;
+        if (chunkLength > outputCapacity - 4) chunkLength = outputCapacity - 4;
+        if (chunkLength > 512) chunkLength = 512;
+        output[0] = static_cast<uint8_t>(recordLength);
+        output[1] = static_cast<uint8_t>(recordLength >> 8);
+        output[2] = static_cast<uint8_t>(recordLength >> 16);
+        output[3] = static_cast<uint8_t>(recordLength >> 24);
+        memcpy(output + 4, recordBytes + offset, chunkLength);
+        outputLength = chunkLength + 4;
+        outputType = 3;
+        return true;
     }
 
-    if (strcmp(action, "catalog-product") == 0) {
-        if (outputCapacity < sizeof(scaleprinter::ProductRecord)) return false;
-        scaleprinter::ProductRecord& record =
-            *reinterpret_cast<scaleprinter::ProductRecord*>(output);
-        if (!scaleprinter::loadProductAtIndex(index, record)) return false;
-        outputLength = sizeof(record);
-        outputType = 1;
-        return true;
-    }
-    if (strcmp(action, "catalog-template") == 0) {
-        if (outputCapacity < sizeof(scaleprinter::TemplateRecord)) return false;
-        scaleprinter::TemplateRecord& record =
-            *reinterpret_cast<scaleprinter::TemplateRecord*>(output);
-        if (!scaleprinter::loadTemplateAtIndex(index, record)) return false;
-        outputLength = sizeof(record);
-        outputType = 2;
-        return true;
-    }
     return false;
 }
 
@@ -1259,6 +1304,30 @@ static void handleScalePrinterWeightStatus()
     commonWebSend(200, "application/json; charset=UTF-8", response);
 }
 
+static bool requestScalePrinterWebAction(const char* action, const char* payload,
+                                         size_t payloadLength, size_t& responseLength,
+                                         uint8_t& responseType,
+                                         CommonApplicationWebActionState& finalState)
+{
+    uint32_t sequence = 0;
+    responseLength = 0;
+    responseType = 0;
+    finalState = CommonApplicationWebActionState::EMPTY;
+    if (!commonSubmitApplicationWebAction(action, payload, payloadLength, sequence))
+        return false;
+    const uint32_t startedAt = millis();
+    do {
+        finalState = commonGetApplicationWebActionState(sequence);
+        if (finalState == CommonApplicationWebActionState::COMPLETED ||
+            finalState == CommonApplicationWebActionState::FAILED)
+            break;
+        delay(1);
+    } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
+    return finalState == CommonApplicationWebActionState::COMPLETED &&
+        commonCopyApplicationWebActionResponse(sequence, scalePrinterWebActionResponse,
+            sizeof(scalePrinterWebActionResponse), responseLength, responseType);
+}
+
 static void handleScalePrinterCatalogItem()
 {
     if (!commonWebHasArg("kind")) {
@@ -1271,8 +1340,10 @@ static void handleScalePrinterCatalogItem()
     const String indexText = commonWebHasArg("index") ? commonWebArg("index") : String();
     const String offsetText = commonWebHasArg("offset") ? commonWebArg("offset") : String();
     const char* action = nullptr;
-    char payload[6] = {};
+    char payload[16] = {};
     size_t payloadLength = 0;
+    bool indexedRecord = false;
+    bool productRecord = false;
 
     if (kind == "product-json") {
         if (offsetText.length() == 0 || offsetText.length() > 5) {
@@ -1306,11 +1377,18 @@ static void handleScalePrinterCatalogItem()
             }
             index = static_cast<uint8_t>(index * 10 + indexText[i] - '0');
         }
-        if (kind == "product" && index < 50) action = "catalog-product";
-        else if (kind == "template" && index < 10) action = "catalog-template";
+        if (kind == "product" && index < scaleprinter::CATALOG_MAX_PRODUCTS) {
+            action = "catalog-product-chunk";
+            productRecord = true;
+            indexedRecord = true;
+        } else if (kind == "template" && index < scaleprinter::CATALOG_MAX_TEMPLATES) {
+            action = "catalog-template-chunk";
+            indexedRecord = true;
+        }
         if (action != nullptr) {
-            const int length = snprintf(payload, sizeof(payload), "%u", index);
-            if (length <= 0) action = nullptr;
+            const int length = snprintf(payload, sizeof(payload), "%u|0", index);
+            if (length <= 0 || static_cast<size_t>(length) >= sizeof(payload))
+                action = nullptr;
             else payloadLength = static_cast<size_t>(length);
         }
     }
@@ -1320,27 +1398,66 @@ static void handleScalePrinterCatalogItem()
         return;
     }
 
-    uint32_t sequence = 0;
-    if (!commonSubmitApplicationWebAction(action, payload, payloadLength, sequence)) {
-        commonWebSend(409, "text/plain; charset=UTF-8", "application busy");
+    if (indexedRecord) {
+        const size_t expectedLength = productRecord
+            ? sizeof(scaleprinter::ProductRecord)
+            : sizeof(scaleprinter::TemplateRecord);
+        const char* contentType = productRecord
+            ? "application/x-ct-product" : "application/x-ct-template";
+        size_t offset = 0;
+        size_t totalSize = 0;
+        bool responseStarted = false;
+        while (!responseStarted || offset < totalSize) {
+            const int payloadCount = snprintf(payload, sizeof(payload), "%u|%lu",
+                static_cast<unsigned>(indexText.toInt()),
+                static_cast<unsigned long>(offset));
+            if (payloadCount <= 0 || static_cast<size_t>(payloadCount) >= sizeof(payload)) {
+                if (!responseStarted)
+                    commonWebSend(400, "text/plain; charset=UTF-8", "invalid catalog offset");
+                return;
+            }
+            size_t responseLength = 0;
+            uint8_t responseType = 0;
+            CommonApplicationWebActionState state;
+            if (!requestScalePrinterWebAction(action, payload,
+                    static_cast<size_t>(payloadCount), responseLength, responseType, state) ||
+                responseType != 3 || responseLength < 5) {
+                if (!responseStarted)
+                    commonWebSend(state == CommonApplicationWebActionState::FAILED ? 404 : 503,
+                                  "text/plain; charset=UTF-8", "catalog item unavailable");
+                return;
+            }
+            const size_t chunkTotal = static_cast<size_t>(scalePrinterWebActionResponse[0]) |
+                (static_cast<size_t>(scalePrinterWebActionResponse[1]) << 8) |
+                (static_cast<size_t>(scalePrinterWebActionResponse[2]) << 16) |
+                (static_cast<size_t>(scalePrinterWebActionResponse[3]) << 24);
+            const size_t bytesRead = responseLength - 4;
+            if (chunkTotal != expectedLength || bytesRead == 0 ||
+                offset > chunkTotal || bytesRead > chunkTotal - offset) {
+                if (!responseStarted)
+                    commonWebSend(500, "text/plain; charset=UTF-8", "invalid catalog response");
+                return;
+            }
+            if (!responseStarted) {
+                totalSize = chunkTotal;
+                commonWebSetContentLength(totalSize);
+                commonWebSend(200, contentType, "");
+                responseStarted = true;
+            } else if (chunkTotal != totalSize) {
+                return;
+            }
+            commonWebSendContent(scalePrinterWebActionResponse + 4, bytesRead);
+            offset += bytesRead;
+        }
+        commonWebSendContent(nullptr, 0);
         return;
     }
 
-    const uint32_t startedAt = millis();
-    CommonApplicationWebActionState state;
-    do {
-        state = commonGetApplicationWebActionState(sequence);
-        if (state == CommonApplicationWebActionState::COMPLETED ||
-            state == CommonApplicationWebActionState::FAILED)
-            break;
-        delay(1);
-    } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
-
     size_t responseLength = 0;
     uint8_t responseType = 0;
-    if (state != CommonApplicationWebActionState::COMPLETED ||
-        !commonCopyApplicationWebActionResponse(sequence, scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
-                                                responseLength, responseType)) {
+    CommonApplicationWebActionState state;
+    if (!requestScalePrinterWebAction(action, payload, payloadLength,
+            responseLength, responseType, state)) {
         commonWebSend(state == CommonApplicationWebActionState::FAILED ? 404 : 503,
                       "text/plain; charset=UTF-8", "catalog item unavailable");
         return;
@@ -1348,7 +1465,7 @@ static void handleScalePrinterCatalogItem()
 
     const char* contentType = responseType == 1
         ? "application/x-ct-product"
-        : ((responseType == 3 || responseType == 4)
+        : (responseType == 3 || responseType == 4
             ? "application/octet-stream" : "application/x-ct-template");
     commonWebSetContentLength(responseLength);
     commonWebSend(200, contentType, "");
