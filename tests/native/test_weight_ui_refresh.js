@@ -11,7 +11,7 @@ const line = source.split("\n").find((value) =>
 );
 assert.ok(line, "live weight refresh script must exist");
 
-const match = line.match(/html \+= ("<script>.*<\\/script>");$/);
+const match = line.match(/html \+= ("<script>.*<\/script>");$/);
 assert.ok(match, "live weight script must remain a single valid C++ string literal");
 const htmlScript = JSON.parse(match[1]);
 const script = htmlScript.slice("<script>".length, -"</script>".length);
