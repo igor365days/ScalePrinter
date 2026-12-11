@@ -125,8 +125,10 @@ CT owns lifecycle, Wi-Fi, HTTP server, authentication/session validation, physic
 - В `/application` добавлен `Cache-Control: no-store`, поскольку страница содержит динамическое состояние приложения.
 - Запрос `/application/weight-status` получил deadline 5 секунд через `AbortController`; зависший запрос прерывается, таймер очищается после завершения, а существующий `finally` запускает следующий запрос через 1 секунду. Ранее зависший fetch мог оставить `busy=true` и остановить всю цепочку обновления.
 - Существующий интервал опроса 1 секунда сохранён. Новые задачи контроллера, таймеры firmware, очереди и polling на стороне ESP32 не добавлялись.
-- Добавлен тест `tests/native/test_weight_ui_refresh.js`: проверяет показание стабильного веса, no-store/credentials, передачу timeout signal и повторный запуск после ошибки запроса. Добавлен в `native-tests.yml`.
-- ScalePrinter native tests, включая UI regression test: PASS, run `48800007208`.
-- Интеграционная сборка CT v1.0.0 на ESP32-C3 и Classic ESP32 выполняется, run `48800007206`.
-- Физическая проверка обновления страницы в браузере ожидает.
+- Добавлен тест `tests/native/test_weight_ui_refresh.js`: проверяет показание стабильного веса, no-store/credentials, установку и очистку 5-секундного AbortController timeout, а также повторный запуск после прерывания запроса. Добавлен в `native-tests.yml`.
+- ScalePrinter native tests, включая UI regression test: PASS, run `48800251225`.
+- Интеграционная сборка CT v1.0.0: PASS на ESP32-C3 и Classic ESP32, run `48800251242`; exact CT SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2`, APPLICATION SHA `540f93ab3054d153a45f0dce0b928c12b1403390`.
+- Compile-time resource profile для этого commit: ESP32-C3 Flash 1,353,817 B (68%), Static RAM 54,608 B (16%); Classic ESP32 Flash 1,254,080 B (63%), Static RAM 64,208 B (19%). Против baseline PR #4: +340 B Flash для C3, +316 B для Classic ESP32; Static RAM без изменений. Это compile-time показатели, не runtime heap/stack/CPU.
+- Firmware artifacts: C3 `16529688308`, Classic ESP32 `16530262412`.
+- Физическая проверка обновления страницы в браузере ожидает; CI compile не подтверждает выполнение JavaScript в реальном браузере/устройстве.
 - Это устраняет зависание цикла при незавершающемся HTTP-запросе, но само по себе не доказывает, что именно этот сценарий был причиной наблюдавшегося сбоя на устройстве.
