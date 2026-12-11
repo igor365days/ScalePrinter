@@ -12,7 +12,7 @@
 - PR #4 — интеграционная инфраструктура и актуализация состояния — открыт, не объединён.
 - Issue #3: [Bring ScalePrinter repository and build lifecycle in line with CT platform](https://github.com/igor365days/ScalePrinter/issues/3).
 - Рабочая ветка PR #4: `chore/align-scalepinter-with-ct-platform`.
-- Текущий HEAD ветки PR #4: `d2813ea473980fe333c325ccec738250ca88f7c7`.
+- Текущий HEAD ветки PR #4: `d2813ea473980fe333c325ccec738250ca88f7c7`; UI follow-up branch `fix/weight-ui-refresh`.
 
 ## Положение в экосистеме
 
@@ -123,8 +123,10 @@ CT owns lifecycle, Wi-Fi, HTTP server, authentication/session validation, physic
 
 - Основа исправления: `fix/weight-ui-refresh`, создана от PR #4 HEAD `d2813ea473980fe333c325ccec738250ca88f7c7`; PR #4 не изменён и не объединён.
 - В `/application` добавлен `Cache-Control: no-store`, поскольку страница содержит динамическое состояние приложения.
-- Запрос `/application/weight-status` получил deadline 5 секунд через `AbortSignal.timeout()` при поддержке браузером. При сетевой ошибке/тайм-ауте существующий `finally` запускает следующий запрос через 1 секунду; ранее зависший fetch мог оставить `busy=true` и остановить всю цепочку обновления.
+- Запрос `/application/weight-status` получил deadline 5 секунд через `AbortController`; зависший запрос прерывается, таймер очищается после завершения, а существующий `finally` запускает следующий запрос через 1 секунду. Ранее зависший fetch мог оставить `busy=true` и остановить всю цепочку обновления.
 - Существующий интервал опроса 1 секунда сохранён. Новые задачи контроллера, таймеры firmware, очереди и polling на стороне ESP32 не добавлялись.
 - Добавлен тест `tests/native/test_weight_ui_refresh.js`: проверяет показание стабильного веса, no-store/credentials, передачу timeout signal и повторный запуск после ошибки запроса. Добавлен в `native-tests.yml`.
-- На момент записи CI для новой ветки ещё не выполнен; физическая проверка обновления страницы в браузере также ожидает.
+- ScalePrinter native tests, включая UI regression test: PASS, run `48800007208`.
+- Интеграционная сборка CT v1.0.0 на ESP32-C3 и Classic ESP32 выполняется, run `48800007206`.
+- Физическая проверка обновления страницы в браузере ожидает.
 - Это устраняет зависание цикла при незавершающемся HTTP-запросе, но само по себе не доказывает, что именно этот сценарий был причиной наблюдавшегося сбоя на устройстве.
