@@ -16,14 +16,17 @@ assert.ok(match, "live weight script must remain a single valid C++ string liter
 const htmlScript = JSON.parse(match[1]);
 const script = htmlScript.slice("<script>".length, -"</script>".length);
 
-async function execute(fetchImpl) {
+async function execute(fetchImpl, triggerRequestTimeout = false) {
   const elements = {
     "live-weight": { textContent: "— кг" },
     "live-weight-status": { textContent: "" }
   };
-  let scheduledCallback = null;
-  let scheduledDelay = 0;
-  let requestOptions = null;
+  let retryCallback = null;
+  let retryDelay = 0;
+  let requestTimeoutCallback = null;
+  let requestTimeoutDelay = 0;
+  let clearedRequestTimeout = false;
+  let requestSignal = null;
 
   const context = {
     document: {
@@ -31,33 +34,53 @@ async function execute(fetchImpl) {
       addEventListener: () => {}
     },
     fetch: async (url, options) => {
-      requestOptions = options;
+      requestSignal = options.signal;
       return fetchImpl(url, options);
     },
     setTimeout: (callback, delay) => {
-      scheduledCallback = callback;
-      scheduledDelay = delay;
-      return 1;
+      if (delay === 5000) {
+        requestTimeoutCallback = callback;
+        requestTimeoutDelay = delay;
+        return "request-timeout";
+      }
+      retryCallback = callback;
+      retryDelay = delay;
+      return "retry";
     },
-    AbortSignal: {
-      timeout: (milliseconds) => {
-        assert.equal(milliseconds, 5000);
-        return { boundedRequest: true };
+    clearTimeout: (handle) => {
+      if (handle === "request-timeout") clearedRequestTimeout = true;
+    },
+    AbortController: class {
+      constructor() {
+        this.signal = {};
+      }
+      abort() {
+        this.signal.aborted = true;
+        if (this.signal.onabort) this.signal.onabort();
       }
     }
   };
 
   vm.runInNewContext(script, context);
+  if (triggerRequestTimeout) requestTimeoutCallback();
   for (let i = 0; i < 8; i += 1) await Promise.resolve();
 
-  return { elements, scheduledCallback, scheduledDelay, requestOptions };
+  return {
+    elements,
+    retryCallback,
+    retryDelay,
+    requestTimeoutCallback,
+    requestTimeoutDelay,
+    clearedRequestTimeout,
+    requestSignal
+  };
 }
 
 (async () => {
   const success = await execute(async (_url, options) => {
     assert.equal(options.cache, "no-store");
     assert.equal(options.credentials, "same-origin");
-    assert.equal(options.signal.boundedRequest, true);
+    assert.ok(options.signal);
     return {
       status: 200,
       ok: true,
@@ -75,20 +98,24 @@ async function execute(fetchImpl) {
 
   assert.equal(success.elements["live-weight"].textContent, "12.3456 кг");
   assert.equal(success.elements["live-weight-status"].textContent, "Стабильное показание");
-  assert.equal(typeof success.scheduledCallback, "function");
-  assert.equal(success.scheduledDelay, 1000);
+  assert.equal(success.requestTimeoutDelay, 5000);
+  assert.equal(success.clearedRequestTimeout, true);
+  assert.equal(typeof success.retryCallback, "function");
+  assert.equal(success.retryDelay, 1000);
 
-  const failed = await execute(async () => {
-    throw new Error("simulated request timeout");
-  });
-  assert.equal(failed.elements["live-weight"].textContent, "— кг");
-  assert.equal(failed.elements["live-weight-status"].textContent, "Нет сетевого ответа от контроллера");
-  assert.equal(typeof failed.scheduledCallback, "function");
-  assert.equal(failed.scheduledDelay, 1000);
-  assert.equal(failed.requestOptions.signal.boundedRequest, true);
+  const timedOut = await execute(async (_url, options) =>
+    new Promise((_resolve, reject) => {
+      options.signal.onabort = () => reject(new Error("simulated request timeout"));
+    }), true
+  );
+  assert.equal(timedOut.elements["live-weight"].textContent, "— кг");
+  assert.equal(timedOut.elements["live-weight-status"].textContent, "Нет сетевого ответа от контроллера");
+  assert.equal(typeof timedOut.retryCallback, "function");
+  assert.equal(timedOut.retryDelay, 1000);
+  assert.equal(timedOut.clearedRequestTimeout, true);
 
-  process.stdout.write("Live weight UI tests: PASS\\n");
+  process.stdout.write("Live weight UI tests: PASS\n");
 })().catch((error) => {
-  process.stderr.write(String(error.stack || error) + "\\n");
+  process.stderr.write(String(error.stack || error) + "\n");
   process.exitCode = 1;
 });
