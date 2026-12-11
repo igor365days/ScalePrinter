@@ -1,73 +1,119 @@
 # ScalePrinter — текущий статус
 
-Дата проверки: 2026-12-10. GitHub — источник состояния.
+Дата актуализации: 2026-12-11. GitHub — источник истины.
 
-## Репозиторий и ветки
+## Репозиторий
 
 - Repository: `igor365days/ScalePrinter`
-- `main`: `6d943ebe8409839827f4934fa39d31a1be271f08` — не изменялась.
-- Рабочая ветка: `refactor/application-web-boundary`
-- Проверенный APPLICATION source SHA: `b47c25de20e856d3bb86a15aa4347b8325292f25`
-- PR #1 — [инструкции и модель экосистемы](https://github.com/igor365days/ScalePrinter/pull/1), открыт.
-- PR #2 — [прикладные HTTP routes и handlers](https://github.com/igor365days/ScalePrinter/pull/2), открыт; основан на ветке документационного PR #1.
-- Слияний нет.
+- Default branch: `main`
+- Текущий main SHA: `168acd2f640ce86c2edde604a679861f81f68158`
+- PR #1 — архитектурные инструкции и документация — merged.
+- PR #2 — перенос HTTP routes/handlers в APPLICATION — merged.
+- PR #4 — интеграционная инфраструктура и актуализация состояния — открыт, не объединён.
+- Issue #3: [Bring ScalePrinter repository and build lifecycle in line with CT platform](https://github.com/igor365days/ScalePrinter/issues/3).
+- Рабочая ветка PR #4: `chore/align-scalepinter-with-ct-platform`.
+- Последний проверенный commit ветки до обновления STATUS: `b153cc9f55c7760bdd746db409dc470c992d5d49`.
 
-## Назначение и граница
+## Положение в экосистеме
 
-ScalePrinter владеет профилями/парсерами весов, каталогом товаров, импортом, шаблонами, генерацией команд печати/ZPL, прикладным UI, HTML, HTTP routes и обработчиками. CT владеет WebServer, авторизацией и проверкой web session.
+ScalePrinter — APPLICATION. Репозиторий содержит только прикладную реализацию:
+- профили, конфигурацию и протоколы весов;
+- парсеры CAS и stream decoder;
+- каталог товаров и импорт;
+- шаблоны этикеток;
+- формирование команд печати, ZPL и взаимодействие с HPRT;
+- прикладные страницы, маршруты и обработчики;
+- прикладные native tests.
 
-- ScalePrinter подключает маршруты статическим `appRegisterWebRoutes()`.
-- Все маршруты регистрируются через CT-owned protected helpers; WebServer object и session internals недоступны APPLICATION.
-- Upload context values объявлены в ScalePrinter enum (`PRODUCTS`, `TEMPLATES`); CT передаёт непрозрачный byte без предметной интерпретации.
-- Worker-to-HTTP snapshot веса и critical-section synchronization принадлежат ScalePrinter.
-- Каталожные binary responses сохранены; большие записи передаются bounded chunks, HTTP формат для браузера не изменён.
+CT owns lifecycle, Wi-Fi, HTTP server, authentication/session validation, physical UART/GPIO, generic TCP, storage services, OTA and system diagnostics through public APIs. ScalePrinter не должен копировать CT, напрямую обращаться к его внутренним объектам или создавать параллельные системные службы.
 
-## Существующая функциональная основа сохранена
+Общая модель: [CT Ecosystem Operating Model](https://github.com/igor365days/CT/blob/main/docs/ECOSYSTEM_OPERATING_MODEL.md).
+
+## Архитектурная граница, реализованная в main
+
+- ScalePrinter регистрирует прикладные маршруты через статический `appRegisterWebRoutes()`.
+- WebServer и session internals остаются внутри CT.
+- Маршруты используют CT-owned protected helpers.
+- Upload context values (`PRODUCTS`, `TEMPLATES`) определяются приложением; CT передаёт непрозрачный контекст.
+- Snapshot веса и синхронизация worker-to-HTTP принадлежат ScalePrinter.
+- Большие ответы и загрузки обрабатываются bounded chunks.
+- Каталожные форматы и browser-facing HTTP behavior сохранены.
+
+## Функциональная основа, которую нельзя менять без отдельного основания
 
 - Модельные парсеры и stream decoder.
 - Правило автоматической печати стабильного ненулевого веса.
 - Проверенная последовательность TCP-сессий HPRT HD600.
 - UTF-8 → CP1251 для проверенной конфигурации принтера.
-- Работа с полными названиями товаров и составом.
-- Форматы каталога/шаблонов и upload validation.
-- В рамках этой работы не менялись протокол весов, генерация печатных команд и последовательности обмена с принтером.
+- Полные названия товаров и состав.
+- Форматы каталога/шаблонов, upload validation, backup/rollback и interrupted-upload recovery.
 
-## Проверки
+Протоколы весов, генерацию печатных команд, ZPL, CP1251 и последовательности обмена с принтером не переписывать ради архитектурного выравнивания.
 
-- ScalePrinter native tests: PASS, run [48521786132](https://github.com/igor365days/ScalePrinter/actions/runs/48521786132). Выполнены parser, catalog JSON/repository, config, stream decoder, ZPL, print command и printer transport tests.
-- CT standalone firmware: PASS для ESP32-C3 и Classic ESP32, run [48522058072](https://github.com/igor365days/CT/actions/runs/48522058072).
-- CT + ScalePrinter integration: PASS для ESP32-C3 и Classic ESP32, run [48522058146](https://github.com/igor365days/CT/actions/runs/48522058146).
+## Проверки и доказательства
 
-Точная интеграционная пара:
+### Текущая интеграция с CT v1.0.0
 
-- CT: `3b748bd0f76477446e6c54437d8b8adc8fdcd07c`
-- ScalePrinter: `b47c25de20e856d3bb86a15aa4347b8325292f25`
+- ScalePrinter native tests: **PASS**, run [48785732059](https://github.com/igor365days/ScalePrinter/actions/runs/48785732059), commit `b153cc9f55c7760bdd746db409dc470c992d5d49`.
+- APPLICATION-owned CT + ScalePrinter integration: **PASS** для ESP32-C3 и Classic ESP32, run [48785732110](https://github.com/igor365days/ScalePrinter/actions/runs/48785732110).
+- Точная проверенная пара исходников:
+  - CT v1.0.0: `a3d1a04750645f57495f899e94c1abcf6bb525f2`
+  - ScalePrinter APPLICATION: `b153cc9f55c7760bdd746db409dc470c992d5d49`
+- Build profile: Espressif Arduino core `3.3.12`, `PartitionScheme=min_spiffs`.
+- Workflow checkout использует полный SHA CT v1.0.0. Полные CT и APPLICATION SHA сохраняются в job summary и в названиях artifacts. Для PR checkout приложения использует head SHA, а не синтетический merge commit.
 
-Build profile: Espressif Arduino core `3.3.12`, `PartitionScheme=min_spiffs`, Classic ESP32 и ESP32-C3. Подробное сравнение Flash/Global RAM зафиксировано в CT `docs/STATUS.md`.
+### Compile-time resource baseline для точной пары выше
+
+| Target | Flash | Flash limit | Static RAM | RAM limit |
+|---|---:|---:|---:|---:|
+| ESP32-C3 | 1,353,477 B (68%) | 1,966,080 B | 54,608 B (16%) | 327,680 B |
+| Classic ESP32 | 1,253,764 B (63%) | 1,966,080 B | 64,208 B (19%) | 327,680 B |
+
+Это показатели компилятора для указанного toolchain/partition profile. Они не являются runtime heap, largest-free-block, stack или CPU измерениями.
+
+Оба target compile прошли с шестью предупреждениями `-Wvolatile` о deprecated increment volatile-qualified counters: четыре в CT `ct_transition_v0_1.ino`, два в ScalePrinter `scaleprinter_application.h`. Ошибок компиляции нет; предупреждения не изменяли в рамках интеграционной задачи.
+
+### Предыдущие CI-результаты — только историческая справка
+
+- ScalePrinter native tests: [run 48532480436](https://github.com/igor365days/ScalePrinter/actions/runs/48532480436), source head `10db896dd829f97c525b005c94d898b75b9c58b1`.
+- Дополнительный native run на документационном head: [48532915525](https://github.com/igor365days/ScalePrinter/actions/runs/48532915525).
+- Интеграционная сборка CT + ScalePrinter: [CT run 48532606660](https://github.com/igor365days/CT/actions/runs/48532606660), CT `b102f9628a78b5559c2ef542b4d28ae63eb436df` + ScalePrinter `10db896dd829f97c525b005c94d898b75b9c58b1`.
+- Ранее успешный PR #4 run [48574959384](https://github.com/igor365days/ScalePrinter/actions/runs/48574959384) использовал CT `8befe3b24ab8e0e968b455ee426dbd0417357efd`, а не релизный CT v1.0.0. Его resource metrics не являются baseline релизной пары.
 
 ## Известные ограничения
 
-- Известная проблема из README/PROJECT_CONTEXT остаётся открытой: endpoint `/application/weight-status` возвращает корректный стабильный вес, но UI обновляет показание только после ручного обновления страницы. Перенос snapshot/route не объявляется исправлением этой проблемы; нужна физическая проверка.
-- Runtime Heap, largest block, worker stack high-water и CPU на реальном контроллере не измерялись.
-- Весы и принтер физически не тестировались в рамках CI; успешная компиляция не подтверждает работу оборудования.
-- Indexed template chunking повторно проходит каталог для следующей части, чтобы не выделять дополнительный record-sized buffer; это осознанный bounded-memory/CPU tradeoff.
+- Открытая функциональная проблема: endpoint `/application/weight-status` возвращает стабильный вес, но UI обновляет показание только после ручного обновления страницы. Перенос snapshot/route не является исправлением; требуется отдельный тест.
+- Runtime Heap, minimum free Heap, largest free block, APPLICATION stack high-water, CPU и динамика памяти для актуальной интеграционной пары не измерялись.
+- CI compile не подтверждает физическую работу весов и принтера.
+- Indexed template chunking повторно проходит каталог для следующей части. Это осознанный bounded-memory/CPU tradeoff; оптимизировать только по результатам измерений.
+- Исторический ресурсный baseline ESP32-C3 в `docs/SCALEPRINTER_RESOURCE_BASELINE_ESP32C3.md` относится к CT-Modular и не должен выдаваться за baseline текущего CT.
+- Физические проверки весов, каталога/восстановления и HPRT остаются отдельными этапами.
 
-## Исправления по дополнительному review
+## Исправления надёжности, уже присутствующие в исходниках
 
-- Для каталога и preview обработчики `handleScalePrinterCatalogItem()` и `handleScalePrinterPreview()` при ошибке получения или проверки очередного фрагмента после отправки HTTP-заголовков вызывают CT API `commonWebAbortResponse()`. Клиентское TCP-соединение закрывается без штатного завершения фиксированного `Content-Length`; браузер получает неполный ответ, а не ложный успешный документ. Ошибки до начала ответа по-прежнему возвращаются обычным HTTP status.
-- Upload cleanup вынесен в локальную процедуру очистки состояния `appHandleFileUpload()`. Состояние активной загрузки сбрасывается только после успешного удаления временного файла. Новый START не переключает upload context, пока не удалён временный файл предыдущей загрузки.
-- `appRecoverInterruptedUploads()` вызывается при старте APPLICATION: закрывает и очищает in-RAM upload state, восстанавливает `/products.bak` и `/templates.bak`, затем удаляет незавершённые `/products.tmp`, `/templates.tmp` и `/upload.tmp`. Если восстановление/очистка не удалось, APPLICATION сообщает DEGRADED с кодом 2005; запуск UART и штатной работы весов не блокируется.
-- Для product/template catalog сохранён существующий backup/rollback через `appCommitCatalogImport()`. Восстановление backup выполняется до новой загрузки и при запуске, поэтому незавершённая замена после перезапуска возвращает предыдущий каталог, если новый target ещё не установлен.
-- При ошибках START, WRITE и FINISH CT запрашивает ABORT; если mailbox занят или отказал, CT оставляет deferred-abort latch, который с приоритетом забирает уже существующий APPLICATION worker loop. Дополнительная задача, очередь или polling не добавлены.
+- HTTP streaming error использует `commonWebAbortResponse()`, чтобы не завершать ошибочный фиксированный Content-Length как успешный документ.
+- Upload cleanup сохраняет активное состояние до успешного удаления временного файла.
+- Startup recovery восстанавливает `/products.bak` и `/templates.bak`, удаляет незавершённые временные файлы; ошибка приводит к DEGRADED, но не блокирует запуск UART.
+- Catalog commit/rollback сохраняет предыдущие данные при ошибке установки.
+- Deferred ABORT использует уже существующий APPLICATION worker; отдельные задачи, очереди и polling не добавлены.
 
-Каталоговый commit/rollback и startup recovery вынесены в `scaleprinter_upload_recovery.h`. Native tests проверяют успешную замену, отказ установки с немедленным rollback, отказ rollback с последующим восстановлением backup, очистку временных файлов и отказ удаления backup без потери установленного каталога.
+## Текущая работа и следующий этап
 
-Проверки ScalePrinter native tests: PASS, run [48532480436](https://github.com/igor365days/ScalePrinter/actions/runs/48532480436), source head `10db896dd829f97c525b005c94d898b75b9c58b1`. Дополнительный запуск на документационном head `abf354e4c20f26a29e3a4cd301fb3f7d4044bd85` также PASS: [run 48532915525](https://github.com/igor365days/ScalePrinter/actions/runs/48532915525).
+1. Интеграционная инфраструктура ScalePrinter с точным CT v1.0.0 SHA — выполнена и проверена CI на обеих платах.
+2. Зафиксировать и далее сравнивать compile-time resource baseline только с той же конфигурацией toolchain/partition.
+3. Отдельно исследовать и исправить обновление веса в UI, сохраняя существующий worker и без необоснованного polling.
+4. Провести физическую проверку весов и UART на целевом ESP32-C3/MAX3232/CAS.
+5. Проверить каталог, шаблоны, прерванную загрузку и восстановление на устройстве.
+6. Провести физическую проверку HPRT HD600 по сохранённой последовательности трёх TCP-сессий.
+7. Измерить runtime heap/minimum/largest block/stack/CPU и выполнить комплексные испытания.
 
-Интеграционная сборка точной пары CT `b102f9628a78b5559c2ef542b4d28ae63eb436df` + ScalePrinter `10db896dd829f97c525b005c94d898b75b9c58b1`: PASS для ESP32-C3 и Classic ESP32, [CT run 48532606660](https://github.com/igor365days/CT/actions/runs/48532606660). Сборочные метрики и ограничения зафиксированы в CT STATUS.
+Любая новая общая возможность сначала рассматривается в CT; её реализация не копируется в ScalePrinter.
 
-Изменения не затрагивают протоколы весов, генерацию команд печати, ZPL и последовательности обмена с принтером. Новые динамические буферы и статические массивы не добавлены.
+## Критерии готовности
 
-## Следующий шаг
-
-Review PR #2, затем физический тест весов, обновления веса в браузере, каталога/шаблонов и печати на целевых платах. Протоколы и проверенные последовательности обмена не менять без отдельного основания.
+- Документация отражает фактический main и реальную совместимость.
+- Native tests и APPLICATION-owned integration CI проходят.
+- Есть воспроизводимые сборки обеих плат с точными CT/Application SHA.
+- Flash и Static RAM записаны отдельно по target.
+- Runtime и физические проверки не смешаны с CI.
+- Проверенные протоколы и пользовательские сценарии сохранены.
