@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       ct_ref:
-        description: "CT branch, published tag, or exact commit SHA. Exact SHA is recommended."
+        description: "CT immutable tag or exact commit SHA. Release validation defaults to the full v1.0.0 SHA."
         required: true
-        default: "main"
+        default: "a3d1a04750645f57495f899e94c1abcf6bb525f2"
         type: string
   pull_request:
     branches: [main]
@@ -39,13 +39,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: igor365days/CT
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ct_ref || 'main' }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ct_ref || 'a3d1a04750645f57495f899e94c1abcf6bb525f2' }}
           token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
 
       - name: Check out ScalePrinter APPLICATION
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           path: external/ScalePrinter
 
       - name: Record exact source revisions
@@ -55,12 +56,14 @@ jobs:
           set -euo pipefail
           CT_SHA="$(git -C external/CT rev-parse HEAD)"
           APP_SHA="$(git -C external/ScalePrinter rev-parse HEAD)"
+          APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           echo "ct_sha=$CT_SHA" >> "$GITHUB_OUTPUT"
           echo "app_sha=$APP_SHA" >> "$GITHUB_OUTPUT"
           {
             echo "## Integrated source revisions"
             echo "- CT: $CT_SHA"
             echo "- ScalePrinter APPLICATION: $APP_SHA"
+            echo "- APPLICATION branch: $APP_BRANCH"
             echo "- Target: ${{ matrix.target }}"
             echo "- FQBN: ${{ matrix.fqbn }}"
             echo "- Arduino ESP32 core: 3.3.12"
@@ -93,6 +96,7 @@ jobs:
           done
           CT_SHA="$(git -C external/CT rev-parse HEAD)"
           APP_SHA="$(git -C external/ScalePrinter rev-parse HEAD)"
+          APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           cat > "$DEST/ct_build_info.h" <<EOF
           #pragma once
           #define CT_BUILD_COMMIT "${CT_SHA:0:7}"
@@ -101,7 +105,7 @@ jobs:
           #define CT_BUILD_STAGE "application-integration"
           #define CT_ENABLE_BLE 0
           #define APPLICATION_BUILD_COMMIT "${APP_SHA:0:7}"
-          #define APPLICATION_BUILD_BRANCH "${GITHUB_REF_NAME}"
+          #define APPLICATION_BUILD_BRANCH "$APP_BRANCH"
           EOF
 
       - name: Compile integrated firmware and record resource profile
@@ -115,7 +119,7 @@ jobs:
       - name: Upload integrated firmware and resource profile
         uses: actions/upload-artifact@v4
         with:
-          name: scaleprinter-${{ matrix.target }}-${{ steps.revisions.outputs.ct_sha }}
+          name: scaleprinter-${{ matrix.target }}-ct-${{ steps.revisions.outputs.ct_sha }}-app-${{ steps.revisions.outputs.app_sha }}
           path: build/${{ matrix.target }}/
           if-no-files-found: error
           retention-days: 14
