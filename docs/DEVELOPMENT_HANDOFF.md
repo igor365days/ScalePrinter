@@ -235,3 +235,29 @@ Deliverables verified independently:
 The build policy is implemented on this branch but is not yet in main because PR #10 is stacked on PR #8. No PR in the #4–#10 chain has been merged except PR #9. Do not merge without explicit user approval.
 
 Remaining: physical CAS PR-II REQUEST validation, browser live-weight refresh, HPRT HD600 and integrated runtime heap/minimum heap/largest block/stack/CPU measurements. CI does not validate physical operation.
+
+
+## Delivery workflow check — 2026-12-14
+
+Verified GitHub state:
+- ScalePrinter main `6d55fd1de296824d30765ef8ad7d830d53ae48b8`; CT main `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
+- PR #9 merged; delivery policy now on main.
+- PR #10 open/Draft/unmerged, branch `feat/reproducible-build-delivery`, based on PR #8 branch `fix/profile-editor-auto-framing` at `f1e5598faa2f457279296a4bb9bde889194eb2e0`; PR #10 head `909daf938d62362d506c5c7e284d718f065ad08d`.
+- PR #4–#8 remain open/unmerged in the stacked history. Do not merge without explicit user approval.
+- PR #10 CI exact-head: native PASS run `49296655172`; integration and delivery packaging PASS on ESP32-C3, Classic ESP32 and package job run `49296655234` (#37).
+
+Verified output of run #37:
+- Actions artifact ID `16754378082`, expires `2026-12-28`, outer SHA-256 `29fece97d9e0e091204f29437eb2d2c6ce056fe8df520281e4972b057aa409f6`.
+- OTA binaries and source ZIP independently extracted, non-empty, checksum-verified and ZIP integrity-tested. Source ZIP includes exact CT/ScalePrinter Git archives, workflow, packaging script, policy, generated `ct_build_info.h`, manifest and rebuild notes.
+- OTA images are application `.ino.bin`, not merged full-flash: C3 filename `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_909daf93.bin`; Classic filename `CT-v1.0.0_ScalePrinter-vdev_ESP32_909daf93.bin`.
+- Manifest source pair CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`, ScalePrinter `909daf938d62362d506c5c7e284d718f065ad08d`; CT v1.0.0, ScalePrinter dev.
+- Toolchain Arduino CLI 1.6.0, Espressif Arduino core 3.3.12, partition `min_spiffs`.
+- The package is a verified development handoff from an unmerged stacked PR branch. It is not the main/release build.
+
+Before any merge:
+1. Confirm the intended linear chain/order PR #4 → #5 → #6 → #7 → #8 → #10, with PR #9 already merged independently.
+2. Recheck that each merge base will be correct at merge time; preserve the exact tested trees and do not merge a parent while its downstream diff includes duplicated ancestor changes.
+3. After explicit approval, merge only in the agreed safe order, then verify final main HEAD and run fresh native/integration workflows on main. Only the resulting main CI delivery artifact may be handed out as the main build.
+4. Keep physical CAS PR-II REQUEST, browser UI live refresh/profile save, HPRT HD600, and runtime memory/stack/CPU tests separate from compile/packaging CI.
+
+Do not create an alternate build system. Future user handoffs must use the existing workflow + packaging script and comply with `docs/BUILD_ARTIFACT_DELIVERY.md`.
