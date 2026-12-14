@@ -4,19 +4,23 @@ on:
   workflow_dispatch:
     inputs:
       ct_ref:
-        description: "CT immutable tag or exact commit SHA. Release validation defaults to the full v1.0.0 SHA."
+        description: "CT immutable tag or exact commit SHA. Defaults to the approved v1.0.0 source."
         required: true
         default: "a3d1a04750645f57495f899e94c1abcf6bb525f2"
         type: string
   pull_request:
-    branches: [main, fix/prii-request-zero-reading]
+    branches: [main, fix/prii-request-zero-reading, fix/profile-editor-auto-framing]
     paths:
       - "applications/scaleprinter/**"
+      - "scripts/package_integration_delivery.py"
+      - "docs/BUILD_ARTIFACT_DELIVERY.md"
       - ".github/workflows/application-integration.yml"
   push:
     branches: [main]
     paths:
       - "applications/scaleprinter/**"
+      - "scripts/package_integration_delivery.py"
+      - "docs/BUILD_ARTIFACT_DELIVERY.md"
       - ".github/workflows/application-integration.yml"
 
 permissions:
@@ -26,13 +30,20 @@ jobs:
   integration:
     name: ScalePrinter on ${{ matrix.target }}
     runs-on: ubuntu-latest
+    outputs:
+      ct_sha: ${{ steps.revisions.outputs.ct_sha }}
+      app_sha: ${{ steps.revisions.outputs.app_sha }}
+      ct_version: ${{ steps.revisions.outputs.ct_version }}
+      app_version: ${{ steps.revisions.outputs.app_version }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: esp32c3
+            board_id: ESP32-C3
             fqbn: esp32:esp32:esp32c3:PartitionScheme=min_spiffs
           - target: classic-esp32
+            board_id: ESP32
             fqbn: esp32:esp32:esp32:PartitionScheme=min_spiffs
     steps:
       - name: Check out CT platform
@@ -56,13 +67,21 @@ jobs:
           set -euo pipefail
           CT_SHA="$(git -C external/CT rev-parse HEAD)"
           APP_SHA="$(git -C external/ScalePrinter rev-parse HEAD)"
+          CT_TAG="$(git -C external/CT tag --points-at "$CT_SHA" | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true)"
+          CT_VERSION="${CT_TAG#v}"
+          if [ -z "$CT_TAG" ]; then CT_VERSION="dev"; fi
+          # No ScalePrinter product-version source exists yet. Keep this explicit,
+          # and replace it only when the application defines an authoritative version.
+          APP_VERSION="dev"
           APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           echo "ct_sha=$CT_SHA" >> "$GITHUB_OUTPUT"
           echo "app_sha=$APP_SHA" >> "$GITHUB_OUTPUT"
+          echo "ct_version=$CT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           {
             echo "## Integrated source revisions"
-            echo "- CT: $CT_SHA"
-            echo "- ScalePrinter APPLICATION: $APP_SHA"
+            echo "- CT: $CT_SHA (version: $CT_VERSION)"
+            echo "- ScalePrinter APPLICATION: $APP_SHA (version: $APP_VERSION)"
             echo "- APPLICATION branch: $APP_BRANCH"
             echo "- Target: ${{ matrix.target }}"
             echo "- FQBN: ${{ matrix.fqbn }}"
@@ -116,10 +135,108 @@ jobs:
           arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings all --output-dir "build/${{ matrix.target }}" build-src/ct_transition_v0_1 2>&1 | tee "build/${{ matrix.target }}/compile.log"
           grep -E "Sketch uses|Global variables use|Maximum is" "build/${{ matrix.target }}/compile.log" | tee "build/${{ matrix.target }}/resource-profile.txt"
 
-      - name: Upload integrated firmware and resource profile
+      - name: Identify and name OTA application image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t OTA_IMAGES < <(find "build/${{ matrix.target }}" -maxdepth 1 -type f -name '*.ino.bin' ! -name '*.merged.bin' -print)
+          if [ "${#OTA_IMAGES[@]}" -ne 1 ]; then
+            echo "Expected exactly one Arduino OTA application image; found ${#OTA_IMAGES[@]}." >&2
+            find "build/${{ matrix.target }}" -maxdepth 1 -type f -printf '%f\\n' >&2
+            exit 1
+          fi
+          CT_SHA="${{ steps.revisions.outputs.ct_sha }}"
+          APP_SHA="${{ steps.revisions.outputs.app_sha }}"
+          CT_VERSION="${{ steps.revisions.outputs.ct_version }}"
+          APP_VERSION="${{ steps.revisions.outputs.app_version }}"
+          SHORT_APP_SHA="${APP_SHA:0:8}"
+          FILENAME="CT-v${CT_VERSION}_ScalePrinter-v${APP_VERSION}_${{ matrix.board_id }}_${SHORT_APP_SHA}.bin"
+          mkdir -p delivery/firmware delivery/diagnostics
+          test -s "${OTA_IMAGES[0]}"
+          cp "${OTA_IMAGES[0]}" "delivery/firmware/$FILENAME"
+          cp "build/${{ matrix.target }}/compile.log" delivery/diagnostics/
+          cp "build/${{ matrix.target }}/resource-profile.txt" delivery/diagnostics/
+          printf '%s\\n' "$FILENAME" > delivery/firmware/OTA_FILENAME.txt
+          {
+            echo "Target: ${{ matrix.target }}"
+            echo "Board: ${{ matrix.board_id }}"
+            echo "FQBN: ${{ matrix.fqbn }}"
+            echo "OTA image: $FILENAME"
+            echo "CT SHA: $CT_SHA"
+            echo "APPLICATION SHA: $APP_SHA"
+            echo "CT version: $CT_VERSION"
+            echo "APPLICATION version: $APP_VERSION"
+            echo "Arduino ESP32 core: 3.3.12"
+            echo "Partition: min_spiffs"
+          } > delivery/diagnostics/build-info.txt
+
+      - name: Upload exact-target OTA input
         uses: actions/upload-artifact@v4
         with:
-          name: scaleprinter-${{ matrix.target }}-ct-${{ steps.revisions.outputs.ct_sha }}-app-${{ steps.revisions.outputs.app_sha }}
-          path: build/${{ matrix.target }}/
+          name: integration-input-${{ matrix.target }}
+          path: delivery/
+          if-no-files-found: error
+          retention-days: 14
+
+  package-delivery:
+    name: Package reproducible firmware handoff
+    needs: integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact CT source
+        uses: actions/checkout@v4
+        with:
+          repository: igor365days/CT
+          ref: ${{ needs.integration.outputs.ct_sha }}
+          token: ${{ secrets.CT_READ_TOKEN }}
+          path: external/CT
+
+      - name: Check out exact ScalePrinter source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.integration.outputs.app_sha }}
+          path: external/ScalePrinter
+
+      - name: Download ESP32-C3 OTA input
+        uses: actions/download-artifact@v4
+        with:
+          name: integration-input-esp32c3
+          path: delivery/esp32c3
+
+      - name: Download Classic ESP32 OTA input
+        uses: actions/download-artifact@v4
+        with:
+          name: integration-input-classic-esp32
+          path: delivery/classic-esp32
+
+      - name: Validate and create source archive, manifest and checksums
+        shell: bash
+        env:
+          CT_SHA: ${{ needs.integration.outputs.ct_sha }}
+          APP_SHA: ${{ needs.integration.outputs.app_sha }}
+          CT_VERSION: ${{ needs.integration.outputs.ct_version }}
+          APP_VERSION: ${{ needs.integration.outputs.app_version }}
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile external/ScalePrinter/scripts/package_integration_delivery.py
+          python3 external/ScalePrinter/scripts/package_integration_delivery.py \
+            --ct-dir external/CT \
+            --app-dir external/ScalePrinter \
+            --input-dir delivery \
+            --output-dir delivery/final \
+            --ct-sha "$CT_SHA" \
+            --app-sha "$APP_SHA" \
+            --ct-version "$CT_VERSION" \
+            --app-version "$APP_VERSION" \
+            --run-id "$RUN_ID" \
+            --repository "$REPOSITORY"
+
+      - name: Upload complete build handoff
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScalePrinter-delivery-CT-v${{ needs.integration.outputs.ct_version }}-APP-v${{ needs.integration.outputs.app_version }}-${{ needs.integration.outputs.app_sha }}
+          path: delivery/final/
           if-no-files-found: error
           retention-days: 14
