@@ -98,3 +98,15 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - В `/application/weight-status` добавлены поля режима запроса и состояния автомата; новые задачи и firmware polling не добавлены. Существующий периодический refresh страницы сохранён.
 - Добавлены проверки наличия кнопки, отправки действия и отображения TIMEOUT/ERROR в `test_weight_ui_refresh.js`.
 - Изменение в PR #7 branch; native tests и интеграционная сборка должны быть подтверждены после этого commit. Физическая проверка CAS PR-II REQUEST остаётся обязательной.
+
+
+## CI и firmware после добавления кнопки REQUEST (2026-12-14)
+
+- Текущий PR #7 head: `97c063cd2287a2a072de76f57a2fd911017b487c`; PR открыт, Draft, не объединён; base — `docs/scale-rs-operating-modes` (PR #6).
+- Native tests на этом head: PASS, run `49285882701`.
+- APPLICATION + CT v1.0.0 integration: PASS на ESP32-C3 и Classic ESP32, run `49285882695`.
+- Firmware artifacts exact head: ESP32-C3 `16749988425`, Classic ESP32 `16751251906`; срок хранения до 2026-12-28.
+- Compile-time resources: ESP32-C3 Flash `1,355,737 B` (68%), Static RAM `54,608 B` (16%); Classic ESP32 Flash `1,256,000 B` (63%), Static RAM `64,216 B` (19%). Runtime heap/stack/CPU не измерялись.
+- Проверенные CI firmware artifacts собраны из APPLICATION `97c063cd2287a2a072de76f57a2fd911017b487c` и CT `v1.0.0` SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Собран локальный development bundle `ScalePrinter-firmware-PR7-97c063cd.zip`; SHA-256 `3ae77493e90f978b34099e906974fcc527cfe2c1114dbb264535f98162e5e99b`. Состав: app-only и merged 4 MiB images, bootloader, partition table, compile log, resource profile и SHA256SUMS для обеих плат. Не является stable release.
+- Физические тесты REQUEST, браузерного обновления и HPRT HD600 остаются незавершёнными; CI compile их не заменяет.
