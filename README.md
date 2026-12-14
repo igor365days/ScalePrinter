@@ -34,6 +34,8 @@ COMMON и CT — одна сущность, а не два разных уров
 
 ScalePrinter использует только публичные API CT. Оно не должно самостоятельно создавать HTTP server, управлять физическими GPIO/UART, обращаться к внутреннему хранилищу CT или реализовывать системную авторизацию.
 
+Интеграционная сборка CT + ScalePrinter принадлежит этому репозиторию: workflow [ScalePrinter APPLICATION integration](.github/workflows/application-integration.yml) собирает ESP32-C3 и Classic ESP32, фиксирует полные SHA обеих частей и сохраняет compile-time профиль Flash/Static RAM вместе с firmware artifacts. Для воспроизводимого выпуска CT должен задаваться опубликованным tag или полным commit SHA; ветка `main` используется только для текущей совместимой CI-проверки.
+
 ## Исходная точка переноса
 
 Первоначальный снимок перенесён из:
