@@ -209,3 +209,29 @@ Do not mislabel Arduino merged/full-flash images as OTA application images. Curr
 - Runtime heap/minimum heap/largest block/stack high-water/CPU on both boards: not measured.
 
 Preserve verified UART wiring/settings, PR-II request sequence, STABLE behavior, HPRT three-session sequence, ZPL geometry and UTF-8→CP1251 conversion. Do not add CT duplicates, firmware tasks, timers, polling or dependencies as part of artifact packaging.
+
+
+## Final validation — reproducible build delivery (2026-12-14)
+
+PR [#10](https://github.com/igor365days/ScalePrinter/pull/10) remains Draft/open/unmerged and is stacked on PR #8. Branch: `feat/reproducible-build-delivery`. Validated head: `5a64d43e31e81c41ae44401e6b228a7920783e18`.
+
+CI evidence:
+- Native suite plus packaging regression: **PASS**, run [49295536837](https://github.com/igor365days/ScalePrinter/actions/runs/49295536837).
+- Integrated CT + ScalePrinter build and package-delivery job: **PASS** on ESP32-C3 and Classic ESP32, run [49295537216](https://github.com/igor365days/ScalePrinter/actions/runs/49295537216).
+- Final delivery artifact: ID `16754144190`, Actions artifact name `ScalePrinter-delivery-CT-v1.0.0-APP-vdev-5a64d43e31e81c41ae44401e6b228a7920783e18`, expires 2026-12-28. Outer artifact SHA-256: `41ed3451ba8ba43aa3d63f569ad5e3c93eee6212eb17791b7d31ca62b1efaaa0`.
+- Build run: [49295537216](https://github.com/igor365days/ScalePrinter/actions/runs/49295537216).
+- CT: v1.0.0, SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- ScalePrinter: `dev`, SHA `5a64d43e31e81c41ae44401e6b228a7920783e18`; no authoritative application version source exists yet.
+- Toolchain: Arduino CLI 1.6.0; Espressif Arduino core 3.3.12; partition `min_spiffs`.
+
+Deliverables verified independently:
+- ESP32-C3 OTA image: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_5a64d43e.bin`, 1,356,528 bytes, SHA-256 `93cd790b6cdbe3d28ce7ef1801ebf036c66b10fef736e7a55553c3070de2e9c0ed`.
+- Classic ESP32 OTA image: `CT-v1.0.0_ScalePrinter-vdev_ESP32_5a64d43e.bin`, 1,256,784 bytes, SHA-256 `b2cafdbebb6963b9c8e20f3677542bb752c076479e6e9d35990b4f4c1136c480`.
+- Source ZIP: `CT-v1.0.0_ScalePrinter-vdev_SOURCE_5a64d43e.zip`, 286,927 bytes, SHA-256 `31dc2d24c9a0dbcfdd052e4a24f2be82e119f630ff1c2b370d7c8d3c7d443cb9`.
+- Outer artifact SHA-256: `41ed3451ba8ba43aa3d63f569ad5e3c93eee6212eb17791b7d31ca62b1efaaa0`.
+- Recomputed SHA256SUMS successfully for both firmware images, source archive and manifest. Verified source ZIP hash, ZIP integrity, exact CT and ScalePrinter source trees, delivery policy, workflow, packager, generated `ct_build_info.h`, manifest and rebuild notes.
+- The earlier run with `CT-vdev` naming was an interim artifact and must not be distributed. Use only the final run above.
+
+The build policy is implemented on this branch but is not yet in main because PR #10 is stacked on PR #8. No PR in the #4–#10 chain has been merged except PR #9. Do not merge without explicit user approval.
+
+Remaining: physical CAS PR-II REQUEST validation, browser live-weight refresh, HPRT HD600 and integrated runtime heap/minimum heap/largest block/stack/CPU measurements. CI does not validate physical operation.
