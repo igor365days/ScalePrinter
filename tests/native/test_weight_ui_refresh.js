@@ -23,6 +23,18 @@ assert.match(script, /requestState===5/,
   "manual request UI must report the request timeout state");
 assert.match(script, /requestState===6/,
   "manual request UI must report protocol errors");
+assert.match(source, /По стабилизации веса/,
+  "profile editor must use a user-facing stabilization label");
+assert.match(source, /По запросу/,
+  "profile editor must use a user-facing request label");
+assert.match(source, /input type='hidden' id='profile-framing' name='framing'/,
+  "protocol framing must be hidden from ordinary profile editing");
+assert.doesNotMatch(source, /<label>Формат кадра<\/label><select name='framing'>/,
+  "profile editor must not expose the protocol framing selector");
+assert.match(source, /requestOption.disabled=parser.value!=='0'/,
+  "request mode must be unavailable for non-PR-II parsers");
+assert.match(source, /framing.value=mode.value==='2'\?'3':\(parser.value==='0'\?'1':'2'\)/,
+  "profile editor must automatically select a compatible frame format");
 
 async function execute(fetchImpl, triggerRequestTimeout = false) {
   const elements = {
