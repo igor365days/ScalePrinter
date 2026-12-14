@@ -1,18 +1,26 @@
 # ScalePrinter — current status
 
 
-## Authoritative GitHub update — 2026-12-14
+## Authoritative GitHub update — 2026-12-14 (Run #38)
 
-This section supersedes older repository/PR statements above where they differ.
+This block supersedes older repository, PR-chain and delivery-state statements in this file where they differ.
 
-- ScalePrinter `main`: `6d55fd1de296824d30765ef8ad7d830d53ae48b8`.
-- CT `main`: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
-- PR #9 (build artifact delivery policy) is merged into ScalePrinter main as `6d55fd1de296824d30765ef8ad7d830d53ae48b8`. Policy: [BUILD_ARTIFACT_DELIVERY.md](BUILD_ARTIFACT_DELIVERY.md).
-- PR #4–#8 remain open and unmerged. PR #8 branch `fix/profile-editor-auto-framing`, head `f1e5598faa2f457279296a4bb9bde889194eb2e0`, is stacked on PR #7. Do not merge without explicit user approval.
-- PR #8 exact-head CI: native tests PASS [run 49291942781](https://github.com/igor365days/ScalePrinter/actions/runs/49291942781); CT v1.0.0 integration PASS on ESP32-C3 and Classic ESP32 [run 49291942940](https://github.com/igor365days/ScalePrinter/actions/runs/49291942940). Existing artifacts are generic integration output bundles, not yet compliant named OTA/source deliverables: C3 `16753308272`, Classic ESP32 `16754070105`, expire 2026-12-28.
-- Application version source is not defined. Build delivery must label this as `dev`, not invent a release version. CT v1.0.0 is pinned to `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
-- Reproducible delivery automation is being developed on `feat/reproducible-build-delivery`, based on PR #8 head. Native packaging regression test and new workflow CI are pending.
-- Physical CAS PR-II REQUEST, browser refresh, HPRT HD600, and integrated runtime heap/stack/CPU validation remain separate outstanding checks.
+- ScalePrinter `main`: `6d55fd1de296824d30765ef8ad7d830d53ae48b8` (PR #9 delivery policy is merged).
+- CT `main`: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`; integration uses immutable CT v1.0.0 `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- PR #4–#8 and #10 are open and unmerged. Intended sequence: #4 → #5 → #6 → #7 → #8 → #10. PR #5, #7, #8 and #10 are Draft until explicitly marked Ready for review.
+- PR #10 branch `feat/reproducible-build-delivery`, exact head `514cf43f76140776c145b3c810cab19ab206883b`; base remains PR #8 branch `fix/profile-editor-auto-framing` until the approved sequential retargeting procedure begins.
+- Run #38 native tests PASS: [49300057838](https://github.com/igor365days/ScalePrinter/actions/runs/49300057838), exact head `514cf43f76140776c145b3c810cab19ab206883b`.
+- Run #38 integration and packaging PASS: [49300057954](https://github.com/igor365days/ScalePrinter/actions/runs/49300057954). Jobs `ScalePrinter on esp32c3`, `ScalePrinter on classic-esp32`, and `Package reproducible firmware handoff` all completed successfully.
+- Complete delivery artifact ID `16758091762`, name `ScalePrinter-delivery-CT-v1.0.0-APP-vdev-514cf43f76140776c145b3c810cab19ab206883b`, expires 2026-12-28. Outer ZIP SHA-256: `6a00b392e2dc3a20346f7bc45352f00f28ec4274d46ebf6f63bfeee690d6fc49`.
+- Independent local verification: outer ZIP integrity PASS; nested source ZIP integrity PASS (115 entries: 53 CT, 59 ScalePrinter, plus delivery metadata); manifest and SHA256SUMS entries recomputed successfully; OTA files are Arduino `.ino.bin` application images, not merged/full-flash images.
+- Exact sources in Run #38 manifest: CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`; ScalePrinter `514cf43f76140776c145b3c810cab19ab206883b`. Toolchain Arduino CLI 1.6.0, Espressif Arduino core 3.3.12, partition `min_spiffs`.
+- OTA ESP32-C3: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_514cf43f.bin`, 1,356,528 bytes, SHA-256 `765d41ff5b4d3a88d482b59e0d7517de29de42e8c1b7e651b842d465e9598a66`.
+- OTA Classic ESP32: `CT-v1.0.0_ScalePrinter-vdev_ESP32_514cf43f.bin`, 1,256,784 bytes, SHA-256 `9f440d444329bf3129f67b2d2230f98fe507e94561f5eac9d45ccd330523b83a`.
+- Source ZIP: `CT-v1.0.0_ScalePrinter-vdev_SOURCE_514cf43f.zip`, 289,880 bytes, SHA-256 `9ad7e5bfdaec06869cd8c0b94f1f66fe0b1cbbe16543c1ebfec5036a17346e55`.
+- Manifest SHA-256: `d96e087ce6e565c8add6d340883db4fead663648c12e4667023a4490a82fc370`.
+- This is a verified PR-branch development delivery, not a main/release build. Do not distribute it as the final main build.
+- PR #6 has no workflow run on its exact head because the existing PR base filters did not include its base branch at the time. Its diff is limited to two workflow branch-filter edits and the RS operating-mode contract/STATUS documentation; it changes no firmware source. Targeted validation must cover workflow YAML/filter correctness and documentation consistency. Downstream PR #7/#8/#10 exact-head CI provides integration coverage after their changes.
+- Physical CAS PR-II REQUEST, browser refresh/profile save, HPRT HD600 and integrated runtime heap/largest-block/stack/CPU remain separate and unverified by CI.
 
 Updated: 2026-12-14. GitHub is authoritative.
 
