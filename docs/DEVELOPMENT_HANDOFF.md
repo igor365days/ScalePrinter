@@ -31,7 +31,7 @@ ScalePrinter stacked PR chain (all open, none merged):
 3. [PR #6](https://github.com/igor365days/ScalePrinter/pull/6), branch `docs/scale-rs-operating-modes`, base PR #5, head `473f982...`.
 4. [PR #7](https://github.com/igor365days/ScalePrinter/pull/7), branch `fix/prii-request-zero-reading`, base PR #6, Draft.
 
-PR #7 code/test head: `ac9a7739a11e26b2e8657fdac38cda0ec0436487`. A docs-only STATUS commit was then added to the same branch: `44f2c3eb21dac279bbe332c11fbab1c0e866802a`. Recheck branch HEAD before continuing. ScalePrinter Issue #3 is open. CT Issues #5 (release follow-up record) and #8 (standalone APPLICATION lifecycle follow-up) are open; they are not blockers for ScalePrinter integration with CT v1.0.0.
+PR #7 code/test head: `ac9a7739a11e26b2e8657fdac38cda0ec0436487`. Documentation commits on the same branch: STATUS refresh `44f2c3eb21dac279bbe332c11fbab1c0e866802a`, handoff addition `e594af77c50cbf7b22a34c7c80aa08bcbc0f061d`, and CI/artifact STATUS refresh `eb603f88eeb1e03a3ac9fcf0c14428157f9c7850`. Recheck branch HEAD before continuing. ScalePrinter Issue #3 is open. CT Issues #5 (release follow-up record) and #8 (standalone APPLICATION lifecycle follow-up) are open; they are not blockers for ScalePrinter integration with CT v1.0.0.
 
 ## C. Completed work and verification
 
@@ -46,10 +46,10 @@ Implemented on the PR chain:
 
 Verification:
 - Native tests on code/test head `ac9a7739...`: PASS, [run 49276726984](https://github.com/igor365days/ScalePrinter/actions/runs/49276726984).
-- Integration run for that head: [run 49276727016](https://github.com/igor365days/ScalePrinter/actions/runs/49276727016); inspect latest job status and both targets before claiming PASS.
+- Integration run for that head: **PASS** on ESP32-C3 and Classic ESP32, [run 49276727016](https://github.com/igor365days/ScalePrinter/actions/runs/49276727016).
 - Previous code head `2987121c...` had native PASS [49271328516](https://github.com/igor365days/ScalePrinter/actions/runs/49271328516) and integration PASS for both targets [49271328422](https://github.com/igor365days/ScalePrinter/actions/runs/49271328422).
 
-Firmware files were extracted from artifacts of run 49271328422 for code head `2987121c...`. These are development/PR artifacts, not stable releases. The package contains app-only and merged 4 MiB images for both targets, resource profiles and SHA-256 checksums. Artifact IDs: C3 `16742514343`; Classic `16742202929`; expiration 2026-12-28. A fresh exact-head package must be downloaded after run 49276727016 succeeds.
+Firmware files were extracted from exact-head artifacts of run 49276727016 for code head `ac9a7739a11e26b2e8657fdac38cda0ec0436487`. These are development/PR artifacts, not stable releases. The package contains app-only and merged 4 MiB images, bootloader and partition components for both targets, resource profiles and SHA-256 checksums. Artifact IDs: C3 `16744939368`; Classic `16745351504`; expiration 2026-12-28.
 
 ## D. Unfinished work, defects and limits
 
