@@ -148,3 +148,19 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - Firmware artifacts: ESP32-C3 `16752499559`, Classic ESP32 `16753803078`; expire 2026-12-28. Both correspond to CT `a3d1a04750645f57495f899e94c1abcf6bb525f2` and APPLICATION `e9162446a78dc5468a30314138b9e50955a9f2ef`.
 - First integration run #25 failed because the inline JavaScript selector used unescaped double quotes in a C++ string. Corrected in the final head; run #26 passes.
 - Compile success does not establish live UI behavior or physical scale communication. Runtime heap/largest block/stack/CPU and physical CAS PR-II REQUEST testing remain pending.
+
+
+## Reproducible build delivery — CI verified (2026-12-14)
+
+- Implementation branch `feat/reproducible-build-delivery`, PR [#10](https://github.com/igor365days/ScalePrinter/pull/10), based on PR #8 branch `fix/profile-editor-auto-framing`. PR #10 remains Draft/open/unmerged.
+- Validated head: `5a64d43e31e81c41ae44401e6b228a7920783e18`.
+- Native tests including the packaging regression: **PASS**, [run 49295536837](https://github.com/igor365days/ScalePrinter/actions/runs/49295536837).
+- Integrated build and package job: **PASS** for ESP32-C3 and Classic ESP32, [run 49295537216](https://github.com/igor365days/ScalePrinter/actions/runs/49295537216).
+- Final Actions delivery artifact ID `16754144190`, name `ScalePrinter-delivery-CT-v1.0.0-APP-vdev-5a64d43e31e81c41ae44401e6b228a7920783e18`, expires 2026-12-28. Outer artifact SHA-256: `41ed3451ba8ba43aa3d63f569ad5e3c93eee6212eb17791b7d31ca62b1efaaa0`.
+- Exact source pair: CT v1.0.0 `a3d1a04750645f57495f899e94c1abcf6bb525f2`; ScalePrinter `5a64d43e31e81c41ae44401e6b228a7920783e18`, version `dev` (no application version source exists).
+- OTA ESP32-C3: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_5a64d43e.bin`, 1,356,528 bytes, SHA-256 `93cd790b6cdbe3d28ce713bb05c192b70e00acd2e82dba92164e80417d7c59e9`.
+- OTA Classic ESP32: `CT-v1.0.0_ScalePrinter-vdev_ESP32_5a64d43e.bin`, 1,256,784 bytes, SHA-256 `b2cafdbebb6963b9c8e20f3677542bb752c076479e6e9d35990b4f4c1136c480`.
+- Common source archive: `CT-v1.0.0_ScalePrinter-vdev_SOURCE_5a64d43e.zip`, 286,927 bytes, SHA-256 `31dc2d24c9a0dbcfdd052e4a24f2be82e119f630ff1c2b370d7c8d3c7d443cb9`.
+- Independent verification completed: SHA256SUMS recomputed for both OTA images, source ZIP and manifest; source archive hash and ZIP integrity checked; exact CT/ScalePrinter source trees, policy, workflow, packaging script, generated `ct_build_info.h`, manifest and rebuild instructions confirmed present.
+- An earlier interim run labeled CT as `dev`; do not use its artifact. The final run above correctly records CT v1.0.0.
+- CI confirms compilation and packaging only. Physical CAS PR-II REQUEST, browser refresh, HPRT HD600 and runtime heap/stack/CPU validation remain outstanding.
