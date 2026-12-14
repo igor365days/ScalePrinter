@@ -1,0 +1,97 @@
+# ScalePrinter — DEVELOPMENT HANDOFF
+
+Updated: 2026-12-14. GitHub is authoritative; this document is a continuation aid, not a substitute for checking GitHub.
+
+## A. Project context
+
+ScalePrinter is an APPLICATION in the ecosystem:
+
+`ESP32 hardware → CT (COMMON) → ScalePrinter APPLICATION`
+
+CT owns controller lifecycle, networking/Wi-Fi, HTTP/auth, physical UART/GPIO, generic TCP, storage, OTA and system diagnostics. ScalePrinter owns scale profiles/protocol interpretation, product catalog/import, label templates, print commands/ZPL, HPRT application behavior and application UI/routes. The current composition supports one selected APPLICATION; do not build a multi-app dispatcher.
+
+Key references:
+- [ScalePrinter README](../README.md)
+- [Current project STATUS](STATUS.md)
+- [RS operating contract](SCALE_RS_OPERATING_MODES.md)
+- [CT README](https://github.com/igor365days/CT/blob/main/README.md)
+- [CT STATUS](https://github.com/igor365days/CT/blob/main/docs/STATUS.md)
+- [CT release policy](https://github.com/igor365days/CT/blob/main/docs/RELEASING.md)
+
+## B. Current GitHub state (checked 2026-12-14)
+
+Repositories:
+- ScalePrinter `main`: `168acd2f640ce86c2edde604a679861f81f68158`.
+- CT `main`: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
+- Integration CT dependency: release `v1.0.0`, exact SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+
+ScalePrinter stacked PR chain (all open, none merged):
+1. [PR #4](https://github.com/igor365days/ScalePrinter/pull/4), branch `chore/align-scalepinter-with-ct-platform`, base `main`, head `d2813ea...`.
+2. [PR #5](https://github.com/igor365days/ScalePrinter/pull/5), branch `fix/weight-ui-refresh`, base PR #4, head `a7830e4...`, Draft.
+3. [PR #6](https://github.com/igor365days/ScalePrinter/pull/6), branch `docs/scale-rs-operating-modes`, base PR #5, head `473f982...`.
+4. [PR #7](https://github.com/igor365days/ScalePrinter/pull/7), branch `fix/prii-request-zero-reading`, base PR #6, Draft.
+
+PR #7 code/test head: `ac9a7739a11e26b2e8657fdac38cda0ec0436487`. A docs-only STATUS commit was then added to the same branch: `44f2c3eb21dac279bbe332c11fbab1c0e866802a`. Recheck branch HEAD before continuing. ScalePrinter Issue #3 is open. CT Issues #5 (release follow-up record) and #8 (standalone APPLICATION lifecycle follow-up) are open; they are not blockers for ScalePrinter integration with CT v1.0.0.
+
+## C. Completed work and verification
+
+Implemented on the PR chain:
+- CT v1.0.0 immutable SHA pin and APPLICATION-owned integration workflow for ESP32-C3 and Classic ESP32.
+- Browser weight page no-store behavior and 5-second AbortController deadline while preserving the existing 1-second retry cycle.
+- Two allowed scale modes only: `STABLE` and PR-II `REQUEST`; legacy `CONTINUOUS` enum value remains reserved but is rejected.
+- Existing PR-II request sequence preserved: `0x05` → wait ACK `0x06` → `0x11` → receive/parse 15-byte response.
+- A valid 15-byte response may contain a real zero reading. No packet, malformed frame or timeout must not synthesize a new reading.
+- Automatic printing remains limited to stable nonzero measurements.
+- Native tests now include request progression, zero/nonzero response, timeout and millis wraparound, malformed frame, and retry re-arm after TIMEOUT/ERROR.
+
+Verification:
+- Native tests on code/test head `ac9a7739...`: PASS, [run 49276726984](https://github.com/igor365days/ScalePrinter/actions/runs/49276726984).
+- Integration run for that head: [run 49276727016](https://github.com/igor365days/ScalePrinter/actions/runs/49276727016); inspect latest job status and both targets before claiming PASS.
+- Previous code head `2987121c...` had native PASS [49271328516](https://github.com/igor365days/ScalePrinter/actions/runs/49271328516) and integration PASS for both targets [49271328422](https://github.com/igor365days/ScalePrinter/actions/runs/49271328422).
+
+Firmware files were extracted from artifacts of run 49271328422 for code head `2987121c...`. These are development/PR artifacts, not stable releases. The package contains app-only and merged 4 MiB images for both targets, resource profiles and SHA-256 checksums. Artifact IDs: C3 `16742514343`; Classic `16742202929`; expiration 2026-12-28. A fresh exact-head package must be downloaded after run 49276727016 succeeds.
+
+## D. Unfinished work, defects and limits
+
+- Physical CAS PR-II REQUEST-mode validation: not yet performed/confirmed. Required cases: nonzero response, actual zero response if the scale sends it, no response/timeout, and second manual request after TIMEOUT/ERROR.
+- Physical browser live-weight refresh check: pending.
+- Physical HPRT HD600 test: pending.
+- Full scale profiles/catalog/import/template/backup/rollback/reboot recovery checklist: pending.
+- Integrated runtime heap, minimum free heap, largest free block, stack high-water and CPU: not measured.
+- CI compile/native tests do not establish physical hardware behavior.
+- Existing compiler warnings: deprecated volatile increments (four in CT, two in ScalePrinter); not fixed in this scope.
+- ScalePrinter main STATUS was stale. Updated STATUS and this handoff are currently on the PR #7 branch, not yet on main. CT STATUS also needs a small main-SHA refresh to reflect CT main `2e17a4e...`.
+
+Hardware/protocol facts not to change without reproducible evidence:
+- CAS PR-II + ESP32-C3 SuperMini + MAX3232: MAX3232 TXD→GPIO4 (UART RX), RXD→GPIO3 (UART TX), 9600 baud, 8N1, no flow control.
+- In PR-II STABLE mode, zero→stable nonzero sends; nonzero→nonzero and nonzero→zero may send nothing; subsequent zero→nonzero sends again. No packet is not zero/removal.
+- HPRT HD600 uses TCP port 9100/ZPL-II and three separate sessions: PRODUCT_NAME.ZPL, close; WORKING.ZPL, close; call forms FN1–FN6, close. Preserve UTF-8→CP1251, geometry and FN mapping.
+
+## E. Next actions
+
+1. Recheck current PR #7 head and finish CI run 49276727016. If both integration jobs succeed, download artifacts for the exact current code head, extract firmware images, verify file sizes and SHA-256, and update STATUS/HANDOFF with artifact IDs and expiry.
+2. Update PR #7 description to include retry tests and final CI results.
+3. Review request UI action lifecycle and verify reissue after TIMEOUT/ERROR at application level; extend native tests only if a real gap is found.
+4. Physically test PR-II REQUEST mode and browser refresh; record exact setup and observed outcomes.
+5. Execute catalog/template/import/recovery tests and physical HPRT test.
+6. Measure integrated runtime resources on both targets.
+7. After the stacked PR chain is reviewed and merged with explicit user approval, define/publish a versioned ScalePrinter firmware release with exact CT/Application SHAs, metadata and checksums. Do not tag an unmerged stacked branch.
+
+## F. Rules for continuation
+
+New chat procedure:
+1. Read this file first.
+2. Read ScalePrinter `docs/STATUS.md` and CT `docs/STATUS.md`.
+3. Query GitHub for current main/branch SHAs, PRs, Issues, CI and artifacts.
+4. Compare GitHub state with this handoff; GitHub wins. Update docs if they diverge.
+5. Continue from the first unfinished item above; do not repeat completed research.
+
+Do not:
+- merge any PR without explicit user approval;
+- rewrite main history;
+- duplicate CT mechanisms in ScalePrinter;
+- change verified scale/printer command sequences, UART settings, parsers, print rules, ZPL geometry or storage formats without evidence;
+- add unnecessary tasks, timers, polling, dynamic buffers or dependencies;
+- conflate native tests, firmware compile, integration CI, runtime measurement and physical validation.
+
+Before ending a substantial iteration, save code/docs/tests to GitHub, refresh STATUS and this handoff, record exact commits and CI runs, state limitations, and leave a concrete next action.
