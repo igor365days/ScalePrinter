@@ -33,6 +33,7 @@ jobs:
     outputs:
       ct_sha: ${{ steps.revisions.outputs.ct_sha }}
       app_sha: ${{ steps.revisions.outputs.app_sha }}
+      app_branch: ${{ steps.revisions.outputs.app_branch }}
       ct_version: ${{ steps.revisions.outputs.ct_version }}
       app_version: ${{ steps.revisions.outputs.app_version }}
     strategy:
@@ -77,6 +78,7 @@ jobs:
           APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           echo "ct_sha=$CT_SHA" >> "$GITHUB_OUTPUT"
           echo "app_sha=$APP_SHA" >> "$GITHUB_OUTPUT"
+          echo "app_branch=$APP_BRANCH" >> "$GITHUB_OUTPUT"
           echo "ct_version=$CT_VERSION" >> "$GITHUB_OUTPUT"
           echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           {
@@ -148,6 +150,7 @@ jobs:
           fi
           CT_SHA="${{ steps.revisions.outputs.ct_sha }}"
           APP_SHA="${{ steps.revisions.outputs.app_sha }}"
+          APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           CT_VERSION="${{ steps.revisions.outputs.ct_version }}"
           APP_VERSION="${{ steps.revisions.outputs.app_version }}"
           SHORT_APP_SHA="${APP_SHA:0:8}"
@@ -165,6 +168,8 @@ jobs:
             echo "OTA image: $FILENAME"
             echo "CT SHA: $CT_SHA"
             echo "APPLICATION SHA: $APP_SHA"
+            echo "APPLICATION branch: $APP_BRANCH"
+            echo "Arduino CLI: $(arduino-cli version)"
             echo "CT version: $CT_VERSION"
             echo "APPLICATION version: $APP_VERSION"
             echo "Arduino ESP32 core: 3.3.12"
@@ -218,7 +223,9 @@ jobs:
           APP_SHA: ${{ needs.integration.outputs.app_sha }}
           CT_VERSION: ${{ needs.integration.outputs.ct_version }}
           APP_VERSION: ${{ needs.integration.outputs.app_version }}
+          APP_BRANCH: ${{ needs.integration.outputs.app_branch }}
           RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
