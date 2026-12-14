@@ -95,3 +95,13 @@ Do not:
 - conflate native tests, firmware compile, integration CI, runtime measurement and physical validation.
 
 Before ending a substantial iteration, save code/docs/tests to GitHub, refresh STATUS and this handoff, record exact commits and CI runs, state limitations, and leave a concrete next action.
+
+
+## Continuation update — manual PR-II request UI (2026-12-14)
+
+- User identified that the main `/application` page had no visible request control although the PR-II REQUEST state machine and `scale-read` APPLICATION action already existed.
+- Added a button on the current-weight card only when the selected profile mode is REQUEST. It submits the existing `scale-read` action, then reads `/application/weight-status` until COMPLETE/TIMEOUT/ERROR; terminal UI messages are explicit and the button is re-enabled for retry.
+- Weight-status JSON now exposes request mode and state. State values follow `ScaleRequestState`: IDLE=0, WAIT_ACK=1, SEND_REQUEST=2, WAIT_FRAME=3, COMPLETE=4, TIMEOUT=5, ERROR=6.
+- Polling is browser-side and bounded to 12 seconds for the explicit user request; no controller task/timer, protocol change, CT change, or additional dependency.
+- Changed `applications/scaleprinter/ct_application_binding.h` and `tests/native/test_weight_ui_refresh.js` on PR #7 branch. UI regression assertions cover button presence, action wiring, TIMEOUT and ERROR handling.
+- Latest code commit: see live PR #7 head. CI and hardware tests must be rechecked; physical CAS PR-II REQUEST test remains pending.
