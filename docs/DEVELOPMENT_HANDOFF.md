@@ -116,3 +116,19 @@ Before ending a substantial iteration, save code/docs/tests to GitHub, refresh S
 - Compile-time resource profile: C3 Flash 1,355,737 B (68%), Static RAM 54,608 B (16%); Classic Flash 1,256,000 B (63%), Static RAM 64,216 B (19%). Runtime heap/largest block/stack/CPU remain unmeasured.
 - Local firmware package `/mnt/data/ScalePrinter-firmware-PR7-97c063cd.zip`, SHA-256 `3ae77493e90f978b34099e906974fcc527cfe2c1114dbb264535f98162e5e99b`; includes app-only and merged 4 MiB images, bootloader, partition tables, compile logs, resource profiles and SHA256SUMS. Development build only, not a stable release.
 - Current next work: inspect and improve the application-level request UI test coverage if warranted; physical PR-II REQUEST validation remains required. Then physical live-weight refresh, HPRT HD600, full application recovery checklist and runtime resource measurements.
+
+
+## Continuation update — profile editor usability follow-up (2026-12-14)
+
+The user tested PR-II REQUEST configuration and correctly identified the previous editor as non-user-friendly: it exposed an internal framing selector and allowed an invalid mode/framing combination. The previous «Операция не выполнена» message did not explain the cause.
+
+Changes on `fix/profile-editor-auto-framing` (stacked on `fix/prii-request-zero-reading`, PR #7):
+- Mode labels are now «По стабилизации веса» and «По запросу».
+- Frame format is no longer a user-facing selector; it is submitted as a hidden field.
+- Changing mode selects compatible framing automatically: PR-II REQUEST → PR-II 15-byte; PR-II STABLE → CRLF three lines; non-PR-II stable → CRLF line.
+- REQUEST option is disabled for non-PR-II parsers; switching parser away from PR-II falls back to STABLE.
+- Native UI regression assertions added. Workflow PR base filters include PR #7 branch so native and both-target integration CI can run on the follow-up PR.
+- CI has not yet been observed for this new branch. Do not claim the change validated until native and integration runs pass.
+- No CT code, public API, UART sequence, parser behavior, storage format, task, timer, polling or dependency changed.
+
+Next: open/review PR #8 against PR #7 branch, verify native and ESP32-C3/Classic ESP32 integration CI, then continue with physical PR-II REQUEST tests. Do not merge without explicit approval.
