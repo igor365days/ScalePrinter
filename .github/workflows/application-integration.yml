@@ -239,9 +239,9 @@ jobs:
             --app-sha "$APP_SHA" \
             --ct-version "$CT_VERSION" \
             --app-version "$APP_VERSION" \
-            --app-branch "$APP_BRANCH" \\
+            --app-branch "$APP_BRANCH" \
             --run-id "$RUN_ID" \
-            --run-number "$RUN_NUMBER" \\
+            --run-number "$RUN_NUMBER" \
             --repository "$REPOSITORY"
 
       - name: Upload complete build handoff
