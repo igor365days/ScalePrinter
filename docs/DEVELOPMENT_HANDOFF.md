@@ -132,3 +132,28 @@ Changes on `fix/profile-editor-auto-framing` (stacked on `fix/prii-request-zero-
 - No CT code, public API, UART sequence, parser behavior, storage format, task, timer, polling or dependency changed.
 
 Next: open/review PR #8 against PR #7 branch, verify native and ESP32-C3/Classic ESP32 integration CI, then continue with physical PR-II REQUEST tests. Do not merge without explicit approval.
+
+
+## Profile editor UX follow-up — CI completed (2026-12-14)
+
+Final source HEAD: `e9162446a78dc5468a30314138b9e50955a9f2ef`, branch `fix/profile-editor-auto-framing`, stacked PR #8 on PR #7.
+
+CI:
+- Native tests PASS: run `49291242181` (#50).
+- Integrated CT v1.0.0 firmware compile PASS for ESP32-C3 and Classic ESP32: run `49291242318` (#26).
+- Initial integration run #25 failed at C++ compilation due to a quote in an inline JS selector; changed selector to unquoted attribute value and reran. Final run #26 passes both targets.
+
+Resource profiles:
+- ESP32-C3 Flash 1,356,379 B (68%); Static RAM 54,608 B (16%).
+- Classic ESP32 Flash 1,256,640 B (63%); Static RAM 64,216 B (19%).
+- Artifacts: ESP32-C3 `16752499559`, Classic ESP32 `16753803078`, expire 2026-12-28.
+- CT SHA: `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+
+Next:
+1. If needed, retrieve the matching firmware artifacts from run #26; they are development artifacts, not a stable release.
+2. User should validate the profile page: PR-II REQUEST selection, automatic 15-byte framing, save and reload persistence, STABLE selection, and mode change behavior. Confirm visible format selector is absent.
+3. Perform physical CAS PR-II REQUEST tests (valid nonzero, actual zero if transmitted, no response/timeout, retry after timeout/error).
+4. Measure runtime heap/minimum/largest free block/stack high-water/CPU on both targets.
+5. Physical HPRT HD600 testing remains outstanding.
+
+Do not merge PR #8 or any stacked PR without explicit user approval. Firmware compilation is not hardware validation.
