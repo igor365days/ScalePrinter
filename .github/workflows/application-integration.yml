@@ -9,7 +9,7 @@ on:
         default: "a3d1a04750645f57495f899e94c1abcf6bb525f2"
         type: string
   pull_request:
-    branches: [main]
+    branches: [main, docs/scale-rs-operating-modes]
     paths:
       - "applications/scaleprinter/**"
       - ".github/workflows/application-integration.yml"
