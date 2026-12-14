@@ -145,6 +145,26 @@ int main() {
     timeout.tick(200 + SCALE_REQUEST_TIMEOUT_MS);
     assert(timeout.state() == ScaleRequestState::TIMEOUT);
 
+    ScalePRIIRequest nonzeroRequest;
+    ScaleWeightResult nonzeroRequested = {};
+    assert(nonzeroRequest.begin(300));
+    assert(!nonzeroRequest.feed(0x06, 301, nonzeroRequested));
+    nonzeroRequest.markRequestSent(302);
+    bool nonzeroCompleted = false;
+    for (size_t i = 0; i < sizeof(requestFrame); ++i)
+        nonzeroCompleted = nonzeroRequest.feed(
+            requestFrame[i], 303 + i, nonzeroRequested) || nonzeroCompleted;
+    assert(nonzeroCompleted);
+    assert(nonzeroRequest.state() == ScaleRequestState::COMPLETE);
+    assert(nonzeroRequested.stable && nonzeroRequested.status == 'S');
+    assert(std::fabs(nonzeroRequested.weightKg - 0.400f) < 0.0001f);
+
+    ScalePRIIRequest wrappedTimeout;
+    const uint32_t nearWrap = 0xFFFFFF00UL;
+    assert(wrappedTimeout.begin(nearWrap));
+    wrappedTimeout.tick(nearWrap + SCALE_REQUEST_TIMEOUT_MS);
+    assert(wrappedTimeout.state() == ScaleRequestState::TIMEOUT);
+
     const uint8_t unstableFrame[15] = {
         0x01, 0x02, 'U', ' ', ' ', '0', ',', '4', '0', '0',
         'k', 'g', 'x', 0x03, 0x04
