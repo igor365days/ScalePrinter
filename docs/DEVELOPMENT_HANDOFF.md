@@ -213,7 +213,7 @@ Preserve verified UART wiring/settings, PR-II request sequence, STABLE behavior,
 
 ## Final validation — reproducible build delivery (2026-12-14)
 
-PR [#10](https://github.com/igor365days/ScalePrinter/pull/10) remains Draft/open/unmerged and is stacked on PR #8. Branch: `feat/reproducible-build-delivery`. Validated head: `5a64d43e31e81c41ae44401e6b228a7920783e18`.
+PR [#10](https://github.com/igor365days/ScalePrinter/pull/10) remains Draft/open/unmerged and is stacked on PR #8. Branch: `feat/reproducible-build-delivery`. Validated firmware/code head: `5a64d43e31e81c41ae44401e6b228a7920783e18`. Current branch HEAD after documentation-only handoff updates: `ded8b987df2af5a8ee40e112db0a776fab5bcb53`.
 
 CI evidence:
 - Native suite plus packaging regression: **PASS**, run [49295536837](https://github.com/igor365days/ScalePrinter/actions/runs/49295536837).
@@ -225,7 +225,7 @@ CI evidence:
 - Toolchain: Arduino CLI 1.6.0; Espressif Arduino core 3.3.12; partition `min_spiffs`.
 
 Deliverables verified independently:
-- ESP32-C3 OTA image: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_5a64d43e.bin`, 1,356,528 bytes, SHA-256 `93cd790b6cdbe3d28ce7ef1801ebf036c66b10fef736e7a55553c3070de2e9c0ed`.
+- ESP32-C3 OTA image: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_5a64d43e.bin`, 1,356,528 bytes, SHA-256 `93cd790b6cdbe3d28ce713bb05c192b70e00acd2e82dba92164e80417d7c59e9`.
 - Classic ESP32 OTA image: `CT-v1.0.0_ScalePrinter-vdev_ESP32_5a64d43e.bin`, 1,256,784 bytes, SHA-256 `b2cafdbebb6963b9c8e20f3677542bb752c076479e6e9d35990b4f4c1136c480`.
 - Source ZIP: `CT-v1.0.0_ScalePrinter-vdev_SOURCE_5a64d43e.zip`, 286,927 bytes, SHA-256 `31dc2d24c9a0dbcfdd052e4a24f2be82e119f630ff1c2b370d7c8d3c7d443cb9`.
 - Outer artifact SHA-256: `41ed3451ba8ba43aa3d63f569ad5e3c93eee6212eb17791b7d31ca62b1efaaa0`.
