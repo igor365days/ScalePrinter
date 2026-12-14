@@ -105,3 +105,14 @@ Before ending a substantial iteration, save code/docs/tests to GitHub, refresh S
 - Polling is browser-side and bounded to 12 seconds for the explicit user request; no controller task/timer, protocol change, CT change, or additional dependency.
 - Changed `applications/scaleprinter/ct_application_binding.h` and `tests/native/test_weight_ui_refresh.js` on PR #7 branch. UI regression assertions cover button presence, action wiring, TIMEOUT and ERROR handling.
 - Latest code commit: see live PR #7 head. CI and hardware tests must be rechecked; physical CAS PR-II REQUEST test remains pending.
+
+
+## Continuation update — CI and firmware after request button (2026-12-14)
+
+- Live PR #7 head is `97c063cd2287a2a072de76f57a2fd911017b487c`, branch `fix/prii-request-zero-reading`, base PR #6 branch `docs/scale-rs-operating-modes`. PR remains open/Draft/unmerged.
+- Native tests PASS: run `49285882701`.
+- CT v1.0.0 + ScalePrinter integration PASS on ESP32-C3 and Classic ESP32: run `49285882695`.
+- Exact-head artifacts: C3 `16749988425`, Classic ESP32 `16751251906`, expire 2026-12-28. Source pair: APPLICATION `97c063cd2287a2a072de76f57a2fd911017b487c`, CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Compile-time resource profile: C3 Flash 1,355,737 B (68%), Static RAM 54,608 B (16%); Classic Flash 1,256,000 B (63%), Static RAM 64,216 B (19%). Runtime heap/largest block/stack/CPU remain unmeasured.
+- Local firmware package `/mnt/data/ScalePrinter-firmware-PR7-97c063cd.zip`, SHA-256 `3ae77493e90f978b34099e906974fcc527cfe2c1114dbb264535f98162e5e99b`; includes app-only and merged 4 MiB images, bootloader, partition tables, compile logs, resource profiles and SHA256SUMS. Development build only, not a stable release.
+- Current next work: inspect and improve the application-level request UI test coverage if warranted; physical PR-II REQUEST validation remains required. Then physical live-weight refresh, HPRT HD600, full application recovery checklist and runtime resource measurements.
