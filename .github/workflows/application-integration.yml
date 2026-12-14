@@ -72,7 +72,7 @@ jobs:
           case "$CT_SHA" in
             a3d1a04750645f57495f899e94c1abcf6bb525f2) CT_VERSION="1.0.0" ;;
             *)
-              CT_TAG="$(git -C external/CT tag --points-at "$CT_SHA" | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true)"
+              CT_TAG="$(git -C external/CT tag --points-at "$CT_SHA" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
               CT_VERSION="${CT_TAG#v}"
               if [ -z "$CT_TAG" ]; then CT_VERSION="dev"; fi
               ;;
