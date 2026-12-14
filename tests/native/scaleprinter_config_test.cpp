@@ -1,5 +1,6 @@
 #include <cassert>
 #include "../../applications/scaleprinter/scale_application_config.h"
+#include "../../applications/scaleprinter/scale_profile_model.h"
 
 using namespace scaleprinter;
 
@@ -40,8 +41,14 @@ int main()
     config.framing = ScaleFraming::CRLF_LINE;
     assert(validateScaleApplicationConfig(config));
     config.mode = ScaleTransmissionMode::CONTINUOUS;
-    config.framing = ScaleFraming::CRLF_THREE_LINES_MIDDLE_WEIGHT;
+    config.framing = ScaleFraming::CRLF_LINE;
     assert(!validateScaleApplicationConfig(config));
+
+    ScaleProfileSet profiles = {};
+    assert(makeDefaultScaleProfileSet(profiles));
+    profiles.profiles[0].mode.value = ScaleTransmissionMode::CONTINUOUS;
+    assert(!scaleProfileValid(profiles.profiles[0]));
+    assert(!scaleProfileSetValid(profiles));
 
     config = defaultScaleApplicationConfig();
     config.mode = ScaleTransmissionMode::REQUEST;
