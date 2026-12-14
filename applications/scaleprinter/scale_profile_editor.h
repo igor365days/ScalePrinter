@@ -60,7 +60,7 @@ inline bool profileEditorSetValue(ScaleProfile& profile,
         uint32_t mode = 0, framing = 0;
         if (separator == valueLength ||
             !profileEditorParseU32(value, separator, 1,
-                static_cast<uint8_t>(ScaleTransmissionMode::CONTINUOUS), mode) ||
+                static_cast<uint8_t>(ScaleTransmissionMode::REQUEST), mode) ||
             !profileEditorParseU32(value + separator + 1,
                 valueLength - separator - 1, 1,
                 static_cast<uint8_t>(ScaleFraming::PRII_REQUEST_15_BYTE), framing))
