@@ -261,3 +261,38 @@ Before any merge:
 4. Keep physical CAS PR-II REQUEST, browser UI live refresh/profile save, HPRT HD600, and runtime memory/stack/CPU tests separate from compile/packaging CI.
 
 Do not create an alternate build system. Future user handoffs must use the existing workflow + packaging script and comply with `docs/BUILD_ARTIFACT_DELIVERY.md`.
+
+
+## Sequential PR integration — approved procedure and Run #38 baseline (2026-12-14)
+
+User explicitly approved merging ScalePrinter PRs in this order: #4 → #5 → #6 → #7 → #8 → #10, with stop-on-first-unexpected-diff/conflict/CI-failure. Approval includes retargeting each next PR base to `main` after the previous merge. No force-push, rebase, history rewrite or conflict bypass is permitted.
+
+Authoritative starting state:
+- ScalePrinter main: `6d55fd1de296824d30765ef8ad7d830d53ae48b8`; CT main: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
+- PR #9 is already merged and contains `docs/BUILD_ARTIFACT_DELIVERY.md`.
+- Open chain: #4, #5, #6, #7, #8, #10. PR #5/#7/#8/#10 are Draft. Convert Draft PRs to Ready for review before their merge.
+- PR #6 exact head is `473f98259fcc555f13a4daaaed1229856958b6b6`; no workflow run is associated with that SHA. Its exact diff is only `.github/workflows/application-integration.yml`, `.github/workflows/native-tests.yml`, and `docs/SCALE_RS_OPERATING_MODES.md` plus the corresponding STATUS addition. It changes no application firmware implementation. Before merging #6, perform targeted workflow YAML/filter validation and documentation checks; do not misrepresent inherited CI on neighboring heads as a direct PR #6 run.
+- PR #7 is based on #6 and contains the request-mode implementation; #8 is based on #7; #10 is based on #8. Preserve the two workflow branch-filter commits from #6 by merging #6 before #7.
+- For each PR: verify current head/base SHA; compare exact diff against current `main`; ensure only that PR's own delta remains; if necessary retarget base to `main`; re-fetch and re-check diff; require fresh CI on the resulting PR head/base state; merge using a merge commit with expected head SHA; verify main SHA and merged PR state before proceeding.
+- Do not merge more than one PR in a single unchecked batch. Any unexpected file/diff, conflict, mergeability issue or failed/missing required validation is a hard stop.
+
+Run #38 PR #10 baseline:
+- Exact APPLICATION head: `514cf43f76140776c145b3c810cab19ab206883b`; CT v1.0.0 SHA: `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Native tests PASS: [49300057838](https://github.com/igor365days/ScalePrinter/actions/runs/49300057838).
+- ESP32-C3, Classic ESP32 integration and package job PASS: [49300057954](https://github.com/igor365days/ScalePrinter/actions/runs/49300057954), run #38.
+- Artifact ID `16758091762`, expires 2026-12-28; outer SHA-256 `6a00b392e2dc3a20346f7bc45352f00f28ec4274d46ebf6f63bfeee690d6fc49`.
+- OTA C3 SHA-256 `765d41ff5b4d3a88d482b59e0d7517de29de42e8c1b7e651b842d465e9598a66`; Classic ESP32 SHA-256 `9f440d444329bf3129f67b2d2230f98fe507e94561f5eac9d45ccd330523b83a`.
+- Source ZIP SHA-256 `9ad7e5bfdaec06869cd8c0b94f1f66fe0b1cbbe16543c1ebfec5036a17346e55`; manifest SHA-256 `d96e087ce6e565c8add6d340883db4fead663648c12e4667023a4490a82fc370`.
+- Outer ZIP and inner source ZIP integrity passed; all SHA256SUMS entries independently recomputed. OTA images are application `.ino.bin`, not merged/full-flash.
+- This artifact is from the PR branch only. The final user delivery must be regenerated from the final merged `main` and independently verified.
+
+Final-main acceptance gate after PR #10:
+1. Fresh native tests on final main.
+2. Fresh integration builds for ESP32-C3 and Classic ESP32.
+3. Automatic creation of both OTA images and the combined exact-source ZIP.
+4. Validate BUILD_MANIFEST.json and recompute every SHA256SUMS entry.
+5. Independently inspect outer artifact, both OTA images and source ZIP for completeness, integrity, exact source SHAs and OTA image type.
+6. Report every merge commit SHA, final main SHA, CI run IDs and final artifact URL/ID/checksums.
+7. Keep physical CAS PR-II REQUEST, browser UI, HPRT HD600 and runtime heap/stack/CPU testing explicitly pending until physically measured.
+
+Continuation: re-read this handoff, docs/STATUS.md and docs/BUILD_ARTIFACT_DELIVERY.md, then independently query GitHub before the next merge.
