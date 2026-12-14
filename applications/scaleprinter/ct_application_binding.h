@@ -1161,9 +1161,7 @@ inline void appScaleProfilesPage()
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::STABLE) html += " selected";
             html += ">STABLE</option><option value='2'";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST) html += " selected";
-            html += ">REQUEST</option><option value='3'";
-            if (selected->mode.value == scaleprinter::ScaleTransmissionMode::CONTINUOUS) html += " selected";
-            html += ">CONTINUOUS</option></select><label>Формат кадра</label><select name='framing'>";
+            html += ">REQUEST</option></select><label>Формат кадра</label><select name='framing'>";
             html += "<option value='1'";
             if (selected->framing.value == scaleprinter::ScaleFraming::CRLF_THREE_LINES_MIDDLE_WEIGHT) html += " selected";
             html += ">CRLF three lines</option><option value='2'";
