@@ -164,3 +164,18 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - Independent verification completed: SHA256SUMS recomputed for both OTA images, source ZIP and manifest; source archive hash and ZIP integrity checked; exact CT/ScalePrinter source trees, policy, workflow, packaging script, generated `ct_build_info.h`, manifest and rebuild instructions confirmed present.
 - An earlier interim run labeled CT as `dev`; do not use its artifact. The final run above correctly records CT v1.0.0.
 - CI confirms compilation and packaging only. Physical CAS PR-II REQUEST, browser refresh, HPRT HD600 and runtime heap/stack/CPU validation remain outstanding.
+
+
+## Delivery workflow authoritative state — 2026-12-14
+
+- ScalePrinter main: `6d55fd1de296824d30765ef8ad7d830d53ae48b8`; CT main: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
+- PR #9 is merged; it introduced `docs/BUILD_ARTIFACT_DELIVERY.md` into main.
+- PR #10 remains open/Draft, based on PR #8 branch `fix/profile-editor-auto-framing` at `f1e5598faa2f457279296a4bb9bde889194eb2e0`; head `909daf938d62362d506c5c7e284d718f065ad08d`. It contains the reproducible delivery workflow and packager, plus prior stacked application changes via PR #8.
+- CI for PR #10 exact head: native tests PASS [49296655172](https://github.com/igor365days/ScalePrinter/actions/runs/49296655172); integration + package job PASS on ESP32-C3 and Classic ESP32 [49296655234](https://github.com/igor365days/ScalePrinter/actions/runs/49296655234), run #37.
+- Complete artifact ID `16754378082`, expires 2026-12-28; outer archive SHA-256 `29fece97d9e0e091204f29437eb2d2c6ce056fe8df520281e4972b057aa409f6`.
+- Independent verification was performed from downloaded artifact: ZIP integrity PASS; both OTA images and nested source ZIP are non-empty; nested source ZIP integrity PASS; source trees and generated `ct_build_info.h` correspond to manifest source SHAs; firmware/source/manifest SHA256SUMS recompute successfully.
+- OTA filenames: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_909daf93.bin` and `CT-v1.0.0_ScalePrinter-vdev_ESP32_909daf93.bin`. They are Arduino `.ino.bin` application images, not merged full-flash images.
+- CT source: v1.0.0, `a3d1a04750645f57495f899e94c1abcf6bb525f2`. ScalePrinter source: dev, `909daf938d62362d506c5c7e284d718f065ad08d` (no authoritative APP version source).
+- Toolchain: Arduino CLI 1.6.0, Espressif Arduino core 3.3.12, `min_spiffs`, FQBNs in manifest.
+- Compile-time Flash/RAM for this delivery must be taken from artifact diagnostics; runtime heap/stack/CPU is not measured by this build.
+- This completed delivery is from a PR branch, not main. Do not call it a main/release build or deliver it as a main update. Do not merge any PR without explicit user approval.
