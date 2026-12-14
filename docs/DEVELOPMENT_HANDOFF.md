@@ -31,7 +31,7 @@ ScalePrinter stacked PR chain (all open, none merged):
 3. [PR #6](https://github.com/igor365days/ScalePrinter/pull/6), branch `docs/scale-rs-operating-modes`, base PR #5, head `473f982...`.
 4. [PR #7](https://github.com/igor365days/ScalePrinter/pull/7), branch `fix/prii-request-zero-reading`, base PR #6, Draft.
 
-PR #7 code/test head: `ac9a7739a11e26b2e8657fdac38cda0ec0436487`. Documentation commits on the same branch: STATUS refresh `44f2c3eb21dac279bbe332c11fbab1c0e866802a`, handoff addition `e594af77c50cbf7b22a34c7c80aa08bcbc0f061d`, and CI/artifact STATUS refresh `eb603f88eeb1e03a3ac9fcf0c14428157f9c7850`. Recheck branch HEAD before continuing. ScalePrinter Issue #3 is open. CT Issues #5 (release follow-up record) and #8 (standalone APPLICATION lifecycle follow-up) are open; they are not blockers for ScalePrinter integration with CT v1.0.0.
+PR #7 code/test head: `ac9a7739a11e26b2e8657fdac38cda0ec0436487`. Documentation commits on the same branch: STATUS refresh `44f2c3eb21dac279bbe332c11fbab1c0e866802a`, handoff addition `e594af77c50cbf7b22a34c7c80aa08bcbc0f061d`, CI/artifact STATUS refresh `eb603f88eeb1e03a3ac9fcf0c14428157f9c7850`, and PR-head clarification `e94c5cfc7dc06db16734dd4b0a4110d0ec0dda6b`. Latest PR head at this handoff update: `e94c5cfc7dc06db16734dd4b0a4110d0ec0dda6b`; recheck branch HEAD before continuing. ScalePrinter Issue #3 is open. CT Issues #5 (release follow-up record) and #8 (standalone APPLICATION lifecycle follow-up) are open; they are not blockers for ScalePrinter integration with CT v1.0.0.
 
 ## C. Completed work and verification
 
