@@ -157,3 +157,55 @@ Next:
 5. Physical HPRT HD600 testing remains outstanding.
 
 Do not merge PR #8 or any stacked PR without explicit user approval. Firmware compilation is not hardware validation.
+
+
+## Continuation update — reproducible build delivery automation (2026-12-14)
+
+### Authoritative repository state
+
+- ScalePrinter `main`: `6d55fd1de296824d30765ef8ad7d830d53ae48b8`; PR #9 merged.
+- CT `main`: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
+- CT integration baseline: tag `v1.0.0`, exact SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- PR #4–#8 remain open/unmerged. PR #8 is `fix/profile-editor-auto-framing` at head `f1e5598faa2f457279296a4bb9bde889194eb2e0`, based on PR #7 branch `fix/prii-request-zero-reading`.
+- PR #8 exact-head CI: native PASS [49291942781](https://github.com/igor365days/ScalePrinter/actions/runs/49291942781); integration PASS on both targets [49291942940](https://github.com/igor365days/ScalePrinter/actions/runs/49291942940). Generic artifacts: C3 `16753308272`, Classic ESP32 `16754070105`, expiry 2026-12-28. These are not the new standardized delivery package.
+- CT v1.0.0 and ScalePrinter source versions: no ScalePrinter product-version source exists; use explicit `dev` until a real version source is introduced.
+
+### Build delivery policy
+
+PR #9 merged the policy at [docs/BUILD_ARTIFACT_DELIVERY.md](BUILD_ARTIFACT_DELIVERY.md). Every completed distributable integration build must provide:
+1. One correctly identified OTA application image per target (ESP32-C3 and Classic ESP32).
+2. One ZIP containing exact CT and ScalePrinter source revisions plus integration configuration.
+3. A manifest with full source SHAs, versions, toolchain, partition, CI run, targets, filenames and firmware SHA-256 values.
+4. A SHA256SUMS file including both OTA binaries, source ZIP and manifest.
+5. A user-facing report that distinguishes CI compile from physical validation.
+
+Do not mislabel Arduino merged/full-flash images as OTA application images. Current integration uses CT v1.0.0, Arduino ESP32 core 3.3.12 and `min_spiffs`.
+
+### Current implementation branch
+
+- Branch: `feat/reproducible-build-delivery`.
+- Base: PR #8 branch `fix/profile-editor-auto-framing`, starting head `f1e5598faa2f457279296a4bb9bde889194eb2e0`.
+- Work added: packaging script `scripts/package_integration_delivery.py`, updated APPLICATION integration workflow, packaging regression test, and copies/links of the build delivery policy.
+- Workflow extracts only the Arduino sketch `.ino.bin` application image after verifying exactly one candidate exists. It names files `CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_<BOARD>_<APP_SHA8>.bin`.
+- The common source ZIP is generated from `git archive` at the exact CT and APPLICATION SHAs, not from floating branches. It includes both source trees, workflow/configuration, policy, manifest and rebuild notes.
+- The package workflow validates both target inputs and exact checked-out SHAs, then publishes a single Actions artifact containing the two OTA files, source ZIP, manifest, checksums and compile/resource diagnostics.
+- ScalePrinter version is currently `dev` because no authoritative application version source exists. CT version is resolved from an exact tag when available; checkout fetches tags.
+- Native packaging test exercises temporary Git repositories and verifies exact source content, both firmware images, manifest, archive integrity and checksums.
+
+### Immediate continuation tasks
+
+1. Query the new branch head and PR #8 state before changing anything.
+2. Verify the workflow YAML and packaging script on the branch; run native tests including `python3 tests/native/test_package_integration_delivery.py`.
+3. Open a stacked PR targeting `fix/profile-editor-auto-framing`, not main. Confirm native and integration workflows trigger for this base branch.
+4. Inspect the CI output artifact. Verify both named files are the correct OTA application binaries (not merged/full-flash), source ZIP contents match the exact CT + APPLICATION SHAs, manifest is accurate, and SHA256SUMS recomputes.
+5. Fix any failures and rerun both workflows. Do not claim delivery policy automation complete until the final artifact is generated and independently checked.
+6. Do not merge this PR or any existing stacked PR without explicit user approval.
+
+### Physical validation remains separate
+
+- CAS PR-II REQUEST: test actual nonzero response, actual zero if emitted, no-response timeout and a second request after timeout/error.
+- Browser live-weight refresh and profile editor save/reload: physical/browser verification pending.
+- HPRT HD600: physical print test pending.
+- Runtime heap/minimum heap/largest block/stack high-water/CPU on both boards: not measured.
+
+Preserve verified UART wiring/settings, PR-II request sequence, STABLE behavior, HPRT three-session sequence, ZPL geometry and UTF-8→CP1251 conversion. Do not add CT duplicates, firmware tasks, timers, polling or dependencies as part of artifact packaging.
