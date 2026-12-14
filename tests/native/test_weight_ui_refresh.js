@@ -15,6 +15,14 @@ const match = line.match(/html \+= ("<script>.*<\/script>");$/);
 assert.ok(match, "live weight script must remain a single valid C++ string literal");
 const htmlScript = JSON.parse(match[1]);
 const script = htmlScript.slice("<script>".length, -"</script>".length);
+assert.match(source, /id='scale-read-button'/,
+  "request-mode profile must render a manual scale-read button");
+assert.match(script, /action:'scale-read'/,
+  "manual scale-read button must submit the existing APPLICATION action");
+assert.match(script, /requestState===5/,
+  "manual request UI must report the request timeout state");
+assert.match(script, /requestState===6/,
+  "manual request UI must report protocol errors");
 
 async function execute(fetchImpl, triggerRequestTimeout = false) {
   const elements = {

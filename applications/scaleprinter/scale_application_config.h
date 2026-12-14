@@ -59,7 +59,7 @@ inline bool validateScaleApplicationConfig(const ScaleApplicationConfig& config)
 
     if (static_cast<uint8_t>(config.profileId) >= SCALE_PROFILE_COUNT ||
         static_cast<uint8_t>(config.mode) >
-            static_cast<uint8_t>(ScaleTransmissionMode::CONTINUOUS) ||
+            static_cast<uint8_t>(ScaleTransmissionMode::REQUEST) ||
         static_cast<uint8_t>(config.framing) >
             static_cast<uint8_t>(ScaleFraming::PRII_REQUEST_15_BYTE))
         return false;

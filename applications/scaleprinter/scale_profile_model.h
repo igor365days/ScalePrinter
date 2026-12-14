@@ -102,14 +102,14 @@ inline bool scaleProfileValid(const ScaleProfile& profile)
     if (static_cast<uint8_t>(profile.stopBits.value) >
         static_cast<uint8_t>(ScaleStopBits::TWO)) return false;
     if (static_cast<uint8_t>(profile.mode.value) >
-        static_cast<uint8_t>(ScaleTransmissionMode::CONTINUOUS)) return false;
+        static_cast<uint8_t>(ScaleTransmissionMode::REQUEST)) return false;
     if (static_cast<uint8_t>(profile.framing.value) >
         static_cast<uint8_t>(ScaleFraming::PRII_REQUEST_15_BYTE)) return false;
 
     if (profile.mode.defined) {
         const ScaleTransmissionMode mode = profile.mode.value;
         if (mode == ScaleTransmissionMode::UNKNOWN) return false;
-        if (static_cast<uint8_t>(mode) > static_cast<uint8_t>(ScaleTransmissionMode::CONTINUOUS))
+        if (static_cast<uint8_t>(mode) > static_cast<uint8_t>(ScaleTransmissionMode::REQUEST))
             return false;
         if (mode == ScaleTransmissionMode::REQUEST &&
             (profile.parser != ParserId::PRII ||
@@ -117,10 +117,6 @@ inline bool scaleProfileValid(const ScaleProfile& profile)
              profile.framing.value != ScaleFraming::PRII_REQUEST_15_BYTE))
             return false;
         if (mode == ScaleTransmissionMode::STABLE &&
-            (!profile.framing.defined || profile.framing.value == ScaleFraming::UNKNOWN ||
-             profile.framing.value == ScaleFraming::PRII_REQUEST_15_BYTE))
-            return false;
-        if (mode == ScaleTransmissionMode::CONTINUOUS &&
             (!profile.framing.defined || profile.framing.value == ScaleFraming::UNKNOWN ||
              profile.framing.value == ScaleFraming::PRII_REQUEST_15_BYTE))
             return false;

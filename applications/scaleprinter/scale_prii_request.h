@@ -53,8 +53,7 @@ public:
         frame_[frameLength_++] = byte;
         if (frameLength_ != sizeof(frame_)) return false;
         float weightKg = 0.0f; char status = '?';
-        if (!parsePRIIRequestFrame(frame_, sizeof(frame_), weightKg, status) ||
-            weightKg == 0.0f) {
+        if (!parsePRIIRequestFrame(frame_, sizeof(frame_), weightKg, status)) {
             state_ = ScaleRequestState::ERROR; ++invalidFrameCount_; return false;
         }
         result.weightKg = weightKg; result.status = status;

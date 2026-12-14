@@ -76,10 +76,8 @@ public:
                             ScaleWeightResult& result) {
         float weight = 0.0f;
         char status = '?';
-        if (!parsePRIIRequestFrame(frame, length, weight, status) ||
-            weight == 0.0f) {
-            // Zero is a validly formatted scale value but is not an accepted
-            // weighing result. Keep the previous accepted result unchanged.
+        if (!parsePRIIRequestFrame(frame, length, weight, status)) {
+            // Malformed frames must not replace the last accepted result.
             ++invalidFrames_;
             return false;
         }

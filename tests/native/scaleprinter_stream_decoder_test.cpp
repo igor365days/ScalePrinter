@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cstdio>
 #include "../../applications/scaleprinter/scale_stream_decoder.h"
+#include "../../applications/scaleprinter/scale_prii_request.h"
 
 using namespace scaleprinter;
 
@@ -67,8 +68,8 @@ int main() {
     assert(weights == 4);
     assert(std::fabs(result.weightKg - 0.600f) < 0.0001f);
 
-    // Zero readings are syntactically valid but must not become accepted
-    // weight events or replace the last accepted result.
+    // Text-stream zero readings remain ignored: no new measurement is inferred
+    // from the stabilization stream when the scale does not send a zero packet.
     decoder.reset();
     const unsigned weightsBeforeZero = weights;
     const uint32_t invalidBeforeZero = decoder.invalidFrameCount();
@@ -116,11 +117,73 @@ int main() {
         0x01, 0x02, 'S', ' ', ' ', '0', '.', '0', '0', '0',
         'k', 'g', 'u', 0x03, 0x04
     };
-    const uint32_t invalidBeforeZeroRequest = decoder.invalidFrameCount();
-    assert(!decoder.decodeRequestFrame(zeroRequestFrame,
-                                       sizeof(zeroRequestFrame), result));
-    assert(decoder.invalidFrameCount() == invalidBeforeZeroRequest + 1);
-    assert(std::fabs(result.weightKg - 0.400f) < 0.0001f);
+    assert(decoder.decodeRequestFrame(zeroRequestFrame,
+                                      sizeof(zeroRequestFrame), result));
+    assert(result.stable && result.status == 'S');
+    assert(std::fabs(result.weightKg) < 0.0001f);
+
+    // The PR-II request state machine accepts a real zero frame as a new
+    // measurement, but only after ACK and the explicit 0x11 request phase.
+    ScalePRIIRequest request;
+    ScaleWeightResult requested = {};
+    assert(request.begin(100));
+    assert(request.state() == ScaleRequestState::WAIT_ACK);
+    assert(!request.feed(0x06, 101, requested));
+    assert(request.state() == ScaleRequestState::SEND_REQUEST);
+    request.markRequestSent(102);
+    assert(request.state() == ScaleRequestState::WAIT_FRAME);
+    bool completed = false;
+    for (size_t i = 0; i < sizeof(zeroRequestFrame); ++i)
+        completed = request.feed(zeroRequestFrame[i], 103 + i, requested) || completed;
+    assert(completed);
+    assert(request.state() == ScaleRequestState::COMPLETE);
+    assert(requested.status == 'S' && requested.stable);
+    assert(std::fabs(requested.weightKg) < 0.0001f);
+
+    ScalePRIIRequest timeout;
+    assert(timeout.begin(200));
+    timeout.tick(200 + SCALE_REQUEST_TIMEOUT_MS);
+    assert(timeout.state() == ScaleRequestState::TIMEOUT);
+
+    ScalePRIIRequest nonzeroRequest;
+    ScaleWeightResult nonzeroRequested = {};
+    assert(nonzeroRequest.begin(300));
+    assert(!nonzeroRequest.feed(0x06, 301, nonzeroRequested));
+    nonzeroRequest.markRequestSent(302);
+    bool nonzeroCompleted = false;
+    for (size_t i = 0; i < sizeof(requestFrame); ++i)
+        nonzeroCompleted = nonzeroRequest.feed(
+            requestFrame[i], 303 + i, nonzeroRequested) || nonzeroCompleted;
+    assert(nonzeroCompleted);
+    assert(nonzeroRequest.state() == ScaleRequestState::COMPLETE);
+    assert(nonzeroRequested.stable && nonzeroRequested.status == 'S');
+    assert(std::fabs(nonzeroRequested.weightKg - 0.400f) < 0.0001f);
+
+    ScalePRIIRequest wrappedTimeout;
+    const uint32_t nearWrap = 0xFFFFFF00UL;
+    assert(wrappedTimeout.begin(nearWrap));
+    wrappedTimeout.tick(nearWrap + SCALE_REQUEST_TIMEOUT_MS);
+    assert(wrappedTimeout.state() == ScaleRequestState::TIMEOUT);
+
+    // A timed-out request must be re-armable for a subsequent user command.
+    assert(wrappedTimeout.begin(nearWrap + SCALE_REQUEST_TIMEOUT_MS + 1));
+    assert(wrappedTimeout.state() == ScaleRequestState::WAIT_ACK);
+
+    // A malformed frame enters ERROR, but a new request must still be allowed.
+    ScalePRIIRequest retryAfterError;
+    ScaleWeightResult retryResult = {};
+    const uint8_t malformedFrame[15] = {
+        0x01, 0x02, 'S', ' ', ' ', '0', '.', '4', '0', '0',
+        'k', 'g', 'u', 0x03, 0x00
+    };
+    assert(retryAfterError.begin(400));
+    assert(!retryAfterError.feed(0x06, 401, retryResult));
+    retryAfterError.markRequestSent(402);
+    for (size_t i = 0; i < sizeof(malformedFrame); ++i)
+        retryAfterError.feed(malformedFrame[i], 403 + i, retryResult);
+    assert(retryAfterError.state() == ScaleRequestState::ERROR);
+    assert(retryAfterError.begin(500));
+    assert(retryAfterError.state() == ScaleRequestState::WAIT_ACK);
 
     const uint8_t unstableFrame[15] = {
         0x01, 0x02, 'U', ' ', ' ', '0', ',', '4', '0', '0',
