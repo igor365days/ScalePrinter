@@ -8,7 +8,7 @@ on:
       - "tests/native/**"
       - ".github/workflows/native-tests.yml"
   pull_request:
-    branches: [main, docs/ecosystem-operating-model]
+    branches: [main, docs/ecosystem-operating-model, fix/prii-request-zero-reading]
   workflow_dispatch:
 
 permissions:
