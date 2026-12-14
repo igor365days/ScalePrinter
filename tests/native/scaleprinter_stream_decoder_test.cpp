@@ -165,6 +165,26 @@ int main() {
     wrappedTimeout.tick(nearWrap + SCALE_REQUEST_TIMEOUT_MS);
     assert(wrappedTimeout.state() == ScaleRequestState::TIMEOUT);
 
+    // A timed-out request must be re-armable for a subsequent user command.
+    assert(wrappedTimeout.begin(nearWrap + SCALE_REQUEST_TIMEOUT_MS + 1));
+    assert(wrappedTimeout.state() == ScaleRequestState::WAIT_ACK);
+
+    // A malformed frame enters ERROR, but a new request must still be allowed.
+    ScalePRIIRequest retryAfterError;
+    ScaleWeightResult retryResult = {};
+    const uint8_t malformedFrame[15] = {
+        0x01, 0x02, 'S', ' ', ' ', '0', '.', '4', '0', '0',
+        'k', 'g', 'u', 0x03, 0x00
+    };
+    assert(retryAfterError.begin(400));
+    assert(!retryAfterError.feed(0x06, 401, retryResult));
+    retryAfterError.markRequestSent(402);
+    for (size_t i = 0; i < sizeof(malformedFrame); ++i)
+        retryAfterError.feed(malformedFrame[i], 403 + i, retryResult);
+    assert(retryAfterError.state() == ScaleRequestState::ERROR);
+    assert(retryAfterError.begin(500));
+    assert(retryAfterError.state() == ScaleRequestState::WAIT_ACK);
+
     const uint8_t unstableFrame[15] = {
         0x01, 0x02, 'U', ' ', ' ', '0', ',', '4', '0', '0',
         'k', 'g', 'x', 0x03, 0x04
