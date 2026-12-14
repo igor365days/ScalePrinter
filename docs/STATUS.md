@@ -49,11 +49,11 @@ Detailed RS contract and physically observed CAS PR-II STABLE behavior: [SCALE_R
 ## Verification evidence
 
 - Native tests on current head `ac9a7739a11e26b2e8657fdac38cda0ec0436487`: **PASS**, [run 49276726984](https://github.com/igor365days/ScalePrinter/actions/runs/49276726984).
-- Integration run on the same head: [run 49276727016](https://github.com/igor365days/ScalePrinter/actions/runs/49276727016) — in progress at this update; do not claim its result until both targets finish.
+- Integration run on the same head: **PASS** for ESP32-C3 and Classic ESP32, [run 49276727016](https://github.com/igor365days/ScalePrinter/actions/runs/49276727016).
 - Previous PR #7 integration on head `2987121c09a92da0010bae38a52fafe1f6669ee3`: **PASS** for ESP32-C3 and Classic ESP32, [run 49271328422](https://github.com/igor365days/ScalePrinter/actions/runs/49271328422).
 - Previous PR #7 native tests: **PASS**, [run 49271328516](https://github.com/igor365days/ScalePrinter/actions/runs/49271328516).
 
-Previous-head artifacts from run 49271328422 were downloaded and extracted. They are development artifacts for commit `2987121...`, not a stable release. Artifact IDs: ESP32-C3 `16742514343`; Classic ESP32 `16742202929`; expiry 2026-12-28. A newer exact-head firmware artifact must be fetched after run 49276727016 succeeds.
+Exact-head artifacts for code head `ac9a7739a11e26b2e8657fdac38cda0ec0436487` were downloaded and extracted from successful run 49276727016. Artifact IDs: ESP32-C3 `16744939368`; Classic ESP32 `16745351504`; both expire 2026-12-28. The extracted development package includes app-only images, merged 4 MiB images, bootloader/partition components, resource profiles and SHA-256 checksums. It is not a stable release.
 
 Build profile: Espressif Arduino core 3.3.12, `min_spiffs`.
 Previous-head compile-time resource profile:
