@@ -1,5 +1,19 @@
 # ScalePrinter — current status
 
+
+## Authoritative GitHub update — 2026-12-14
+
+This section supersedes older repository/PR statements above where they differ.
+
+- ScalePrinter `main`: `6d55fd1de296824d30765ef8ad7d830d53ae48b8`.
+- CT `main`: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
+- PR #9 (build artifact delivery policy) is merged into ScalePrinter main as `6d55fd1de296824d30765ef8ad7d830d53ae48b8`. Policy: [BUILD_ARTIFACT_DELIVERY.md](BUILD_ARTIFACT_DELIVERY.md).
+- PR #4–#8 remain open and unmerged. PR #8 branch `fix/profile-editor-auto-framing`, head `f1e5598faa2f457279296a4bb9bde889194eb2e0`, is stacked on PR #7. Do not merge without explicit user approval.
+- PR #8 exact-head CI: native tests PASS [run 49291942781](https://github.com/igor365days/ScalePrinter/actions/runs/49291942781); CT v1.0.0 integration PASS on ESP32-C3 and Classic ESP32 [run 49291942940](https://github.com/igor365days/ScalePrinter/actions/runs/49291942940). Existing artifacts are generic integration output bundles, not yet compliant named OTA/source deliverables: C3 `16753308272`, Classic ESP32 `16754070105`, expire 2026-12-28.
+- Application version source is not defined. Build delivery must label this as `dev`, not invent a release version. CT v1.0.0 is pinned to `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Reproducible delivery automation is being developed on `feat/reproducible-build-delivery`, based on PR #8 head. Native packaging regression test and new workflow CI are pending.
+- Physical CAS PR-II REQUEST, browser refresh, HPRT HD600, and integrated runtime heap/stack/CPU validation remain separate outstanding checks.
+
 Updated: 2026-12-14. GitHub is authoritative.
 
 ## Product boundary
