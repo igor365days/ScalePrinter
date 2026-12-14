@@ -122,3 +122,15 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - Native UI regression assertions cover labels, hidden framing, parser compatibility and automatic framing selection.
 - Native and integrated CI are pending for the new branch. No CT runtime/API or scale protocol changes; no new task, timer, polling or dependency.
 - Physical REQUEST-mode CAS PR-II verification remains pending.
+
+
+### Profile editor UX follow-up CI result — 2026-12-14
+
+- Final branch HEAD validated: `e9162446a78dc5468a30314138b9e50955a9f2ef`.
+- Native tests PASS, run `49291242181` (#50).
+- CT v1.0.0 integration compile PASS for ESP32-C3 and Classic ESP32, run `49291242318` (#26).
+- ESP32-C3: Flash 1,356,379 B (68% of 1,966,080); Static RAM 54,608 B (16% of 327,680).
+- Classic ESP32: Flash 1,256,640 B (63%); Static RAM 64,216 B (19%).
+- Firmware artifacts: ESP32-C3 `16752499559`, Classic ESP32 `16753803078`; expire 2026-12-28. Both correspond to CT `a3d1a04750645f57495f899e94c1abcf6bb525f2` and APPLICATION `e9162446a78dc5468a30314138b9e50955a9f2ef`.
+- First integration run #25 failed because the inline JavaScript selector used unescaped double quotes in a C++ string. Corrected in the final head; run #26 passes.
+- Compile success does not establish live UI behavior or physical scale communication. Runtime heap/largest block/stack/CPU and physical CAS PR-II REQUEST testing remain pending.
