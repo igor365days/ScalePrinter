@@ -228,7 +228,6 @@ inline bool applySelectedProfileConfig()
         ? profile->framing.value : ScaleFraming::UNKNOWN;
     const bool modeSupported =
         applicationConfig.mode == ScaleTransmissionMode::STABLE ||
-        applicationConfig.mode == ScaleTransmissionMode::CONTINUOUS ||
         (applicationConfig.mode == ScaleTransmissionMode::REQUEST &&
          applicationConfig.profileId == ScaleProfileId::CAS_PRII &&
          applicationConfig.framing == ScaleFraming::PRII_REQUEST_15_BYTE);
