@@ -30,4 +30,5 @@ jobs:
           sh tests/native/run_scaleprinter_zpl_forms_tests.sh
           sh tests/native/run_scaleprinter_print_command_tests.sh
           sh tests/native/run_scaleprinter_printer_transport_tests.sh
-          node tests/native/test_weight_ui_refresh.js\n          python3 tests/native/test_package_integration_delivery.py
+          node tests/native/test_weight_ui_refresh.js
+          python3 tests/native/test_package_integration_delivery.py
