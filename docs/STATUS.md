@@ -88,3 +88,13 @@ Preserve the existing HPRT three-session sequence, ZPL geometry, UTF-8→CP1251 
 ## Continuation rules
 
 Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Recheck GitHub HEADs, PRs, Issues and CI before coding. Read only the files relevant to the next task. Preserve the CT/API boundary, known scale/printer protocol facts and resource constraints. Do not merge PRs without explicit user approval. Separate native tests, compile, integration build, runtime measurements and physical tests in every report.
+
+
+## Дополнение от 2026-12-14 — ручной запрос веса PR-II
+
+- В главной странице APPLICATION добавлена кнопка «Считать вес», отображаемая только при выбранном профиле в режиме REQUEST.
+- Кнопка использует существующее действие APPLICATION `scale-read`; протокольная последовательность PR-II не менялась: `0x05` → ACK `0x06` → `0x11` → 15-байтовый ответ.
+- UI ожидает терминальное состояние запроса и отображает полученное показание, тайм-аут или ошибку. Повторный запрос доступен после завершения/ошибки. Для ожидания предусмотрен предел 12 секунд, поскольку ACK и кадр имеют отдельные тайм-ауты.
+- В `/application/weight-status` добавлены поля режима запроса и состояния автомата; новые задачи и firmware polling не добавлены. Существующий периодический refresh страницы сохранён.
+- Добавлены проверки наличия кнопки, отправки действия и отображения TIMEOUT/ERROR в `test_weight_ui_refresh.js`.
+- Изменение в PR #7 branch; native tests и интеграционная сборка должны быть подтверждены после этого commit. Физическая проверка CAS PR-II REQUEST остаётся обязательной.
