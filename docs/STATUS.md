@@ -17,7 +17,8 @@ Architecture: [ScalePrinter README](../README.md); CT contract: [CT README](http
 
 - ScalePrinter `main`: `168acd2f640ce86c2edde604a679861f81f68158` (PR #2 merged; PR #4–#7 are not merged).
 - Current development branch: `fix/prii-request-zero-reading`.
-- Current branch head: `ac9a7739a11e26b2e8657fdac38cda0ec0436487`.
+- Current PR #7 branch HEAD (including documentation): `a1c1c051870dfbeeffbca970a56ea0552a66258d`.
+- Latest code/test HEAD used for native tests, integration CI and firmware artifacts: `ac9a7739a11e26b2e8657fdac38cda0ec0436487`.
 - CT `main`: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
 - CT release consumed by integration: `v1.0.0`, exact commit `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
 - ScalePrinter Issue #3 remains open: [repository/build lifecycle alignment](https://github.com/igor365days/ScalePrinter/issues/3).
