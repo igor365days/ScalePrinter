@@ -12,7 +12,7 @@
 - PR #4 — интеграционная инфраструктура и актуализация состояния — открыт, не объединён.
 - Issue #3: [Bring ScalePrinter repository and build lifecycle in line with CT platform](https://github.com/igor365days/ScalePrinter/issues/3).
 - Рабочая ветка PR #4: `chore/align-scalepinter-with-ct-platform`.
-- Последний проверенный commit ветки до обновления STATUS: `b153cc9f55c7760bdd746db409dc470c992d5d49`.
+- Текущий HEAD ветки PR #4: `d2813ea473980fe333c325ccec738250ca88f7c7`; UI follow-up branch `fix/weight-ui-refresh`.
 
 ## Положение в экосистеме
 
@@ -54,11 +54,11 @@ CT owns lifecycle, Wi-Fi, HTTP server, authentication/session validation, physic
 
 ### Текущая интеграция с CT v1.0.0
 
-- ScalePrinter native tests: **PASS**, run [48785732059](https://github.com/igor365days/ScalePrinter/actions/runs/48785732059), commit `b153cc9f55c7760bdd746db409dc470c992d5d49`.
-- APPLICATION-owned CT + ScalePrinter integration: **PASS** для ESP32-C3 и Classic ESP32, run [48785732110](https://github.com/igor365days/ScalePrinter/actions/runs/48785732110).
+- ScalePrinter native tests: **PASS**, run [48786202218](https://github.com/igor365days/ScalePrinter/actions/runs/48786202218), commit `d2813ea473980fe333c325ccec738250ca88f7c7`.
+- APPLICATION-owned CT + ScalePrinter integration: **PASS** для ESP32-C3 и Classic ESP32, run [48786202136](https://github.com/igor365days/ScalePrinter/actions/runs/48786202136).
 - Точная проверенная пара исходников:
   - CT v1.0.0: `a3d1a04750645f57495f899e94c1abcf6bb525f2`
-  - ScalePrinter APPLICATION: `b153cc9f55c7760bdd746db409dc470c992d5d49`
+  - ScalePrinter APPLICATION: `d2813ea473980fe333c325ccec738250ca88f7c7`
 - Build profile: Espressif Arduino core `3.3.12`, `PartitionScheme=min_spiffs`.
 - Workflow checkout использует полный SHA CT v1.0.0. Полные CT и APPLICATION SHA сохраняются в job summary и в названиях artifacts. Для PR checkout приложения использует head SHA, а не синтетический merge commit.
 
@@ -82,7 +82,7 @@ CT owns lifecycle, Wi-Fi, HTTP server, authentication/session validation, physic
 
 ## Известные ограничения
 
-- Открытая функциональная проблема: endpoint `/application/weight-status` возвращает стабильный вес, но UI обновляет показание только после ручного обновления страницы. Перенос snapshot/route не является исправлением; требуется отдельный тест.
+- UI-дефект обновления веса выделен в отдельную работу на ветке `fix/weight-ui-refresh`: добавлено ограничение времени HTTP-запроса и запрет кэширования страницы; требуется CI и физическая проверка в браузере. Сам факт получения данных весами и автоматической печати пользователь подтвердил в рабочем режиме.
 - Runtime Heap, minimum free Heap, largest free block, APPLICATION stack high-water, CPU и динамика памяти для актуальной интеграционной пары не измерялись.
 - CI compile не подтверждает физическую работу весов и принтера.
 - Indexed template chunking повторно проходит каталог для следующей части. Это осознанный bounded-memory/CPU tradeoff; оптимизировать только по результатам измерений.
@@ -101,8 +101,8 @@ CT owns lifecycle, Wi-Fi, HTTP server, authentication/session validation, physic
 
 1. Интеграционная инфраструктура ScalePrinter с точным CT v1.0.0 SHA — выполнена и проверена CI на обеих платах.
 2. Зафиксировать и далее сравнивать compile-time resource baseline только с той же конфигурацией toolchain/partition.
-3. Отдельно исследовать и исправить обновление веса в UI, сохраняя существующий worker и без необоснованного polling.
-4. Провести физическую проверку весов и UART на целевом ESP32-C3/MAX3232/CAS.
+3. Проверить отдельное исправление UI обновления веса в ветке `fix/weight-ui-refresh`; существующий интервал обновления 1 секунда сохранён, дополнительные фоновые задачи не добавлены.
+4. Дополнить подтверждённую пользователем работу весов и автопечати полным физическим чек-листом UART/парсеров на целевом ESP32-C3/MAX3232/CAS.
 5. Проверить каталог, шаблоны, прерванную загрузку и восстановление на устройстве.
 6. Провести физическую проверку HPRT HD600 по сохранённой последовательности трёх TCP-сессий.
 7. Измерить runtime heap/minimum/largest block/stack/CPU и выполнить комплексные испытания.
@@ -117,3 +117,18 @@ CT owns lifecycle, Wi-Fi, HTTP server, authentication/session validation, physic
 - Flash и Static RAM записаны отдельно по target.
 - Runtime и физические проверки не смешаны с CI.
 - Проверенные протоколы и пользовательские сценарии сохранены.
+
+
+## Дополнение от 2026-12-11 — UI обновление веса
+
+- Основа исправления: `fix/weight-ui-refresh`, создана от PR #4 HEAD `d2813ea473980fe333c325ccec738250ca88f7c7`; PR #4 не изменён и не объединён.
+- В `/application` добавлен `Cache-Control: no-store`, поскольку страница содержит динамическое состояние приложения.
+- Запрос `/application/weight-status` получил deadline 5 секунд через `AbortController`; зависший запрос прерывается, таймер очищается после завершения, а существующий `finally` запускает следующий запрос через 1 секунду. Ранее зависший fetch мог оставить `busy=true` и остановить всю цепочку обновления.
+- Существующий интервал опроса 1 секунда сохранён. Новые задачи контроллера, таймеры firmware, очереди и polling на стороне ESP32 не добавлялись.
+- Добавлен тест `tests/native/test_weight_ui_refresh.js`: проверяет показание стабильного веса, no-store/credentials, установку и очистку 5-секундного AbortController timeout, а также повторный запуск после прерывания запроса. Добавлен в `native-tests.yml`.
+- ScalePrinter native tests, включая UI regression test: PASS, run `48800251225`.
+- Интеграционная сборка CT v1.0.0: PASS на ESP32-C3 и Classic ESP32, run `48800251242`; exact CT SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2`, APPLICATION SHA `540f93ab3054d153a45f0dce0b928c12b1403390`.
+- Compile-time resource profile для этого commit: ESP32-C3 Flash 1,353,817 B (68%), Static RAM 54,608 B (16%); Classic ESP32 Flash 1,254,080 B (63%), Static RAM 64,208 B (19%). Против baseline PR #4: +340 B Flash для C3, +316 B для Classic ESP32; Static RAM без изменений. Это compile-time показатели, не runtime heap/stack/CPU.
+- Firmware artifacts: C3 `16529688308`, Classic ESP32 `16530262412`.
+- Физическая проверка обновления страницы в браузере ожидает; CI compile не подтверждает выполнение JavaScript в реальном браузере/устройстве.
+- Это устраняет зависание цикла при незавершающемся HTTP-запросе, но само по себе не доказывает, что именно этот сценарий был причиной наблюдавшегося сбоя на устройстве.

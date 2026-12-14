@@ -1,0 +1,121 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const source = fs.readFileSync(
+  "applications/scaleprinter/ct_application_binding.h",
+  "utf8"
+);
+const line = source.split("\n").find((value) =>
+  value.includes("async function refreshWeight()")
+);
+assert.ok(line, "live weight refresh script must exist");
+
+const match = line.match(/html \+= ("<script>.*<\/script>");$/);
+assert.ok(match, "live weight script must remain a single valid C++ string literal");
+const htmlScript = JSON.parse(match[1]);
+const script = htmlScript.slice("<script>".length, -"</script>".length);
+
+async function execute(fetchImpl, triggerRequestTimeout = false) {
+  const elements = {
+    "live-weight": { textContent: "— кг" },
+    "live-weight-status": { textContent: "" }
+  };
+  let retryCallback = null;
+  let retryDelay = 0;
+  let requestTimeoutCallback = null;
+  let requestTimeoutDelay = 0;
+  let clearedRequestTimeout = false;
+  let requestSignal = null;
+
+  const context = {
+    document: {
+      getElementById: (id) => elements[id],
+      addEventListener: () => {}
+    },
+    fetch: async (url, options) => {
+      requestSignal = options.signal;
+      return fetchImpl(url, options);
+    },
+    setTimeout: (callback, delay) => {
+      if (delay === 5000) {
+        requestTimeoutCallback = callback;
+        requestTimeoutDelay = delay;
+        return "request-timeout";
+      }
+      retryCallback = callback;
+      retryDelay = delay;
+      return "retry";
+    },
+    clearTimeout: (handle) => {
+      if (handle === "request-timeout") clearedRequestTimeout = true;
+    },
+    AbortController: class {
+      constructor() {
+        this.signal = {};
+      }
+      abort() {
+        this.signal.aborted = true;
+        if (this.signal.onabort) this.signal.onabort();
+      }
+    }
+  };
+
+  vm.runInNewContext(script, context);
+  if (triggerRequestTimeout) requestTimeoutCallback();
+  for (let i = 0; i < 8; i += 1) await Promise.resolve();
+
+  return {
+    elements,
+    retryCallback,
+    retryDelay,
+    requestTimeoutCallback,
+    requestTimeoutDelay,
+    clearedRequestTimeout,
+    requestSignal
+  };
+}
+
+(async () => {
+  const success = await execute(async (_url, options) => {
+    assert.equal(options.cache, "no-store");
+    assert.equal(options.credentials, "same-origin");
+    assert.ok(options.signal);
+    return {
+      status: 200,
+      ok: true,
+      redirected: false,
+      headers: { get: () => "application/json; charset=UTF-8" },
+      json: async () => ({
+        ok: true,
+        uart: true,
+        valid: true,
+        stable: true,
+        weight: 12.3456
+      })
+    };
+  });
+
+  assert.equal(success.elements["live-weight"].textContent, "12.3456 кг");
+  assert.equal(success.elements["live-weight-status"].textContent, "Стабильное показание");
+  assert.equal(success.requestTimeoutDelay, 5000);
+  assert.equal(success.clearedRequestTimeout, true);
+  assert.equal(typeof success.retryCallback, "function");
+  assert.equal(success.retryDelay, 1000);
+
+  const timedOut = await execute(async (_url, options) =>
+    new Promise((_resolve, reject) => {
+      options.signal.onabort = () => reject(new Error("simulated request timeout"));
+    }), true
+  );
+  assert.equal(timedOut.elements["live-weight"].textContent, "— кг");
+  assert.equal(timedOut.elements["live-weight-status"].textContent, "Нет сетевого ответа от контроллера");
+  assert.equal(typeof timedOut.retryCallback, "function");
+  assert.equal(timedOut.retryDelay, 1000);
+  assert.equal(timedOut.clearedRequestTimeout, true);
+
+  process.stdout.write("Live weight UI tests: PASS\n");
+})().catch((error) => {
+  process.stderr.write(String(error.stack || error) + "\n");
+  process.exitCode = 1;
+});
