@@ -213,7 +213,7 @@ Preserve verified UART wiring/settings, PR-II request sequence, STABLE behavior,
 
 ## Final validation — reproducible build delivery (2026-12-14)
 
-PR [#10](https://github.com/igor365days/ScalePrinter/pull/10) remains Draft/open/unmerged and is stacked on PR #8. Branch: `feat/reproducible-build-delivery`. Validated firmware/code head: `5a64d43e31e81c41ae44401e6b228a7920783e18`. Current branch HEAD after documentation-only handoff updates: `ded8b987df2af5a8ee40e112db0a776fab5bcb53`.
+PR [#10](https://github.com/igor365days/ScalePrinter/pull/10) remains Draft/open/unmerged and is stacked on PR #8. Branch: `feat/reproducible-build-delivery`. Validated firmware/code head: `5a64d43e31e81c41ae44401e6b228a7920783e18`. Subsequent changes to this handoff are documentation-only; query GitHub for the live branch HEAD before continuing.
 
 CI evidence:
 - Native suite plus packaging regression: **PASS**, run [49295536837](https://github.com/igor365days/ScalePrinter/actions/runs/49295536837).
