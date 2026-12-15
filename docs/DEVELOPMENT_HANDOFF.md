@@ -157,3 +157,13 @@ Next:
 5. Physical HPRT HD600 testing remains outstanding.
 
 Do not merge PR #8 or any stacked PR without explicit user approval. Firmware compilation is not hardware validation.
+
+
+## REQUEST mode UX/persistence follow-up — 2026-12-15
+
+- Requirement: user selects only «По запросу»; the APPLICATION must resolve required protocol settings itself.
+- Branch `fix/request-mode-selection` starts from current `main`.
+- UI no longer disables REQUEST based on the visible Parser field. Selecting REQUEST automatically selects PR-II parser and PR-II 15-byte framing; initial page state is normalized too.
+- Backend `profileEditorUpdate()` independently forces PR-II parser and PR-II 15-byte framing whenever REQUEST is submitted. This prevents a stale/inconsistent form payload from causing a silent fallback to STABLE.
+- Native regression test covers REQUEST submitted with parser=1 and framing=1; it asserts persisted profile model becomes REQUEST + PR-II + PR-II 15-byte framing.
+- Pending: run native tests and CT integration builds for ESP32-C3 + Classic ESP32; inspect CI; then physical Classic ESP32 save/reload verification. Do not claim hardware persistence is fixed until that physical check passes.
