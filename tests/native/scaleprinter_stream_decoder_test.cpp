@@ -144,6 +144,16 @@ int main() {
     assert(timeout.begin(200));
     timeout.tick(200 + SCALE_REQUEST_TIMEOUT_MS);
     assert(timeout.state() == ScaleRequestState::TIMEOUT);
+    assert(timeout.timeoutPhase() == ScaleRequestState::WAIT_ACK);
+
+
+    ScalePRIIRequest frameTimeout;
+    assert(frameTimeout.begin(600));
+    assert(!frameTimeout.feed(0x06, 601, requested));
+    frameTimeout.markRequestSent(602);
+    frameTimeout.tick(602 + SCALE_REQUEST_TIMEOUT_MS);
+    assert(frameTimeout.state() == ScaleRequestState::TIMEOUT);
+    assert(frameTimeout.timeoutPhase() == ScaleRequestState::WAIT_FRAME);
 
     ScalePRIIRequest nonzeroRequest;
     ScaleWeightResult nonzeroRequested = {};
