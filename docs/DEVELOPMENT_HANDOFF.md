@@ -339,3 +339,14 @@ CI:
 - User package `ScalePrinter-REQUEST-TRACE-e4c54bbb.zip`, SHA-256 `887fc49276ac87e478c7330d1d1c515f9010531cd91c299bd013512ffb8ae6f4`.
 - Compile-time resource profile: Classic Flash 1,261,868 B / Static RAM 66,376 B; C3 Flash 1,361,741 B / Static RAM 56,776 B.
 - Physical REQUEST protocol test is still required. Ask the user to install the matching OTA image, open /scale-profiles, press «Считать вес», and provide the visible bounded TX/RX trace. Do not claim physical success based on CI.
+
+
+## Continuation update — profile mode runtime reacquisition (2026-12-15)
+
+- User observation: both modes work on Classic ESP32, but changing the selected profile mode appeared to require a controller reboot.
+- CT source review confirms the HTTP handler only submits a mailbox command; the persistent APPLICATION worker consumes it and calls appHandleWebAction(). UART operations are therefore already in worker context. No CT modification is warranted.
+- ScalePrinter profile handling previously reacquired UART only when the UART had been ready before editing. It now attempts startUart() after every successful save of a supported profile, including recovery from a pre-existing unavailable/stale UART. Failure is reported as FAULTED / ERROR_UART_ACQUIRE and the web action fails rather than reporting success.
+- Changed applications/scaleprinter/ct_application_binding.h and added a regression source assertion in tests/native/test_profile_request_button.js.
+- Exact code/test HEAD: d9a0c6420db71db224e65cf9d8a0fd88423bc227. Native PASS run 49545123789; integrated Classic ESP32 + ESP32-C3 compile PASS run 49545123230.
+- STATUS records the same change and CI evidence. PR #11 remains open/unmerged.
+- Physical validation is still required. Test STABLE → REQUEST and REQUEST → STABLE without reboot on Classic ESP32; confirm actual weight behavior after each transition. If it still requires reboot, capture /scale-profiles REQUEST trace and /application/weight-status immediately after saving to isolate whether the new runtime config or the physical scale mode is the remaining cause.
