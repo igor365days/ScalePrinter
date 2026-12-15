@@ -227,3 +227,11 @@ The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HAN
 - Final compile-time resources after moving the 1,376-byte scratch buffer to static storage: Classic ESP32 Flash 1,256,196 B (63%), static RAM 65,592 B (20%); ESP32-C3 Flash 1,355,979 B (68%), static RAM 55,984 B (17%).
 - The source archive includes both repositories and a manifest with exact SHAs, toolchain, partition scheme and target FQBNs. The user-facing development package contains both OTA binaries, source ZIP, manifest, resource profiles and independently verified SHA-256 checksums.
 - Physical Classic ESP32 REQUEST save/power-cycle/reload remains the only required user validation for the reported persistence defect. Do not close the defect until this succeeds.
+
+## REQUEST read button on profile page — 2026-12-15
+
+- User physically confirmed REQUEST mode persistence on both Classic ESP32 and ESP32-C3.
+- New user test found that pressing «Считать вес» on `/scale-profiles` produced no visible result. Root cause: this page used the generic profile-action handler, which reloads the page immediately after the `scale-read` action is accepted instead of waiting for the scale response. The separate `/application` page has its own request polling UI; it does not fix the profile page button.
+- Replaced the profile-page button's generic action binding with a dedicated handler. It now submits `scale-read`, polls `/application/weight-status` for up to 12 seconds, and displays the returned weight plus ACK/frame/timeout/error status without reloading.
+- Added `tests/native/test_profile_request_button.js` and included it in native CI. Exact-head native and both-target integration CI are required before delivery.
+- No UART command sequence, parser, frame format, CT API or storage format changed.
