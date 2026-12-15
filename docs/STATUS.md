@@ -292,3 +292,14 @@ CI:
 - Native suite passed on intermediate source HEAD `a971a915d8adb4591e2d1244fb962a6a457e9885` (run `49534282595`).
 - Integrated Classic ESP32 + ESP32-C3 build for that intermediate HEAD was still running at the time of this note; final command-constant commits require their own exact-HEAD CI confirmation.
 - This is source-level protocol conformance, not physical confirmation of the scale's response. No stable-mode implementation or continuous mode was changed.
+
+
+## REQUEST protocol trace — validated development build (2026-12-15)
+
+- Firmware source revisions: ScalePrinter APPLICATION `e4c54bbb2e90063d51c7405be3fa87aa21269b22`; CT `a3d1a04750645f57495f899e94c1abcf6bb525f2` (v1.0.0).
+- Native tests PASS: run `49538003382`.
+- Integrated firmware compile PASS for Classic ESP32 and ESP32-C3: run `49538003435`.
+- Exact-head CI artifacts: Classic ESP32 `16878767074`; ESP32-C3 `16879211285`; complete CT + ScalePrinter source archive `16878046894`. Artifacts expire 2026-12-29.
+- Compile-time resources: Classic ESP32 Flash 1,261,868 B (64%), static RAM 66,376 B (20%); ESP32-C3 Flash 1,361,741 B (69%), static RAM 56,776 B (17%).
+- Development package: `ScalePrinter-REQUEST-TRACE-e4c54bbb.zip`; SHA-256 `887fc49276ac87e478c7330d1d1c515f9010531cd91c299bd013512ffb8ae6f4`. Contains both OTA application images, exact source archive, manifest, resource profiles and SHA256SUMS.
+- The build is from open PR #11 and is not a stable release. Physical CAS PR-II REQUEST exchange remains pending; CI proves native tests and compilation only.
