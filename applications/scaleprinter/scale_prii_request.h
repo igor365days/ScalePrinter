@@ -17,7 +17,8 @@ public:
     bool begin(uint32_t now) {
         if (busy()) return false;
         state_ = ScaleRequestState::WAIT_ACK; phaseStartedAt_ = now;
-        frameLength_ = 0; frameStarted_ = false; return true;
+        frameLength_ = 0; frameStarted_ = false;
+        timeoutPhase_ = ScaleRequestState::IDLE; return true;
     }
     bool busy() const {
         return state_ == ScaleRequestState::WAIT_ACK ||
