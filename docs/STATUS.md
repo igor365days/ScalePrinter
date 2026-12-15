@@ -174,3 +174,33 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - The profile repository now returns an optional failure stage. saveProfiles() emits one bounded serial diagnostic identifying serialization, inactive-bank write, readback, CRC verification, or active-marker failure.
 - This diagnostic does not itself establish the Classic ESP32 failure stage. Exact-head native/integrated CI and physical Classic ESP32 save/power-cycle validation remain required.
 - No CT implementation, NVS key, storage format, UART sequence, or scale protocol was changed.
+
+
+## Firmware delivery contract
+
+Every user-facing firmware delivery must contain the complete, mutually consistent package:
+
+1. OTA application firmware `.bin` for Classic ESP32.
+2. OTA application firmware `.bin` for ESP32-C3.
+3. `_SOURCE_<BUILD_ID>.zip` containing the complete CT + ScalePrinter APPLICATION source used for those exact builds.
+
+Canonical filenames:
+
+```text
+CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_<BOARD>_<BUILD_ID>.bin
+CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_SOURCE_<BUILD_ID>.zip
+```
+
+The delivery must also include a manifest recording CT and APPLICATION versions and exact Git SHAs, target board/build configuration, toolchain version, CI run URL, reproducible build instructions, and SHA-256 checksums for every delivered file.
+
+Rules:
+- Each `.bin` is the OTA application image for its target, not a merged/full-flash image.
+- Supply one correctly identified firmware image per supported target.
+- The source ZIP must match the exact CT and APPLICATION revisions used to build both firmware images.
+- Verify SHA-256 checksums independently before delivery.
+- Never present expired, stale, unverified, or source-mismatched artifacts as the current firmware package.
+- GitHub links or loose source files do not replace the three-file delivery package.
+- If any required artifact or verification is unavailable, state that explicitly and do not label the package complete.
+- Development/PR artifacts must be clearly distinguished from a versioned stable release.
+
+The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md#firmware-delivery-contract).
