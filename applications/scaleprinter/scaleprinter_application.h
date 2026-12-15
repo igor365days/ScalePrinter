@@ -51,7 +51,7 @@ inline void appendPRIIRequestDiagnostic(const char* format, ...)
         if (priiRequestDiagnosticCount < sizeof(priiRequestDiagnostic))
             ++priiRequestDiagnosticCount;
     }
-    const char newline = '\\n';
+    const char newline = '\n';
     priiRequestDiagnostic[priiRequestDiagnosticWrite] = newline;
     priiRequestDiagnosticWrite = static_cast<uint16_t>(
         (priiRequestDiagnosticWrite + 1) % sizeof(priiRequestDiagnostic));
@@ -69,7 +69,7 @@ inline size_t copyPRIIRequestDiagnostic(char* output, size_t capacity)
         sizeof(priiRequestDiagnostic);
     for (size_t i = 0; i < count; ++i)
         output[i] = priiRequestDiagnostic[(oldest + i) % sizeof(priiRequestDiagnostic)];
-    output[count] = '\\0';
+    output[count] = '\0';
     return count;
 }
 
