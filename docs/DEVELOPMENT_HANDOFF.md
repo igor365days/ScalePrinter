@@ -200,3 +200,45 @@ Do not merge PR #8 or any stacked PR without explicit user approval. Firmware co
 - Added a bounded save-failure stage result to scale_profile_repository.h; saveProfiles() logs the precise stage to serial output. Possible reported stages: serialization, inactive-bank write, readback, CRC verification, active marker.
 - This is diagnostic instrumentation, not proof of the Classic ESP32 root cause. Do not declare persistence fixed until exact-head native/integration CI and physical Classic ESP32 selection + power-cycle + reload validation pass.
 - No CT API/storage implementation, NVS keys/format, UART sequence, or scale protocol was changed.
+
+
+## Firmware delivery contract
+
+This is the mandatory user-facing delivery format for every completed firmware build. Do not substitute GitHub links, build logs, merged flash images, or loose source files for this package.
+
+### Required files
+
+1. OTA application firmware for Classic ESP32:
+   `CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_CLASSIC_ESP32_<BUILD_ID>.bin`
+2. OTA application firmware for ESP32-C3:
+   `CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_ESP32_C3_<BUILD_ID>.bin`
+3. Complete source archive:
+   `CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_SOURCE_<BUILD_ID>.zip`
+
+The source archive must contain the exact CT and ScalePrinter APPLICATION source revisions used for both binaries. Include required build configuration and project build files so the package can be rebuilt.
+
+### Required manifest and verification
+
+Include a manifest (for example, `manifest.json`) with:
+- CT version and full Git SHA;
+- ScalePrinter APPLICATION version and full Git SHA;
+- target board and build configuration for each firmware image;
+- toolchain version;
+- successful CI workflow/run URL and run identifier;
+- reproducible build instructions;
+- filename, size and SHA-256 for every delivered artifact.
+
+Generate SHA-256 checksums for all files and independently verify them before delivery. Confirm that both binaries and the source ZIP refer to the same CT/APPLICATION source pair and build identity.
+
+### Artifact rules
+
+- Deliver OTA application images only as the two firmware `.bin` files. A merged/full-flash image is not an OTA application image and must not be presented as one.
+- Keep one explicitly named binary per target.
+- Do not use expired CI artifacts or artifacts from a different commit as current output.
+- Do not claim a complete delivery if either board image, the source archive, manifest, or checksum verification is missing. Report the missing item and why it is unavailable.
+- Mark PR/development builds as development artifacts. A stable release additionally requires the project's release/versioning process and must not be implied by a successful compile alone.
+- Firmware compilation does not prove physical hardware operation; report physical validation separately.
+
+### Final response checklist
+
+Provide direct links to both `.bin` files and the source ZIP, plus the manifest/checksum file. State the exact CT and APPLICATION SHAs, CI run, target boards, and whether the package is development or stable release. Report any unperformed runtime or physical tests.
