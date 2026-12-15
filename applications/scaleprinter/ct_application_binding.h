@@ -81,23 +81,22 @@ static uint8_t scalePrinterWebActionResponse[COMMON_APP_WEB_ACTION_RESPONSE_CAPA
 
 inline void scalePrinterPublishWeightSnapshot()
 {
-    const ScalePrinterWeightSnapshot snapshot = {
-        scaleprinter::getLatestWeightKg(),
-        scaleprinter::getDecodedWeightCount() != 0,
-        scaleprinter::hasStableWeight(),
-        scaleprinter::isUartReady(),
-        scaleprinter::getApplicationConfig().mode ==
-            scaleprinter::ScaleTransmissionMode::REQUEST,
-        static_cast<uint8_t>(scaleprinter::getPRIIRequestState()),
-        static_cast<uint8_t>(scaleprinter::priiRequest.timeoutPhase()),
-        scaleprinter::getReceivedByteCount(),
-        scaleprinter::getLastReceivedByte(),
-        {}
-    };
-    scaleprinter::getPRIIRequestDiagnostic(snapshot.requestDiagnostic,
-        sizeof(snapshot.requestDiagnostic));
     portENTER_CRITICAL(&scalePrinterWeightSnapshotMux);
-    scalePrinterWeightSnapshot = snapshot;
+    scalePrinterWeightSnapshot.weightKg = scaleprinter::getLatestWeightKg();
+    scalePrinterWeightSnapshot.hasWeight = scaleprinter::getDecodedWeightCount() != 0;
+    scalePrinterWeightSnapshot.stable = scaleprinter::hasStableWeight();
+    scalePrinterWeightSnapshot.uartReady = scaleprinter::isUartReady();
+    scalePrinterWeightSnapshot.requestMode = scaleprinter::getApplicationConfig().mode ==
+        scaleprinter::ScaleTransmissionMode::REQUEST;
+    scalePrinterWeightSnapshot.requestState =
+        static_cast<uint8_t>(scaleprinter::getPRIIRequestState());
+    scalePrinterWeightSnapshot.requestTimeoutPhase =
+        static_cast<uint8_t>(scaleprinter::priiRequest.timeoutPhase());
+    scalePrinterWeightSnapshot.receivedBytes = scaleprinter::getReceivedByteCount();
+    scalePrinterWeightSnapshot.lastByte = scaleprinter::getLastReceivedByte();
+    scaleprinter::getPRIIRequestDiagnostic(
+        scalePrinterWeightSnapshot.requestDiagnostic,
+        sizeof(scalePrinterWeightSnapshot.requestDiagnostic));
     portEXIT_CRITICAL(&scalePrinterWeightSnapshotMux);
 }
 
