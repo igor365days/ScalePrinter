@@ -153,3 +153,14 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - Test commit: `3926ba44ce8cc24fb2f26b6cbef0365f2508003d`. CI for this exact commit is not yet recorded; earlier PR #11 CI runs apply only to head `44e6dd96952756f4e8bf3d489914226ed1ac21d3`.
 - Physical Classic ESP32 save/reboot/reload remains required. The CT status page already exposes APPLICATION task stack high-water; inspect it before and after the profile update. The worker stack is 4096 bytes and `saveProfiles()` has a 1376-byte scratch buffer, so stack margin must be measured rather than assumed.
 - Defect remains open until exact-head CI and physical NVS persistence are confirmed.
+
+
+## Confirmed platform-specific REQUEST persistence failure — 2026-12-15
+
+- Physical/user-reported result: ESP32-C3 changes and retains the selected REQUEST mode; Classic ESP32 does not retain the selected REQUEST mode.
+- This narrows the open defect to a Classic ESP32-specific execution/storage path or target-specific firmware/runtime difference. It is not evidence that the shared profile editor/repository logic is fully correct on hardware.
+- The native persistence round-trip test uses a fake CT Storage backend. It cannot validate the concrete Preferences/NVS implementation, flash partition state, or Classic ESP32 runtime behavior.
+- Previous CI PASS evidence is for earlier branch HEAD 44e6dd96952756f4e8bf3d489914226ed1ac21d3; exact current HEAD CI is still pending.
+- Next diagnostic must identify the failing boundary on Classic ESP32: whether the update action reaches the APPLICATION worker; whether profileEditorUpdate() produces REQUEST + PRII + 15-byte framing; whether saveProfiles() is entered and returns success; which CT storage operation fails (inactive-bank write, readback, or active marker); and what loadProfiles() returns after reboot.
+- Do not change protocol, NVS key names, storage format, or CT API speculatively. Add bounded stage/error diagnostics and a Classic-target regression only after the failure point is isolated.
+- ESP32-C3 remains the positive hardware control; run the same diagnostic sequence on both targets and compare stage results.
