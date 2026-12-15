@@ -169,6 +169,24 @@ int main() {
     assert(nonzeroRequested.stable && nonzeroRequested.status == 'S');
     assert(std::fabs(nonzeroRequested.weightKg - 0.400f) < 0.0001f);
 
+    const uint8_t negativeRequestFrame[15] = {
+        0x01, 0x02, 'S', '-', '0', '.', '0', '0', '1', ' ',
+        'k', 'g', 0x71, 0x03, 0x04
+    };
+    ScalePRIIRequest negativeRequest;
+    ScaleWeightResult negativeRequested = {};
+    assert(negativeRequest.begin(350));
+    assert(!negativeRequest.feed(0x06, 351, negativeRequested));
+    assert(negativeRequest.state() == ScaleRequestState::SEND_REQUEST);
+    negativeRequest.markRequestSent(352);
+    bool negativeCompleted = false;
+    for (size_t i = 0; i < sizeof(negativeRequestFrame); ++i)
+        negativeCompleted = negativeRequest.feed(
+            negativeRequestFrame[i], 353 + i, negativeRequested) || negativeCompleted;
+    assert(negativeCompleted);
+    assert(negativeRequested.status == 'S' && negativeRequested.stable);
+    assert(std::fabs(negativeRequested.weightKg + 0.001f) < 0.0001f);
+
     ScalePRIIRequest wrappedTimeout;
     const uint32_t nearWrap = 0xFFFFFF00UL;
     assert(wrappedTimeout.begin(nearWrap));
