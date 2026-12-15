@@ -23,6 +23,10 @@ assert.match(script, /requestState===5/,
   "manual request UI must report the request timeout state");
 assert.match(script, /requestState===6/,
   "manual request UI must report protocol errors");
+assert.match(script, /timeoutPhase===1/,
+  "manual request UI must distinguish missing ACK from missing response frame");
+assert.match(script, /rxBytes/,
+  "manual request UI must expose received-byte diagnostics after timeout");
 assert.match(source, /По стабилизации веса/,
   "profile editor must use a user-facing stabilization label");
 assert.match(source, /По запросу/,
