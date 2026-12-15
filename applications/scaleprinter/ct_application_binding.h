@@ -1333,7 +1333,7 @@ static void handleScalePrinterWeightStatus()
     char response[768];
     const ScalePrinterWeightSnapshot snapshot = scalePrinterReadWeightSnapshot();
     size_t offset = static_cast<size_t>(snprintf(response, sizeof(response),
-        "{\\"ok\\":true,\\"uart\\":%s,\\"valid\\":%s,\\"stable\\":%s,\\"weight\\":%.4f,\\"requestMode\\":%s,\\"requestState\\":%u,\\"timeoutPhase\\":%u,\\"rxBytes\\":%lu,\\"lastByte\\":%u,\\"requestDiagnostic\\":\\"",
+        "{\"ok\":true,\"uart\":%s,\"valid\":%s,\"stable\":%s,\"weight\":%.4f,\"requestMode\":%s,\"requestState\":%u,\"timeoutPhase\":%u,\"rxBytes\":%lu,\"lastByte\":%u,\"requestDiagnostic\":\"",
         snapshot.uartReady ? "true" : "false",
         snapshot.hasWeight ? "true" : "false",
         snapshot.stable ? "true" : "false",
@@ -1344,24 +1344,24 @@ static void handleScalePrinterWeightStatus()
         static_cast<unsigned long>(snapshot.receivedBytes),
         static_cast<unsigned>(snapshot.lastByte)));
     for (size_t i = 0; i < sizeof(snapshot.requestDiagnostic) &&
-         snapshot.requestDiagnostic[i] != '\\0' && offset + 3 < sizeof(response); ++i) {
+         snapshot.requestDiagnostic[i] != '\0' && offset + 3 < sizeof(response); ++i) {
         const char ch = snapshot.requestDiagnostic[i];
-        if (ch == '\\n' || ch == '\\r') {
-            response[offset++] = '\\\\';
+        if (ch == '\n' || ch == '\r') {
+            response[offset++] = '\\';
             response[offset++] = 'n';
-        } else if (ch == '\\\\' || ch == '\\"') {
-            response[offset++] = '\\\\';
+        } else if (ch == '\\' || ch == '"') {
+            response[offset++] = '\\';
             response[offset++] = ch;
         } else {
             response[offset++] = ch;
         }
     }
     if (offset + 3 < sizeof(response)) {
-        response[offset++] = '\\"';
+        response[offset++] = '"';
         response[offset++] = '}';
-        response[offset] = '\\0';
+        response[offset] = '\0';
     } else {
-        response[sizeof(response) - 1] = '\\0';
+        response[sizeof(response) - 1] = '\0';
     }
     commonWebSend(200, "application/json; charset=UTF-8", response);
 }
