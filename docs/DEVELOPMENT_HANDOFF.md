@@ -279,3 +279,13 @@ Fix on `fix/request-mode-selection`: the profile page now has a dedicated `scale
 - Native tests, including `tests/native/test_profile_request_button.js`, PASS: run `49528665620`.
 - Integrated firmware build run `49528665670` is still in progress at Espressif Arduino core installation; no compile result has been observed. Recheck this exact run before delivery.
 - Physical test still required: on `/scale-profiles`, press «Считать вес», confirm live result and expected print. Do not claim physical operation verified from native tests or compile alone.
+
+## REQUEST mode: physical failure confirmed on both targets — 2026-12-15
+
+- User tested the main `/application` page on Classic ESP32 and ESP32-C3: pressing «Считать вес» enters wait state, no weight is received, then the UI returns to its idle message. Stable-weight mode continues to work on both targets.
+- This is distinct from the now-confirmed REQUEST profile persistence issue and distinct from the `/scale-profiles` button binding. The main-page button already has a dedicated `scale-read` action and polls the request-state endpoint.
+- Repository protocol notes explicitly state that the physical CAS PR-II REQUEST command/response exchange has not yet been validated on hardware. Existing native tests simulate ACK `0x06` and a synthetic 15-byte response; integration CI only compiles firmware. Do not treat those as physical protocol proof.
+- Added phase-specific timeout diagnostics: distinguish no ACK after the initial request from ACK received but no response frame after the follow-up command. The UI retains the terminal result instead of overwriting it with the generic idle text, and shows RX byte count and last received byte.
+- Added native coverage for both timeout phases. Native CI PASS on exact application commit `b95b2830daf6875f95a289cdc62dbe2c4e2e6fae`; integrated Classic ESP32 + ESP32-C3 build is running (`49531987417`).
+- The next physical observation on this diagnostic build will identify whether the scale does not acknowledge the request or acknowledges but sends a frame that is not being accepted. Also verify that the physical scale itself is configured for request transmission; the application setting alone does not switch the scale's own operating mode.
+- No UART pins, baud rate, parity, stop bits, command bytes, parser, frame format, or CT API were changed in this diagnostic iteration.
