@@ -1075,14 +1075,13 @@ inline void appScaleProfilesPage()
             html.writeEscaped(profile.model);
             html += "</div><div class='profile-meta'>ID: ";
             html += static_cast<int>(profile.id);
-            html += " | Parser: ";
-            html += static_cast<int>(profile.parser);
-            html += " | Baud: ";
+            html += " | Скорость: ";
             html += static_cast<unsigned long>(profile.baud.value);
-            html += "<br>Mode: ";
-            html += static_cast<int>(profile.mode.value);
-            html += " | Framing: ";
-            html += static_cast<int>(profile.framing.value);
+            html += "<br>Режим: ";
+            if (profile.mode.value == scaleprinter::ScaleTransmissionMode::REQUEST)
+                html += "По запросу";
+            else
+                html += "По стабилизации веса";
             if (profile.id == profiles.selectedId) html += "<br><b>Выбран</b>";
             html += "</div><div class='profile-actions'>";
             html += "<button type='button' data-profile-action='profile-select' data-profile-payload='";
@@ -1129,16 +1128,9 @@ inline void appScaleProfilesPage()
             html.writeEscaped(selected->manufacturer);
             html += "'><label>Модель</label><input name='model' maxlength='23' required value='";
             html.writeEscaped(selected->model);
-            html += "'><label>Parser (0=PRII, 1=DBH, 2=DBIIE, 3=HDI, 4=SW)</label><select name='parser'>";
-            for (uint8_t parser = 0; parser < scaleprinter::SCALE_PROFILE_COUNT; ++parser) {
-                html += "<option value='";
-                html += static_cast<int>(parser);
-                if (static_cast<uint8_t>(selected->parser) == parser) html += "' selected>";
-                else html += "'>";
-                html += static_cast<int>(parser);
-                html += "</option>";
-            }
-            html += "</select><label>Скорость UART</label><input name='baud' type='number' min='300' max='115200' required value='";
+            html += "'><input type='hidden' name='parser' value='";
+            html += static_cast<int>(selected->parser);
+            html += "'><label>Скорость UART</label><input name='baud' type='number' min='300' max='115200' required value='";
             html += static_cast<unsigned long>(selected->baud.value);
             html += "'><label>Data bits</label><select name='data'><option value='7'";
             if (selected->dataBits.value == 7) html += " selected";
@@ -1176,7 +1168,7 @@ inline void appScaleProfilesPage()
     } else {
         html += "<div class='warning'>Каталог профилей недоступен: проверьте хранилище и выполните восстановление.</div>";
     }
-    html += "<script>(function(){const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent='Выполняется...';const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent='Команда отклонена: '+(data.error||'ошибка');return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent='Операция не выполнена';return false;}location.reload();return true;}}if(result)result.textContent='Истекло время ожидания команды';return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){const parser=edit.querySelector('[name=parser]'),mode=edit.querySelector('[name=mode]'),framing=edit.querySelector('[name=framing]'),requestOption=mode.querySelector('option[value=2]');function updateModeAvailability(){requestOption.disabled=false;if(mode.value==='2')parser.value='0';}function updateAutomaticFraming(){if(mode.value==='2')parser.value='0';framing.value=mode.value==='2'?'3':(parser.value==='0'?'1':'2');}updateModeAvailability();updateAutomaticFraming();parser.addEventListener('change',()=>{updateModeAvailability();updateAutomaticFraming();});mode.addEventListener('change',updateAutomaticFraming);edit.addEventListener('submit',e=>{e.preventDefault();const id=edit.dataset.profileId;const d=new FormData(edit);send('profile-update',[id,d.get('manufacturer'),d.get('model'),d.get('parser'),d.get('baud'),d.get('data'),d.get('parity'),d.get('stop'),d.get('flow'),d.get('mode'),d.get('framing')].join('|'));});}})();</script>";
+    html += "<script>(function(){const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent='Выполняется...';const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent='Команда отклонена: '+(data.error||'ошибка');return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent='Операция не выполнена';return false;}location.reload();return true;}}if(result)result.textContent='Истекло время ожидания команды';return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){const parser=edit.querySelector('[name=parser]'),mode=edit.querySelector('[name=mode]'),framing=edit.querySelector('[name=framing]');function updateAutomaticSettings(){if(mode.value==='2'){parser.value='0';framing.value='3';}else{framing.value=parser.value==='0'?'1':'2';}}updateAutomaticSettings();mode.addEventListener('change',updateAutomaticSettings);edit.addEventListener('submit',e=>{e.preventDefault();const id=edit.dataset.profileId;const d=new FormData(edit);send('profile-update',[id,d.get('manufacturer'),d.get('model'),d.get('parser'),d.get('baud'),d.get('data'),d.get('parity'),d.get('stop'),d.get('flow'),d.get('mode'),d.get('framing')].join('|'));});}})();</script>";
     html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
     htmlFooterStream(html);
     html.finish();
