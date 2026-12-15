@@ -134,3 +134,33 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - Firmware artifacts: ESP32-C3 `16752499559`, Classic ESP32 `16753803078`; expire 2026-12-28. Both correspond to CT `a3d1a04750645f57495f899e94c1abcf6bb525f2` and APPLICATION `e9162446a78dc5468a30314138b9e50955a9f2ef`.
 - First integration run #25 failed because the inline JavaScript selector used unescaped double quotes in a C++ string. Corrected in the final head; run #26 passes.
 - Compile success does not establish live UI behavior or physical scale communication. Runtime heap/largest block/stack/CPU and physical CAS PR-II REQUEST testing remain pending.
+
+
+## Firmware delivery contract
+
+Every user-facing firmware delivery must contain the complete, mutually consistent package:
+
+1. OTA application firmware `.bin` for Classic ESP32.
+2. OTA application firmware `.bin` for ESP32-C3.
+3. `_SOURCE_<BUILD_ID>.zip` containing the complete CT + ScalePrinter APPLICATION source used for those exact builds.
+
+Canonical filenames:
+
+```text
+CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_<BOARD>_<BUILD_ID>.bin
+CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_SOURCE_<BUILD_ID>.zip
+```
+
+The delivery must also include a manifest recording CT and APPLICATION versions and exact Git SHAs, target board/build configuration, toolchain version, CI run URL, reproducible build instructions, and SHA-256 checksums for every delivered file.
+
+Rules:
+- Each `.bin` is the OTA application image for its target, not a merged/full-flash image.
+- Supply one correctly identified firmware image per supported target.
+- The source ZIP must match the exact CT and APPLICATION revisions used to build both firmware images.
+- Verify SHA-256 checksums independently before delivery.
+- Never present expired, stale, unverified, or source-mismatched artifacts as the current firmware package.
+- GitHub links or loose source files do not replace the three-file delivery package.
+- If any required artifact or verification is unavailable, state that explicitly and do not label the package complete.
+- Development/PR artifacts must be clearly distinguished from a versioned stable release.
+
+The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md#firmware-delivery-contract).
