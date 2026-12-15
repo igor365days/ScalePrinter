@@ -31,8 +31,10 @@ assert.match(source, /input type='hidden' id='profile-framing' name='framing'/,
   "protocol framing must be hidden from ordinary profile editing");
 assert.doesNotMatch(source, /<label>Формат кадра<\/label><select name='framing'>/,
   "profile editor must not expose the protocol framing selector");
-assert.match(source, /requestOption.disabled=parser.value!=='0'/,
-  "request mode must be unavailable for non-PR-II parsers");
+assert.match(source, /requestOption.disabled=false/,
+  "request mode must remain selectable regardless of the current parser");
+assert.match(source, /if\(mode.value==='2'\)parser.value='0'/,
+  "selecting request mode must automatically select the PR-II parser");
 assert.match(source, /framing.value=mode.value==='2'\?'3':\(parser.value==='0'\?'1':'2'\)/,
   "profile editor must automatically select a compatible frame format");
 
