@@ -329,3 +329,13 @@ CI:
 - Native suite passed on intermediate source HEAD `a971a915d8adb4591e2d1244fb962a6a457e9885` (run `49534282595`).
 - Integrated Classic ESP32 + ESP32-C3 build for that intermediate HEAD was still running at the time of this note; final command-constant commits require their own exact-HEAD CI confirmation.
 - This is source-level protocol conformance, not physical confirmation of the scale's response. No stable-mode implementation or continuous mode was changed.
+
+
+## Continuation update — REQUEST trace firmware build (2026-12-15)
+
+- Exact source pair: ScalePrinter `e4c54bbb2e90063d51c7405be3fa87aa21269b22`; CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Native tests PASS: run `49538003382`. Integrated compile PASS for Classic ESP32 and ESP32-C3: run `49538003435`.
+- Exact-head CI artifacts: Classic `16878767074`, ESP32-C3 `16879211285`, source archive `16878046894`; expire 2026-12-29.
+- User package `ScalePrinter-REQUEST-TRACE-e4c54bbb.zip`, SHA-256 `887fc49276ac87e478c7330d1d1c515f9010531cd91c299bd013512ffb8ae6f4`.
+- Compile-time resource profile: Classic Flash 1,261,868 B / Static RAM 66,376 B; C3 Flash 1,361,741 B / Static RAM 56,776 B.
+- Physical REQUEST protocol test is still required. Ask the user to install the matching OTA image, open /scale-profiles, press «Считать вес», and provide the visible bounded TX/RX trace. Do not claim physical success based on CI.
