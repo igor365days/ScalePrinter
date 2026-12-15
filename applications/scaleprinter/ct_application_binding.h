@@ -70,6 +70,7 @@ struct ScalePrinterWeightSnapshot {
     uint8_t requestTimeoutPhase;
     uint32_t receivedBytes;
     uint8_t lastByte;
+    char requestDiagnostic[384];
 };
 static portMUX_TYPE scalePrinterWeightSnapshotMux = portMUX_INITIALIZER_UNLOCKED;
 static ScalePrinterWeightSnapshot scalePrinterWeightSnapshot = {};
@@ -90,8 +91,11 @@ inline void scalePrinterPublishWeightSnapshot()
         static_cast<uint8_t>(scaleprinter::getPRIIRequestState()),
         static_cast<uint8_t>(scaleprinter::priiRequest.timeoutPhase()),
         scaleprinter::getReceivedByteCount(),
-        scaleprinter::getLastReceivedByte()
+        scaleprinter::getLastReceivedByte(),
+        {}
     };
+    scaleprinter::getPRIIRequestDiagnostic(snapshot.requestDiagnostic,
+        sizeof(snapshot.requestDiagnostic));
     portENTER_CRITICAL(&scalePrinterWeightSnapshotMux);
     scalePrinterWeightSnapshot = snapshot;
     portEXIT_CRITICAL(&scalePrinterWeightSnapshotMux);
@@ -1126,6 +1130,7 @@ inline void appScaleProfilesPage()
                 default: html += "ожидание команды"; break;
             }
             html += "</p><p>Последний полученный вес: <b id='profile-request-weight'>— кг</b></p>";
+            html += "<pre id='profile-request-log' style='max-height:180px;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;background:#111;color:#eee;border-radius:6px' aria-live='polite'>Журнал REQUEST появится после запроса.</pre>";
         }
         if (selected != nullptr) {
             html += "<form id='profile-edit-form' data-profile-id='";
@@ -1174,7 +1179,7 @@ inline void appScaleProfilesPage()
     } else {
         html += "<div class='warning'>Каталог профилей недоступен: проверьте хранилище и выполните восстановление.</div>";
     }
-    html += "<script>(function(){const requestButton=document.getElementById('profile-scale-read-button');if(requestButton){const requestStatus=document.getElementById('profile-request-status'),requestWeight=document.getElementById('profile-request-weight');let requestBusy=false;requestButton.addEventListener('click',async()=>{if(requestBusy)return;requestBusy=true;requestButton.disabled=true;requestWeight.textContent='— кг';requestStatus.textContent='Запрос веса: отправка команды...';try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'scale-read',payload:''})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||'Контроллер не принял запрос');requestStatus.textContent='Запрос отправлен: ожидание ответа весов...';for(let i=0;i<120;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/weight-status',{cache:'no-store',credentials:'same-origin'});if(!statusResponse.ok)throw Error('Не удалось получить состояние весов');const value=await statusResponse.json();if(!value||value.ok!==true)throw Error('Некорректный ответ контроллера');if(value.requestState===4){if(value.valid&&Number.isFinite(Number(value.weight)))requestWeight.textContent=Number(value.weight).toFixed(4)+' кг';requestStatus.textContent='Вес получен';return;}if(value.requestState===5){requestStatus.textContent='Тайм-аут: весы не ответили';return;}if(value.requestState===6){requestStatus.textContent='Ошибка обмена с весами';return;}if(value.requestState===1)requestStatus.textContent='Ожидание подтверждения весов (ACK)...';else if(value.requestState===2)requestStatus.textContent='Отправка команды чтения веса...';else if(value.requestState===3)requestStatus.textContent='Ожидание кадра веса...';}requestStatus.textContent='Ответ не получен за 12 секунд; проверьте соединение весов';}catch(error){requestStatus.textContent='Ошибка запроса: '+error.message;}finally{requestBusy=false;requestButton.disabled=false;}});}const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent='Выполняется...';const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent='Команда отклонена: '+(data.error||'ошибка');return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent='Операция не выполнена';return false;}location.reload();return true;}}if(result)result.textContent='Истекло время ожидания команды';return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){const parser=edit.querySelector('[name=parser]'),mode=edit.querySelector('[name=mode]'),framing=edit.querySelector('[name=framing]');function updateAutomaticSettings(){if(mode.value==='2'){parser.value='0';framing.value='3';}else{framing.value=parser.value==='0'?'1':'2';}}updateAutomaticSettings();mode.addEventListener('change',updateAutomaticSettings);edit.addEventListener('submit',e=>{e.preventDefault();const id=edit.dataset.profileId;const d=new FormData(edit);send('profile-update',[id,d.get('manufacturer'),d.get('model'),d.get('parser'),d.get('baud'),d.get('data'),d.get('parity'),d.get('stop'),d.get('flow'),d.get('mode'),d.get('framing')].join('|'));});}})();</script>";
+    html += "<script>(function(){const requestButton=document.getElementById('profile-scale-read-button');if(requestButton){const requestStatus=document.getElementById('profile-request-status'),requestWeight=document.getElementById('profile-request-weight'),requestLog=document.getElementById('profile-request-log');let requestBusy=false,lastRequestLog='';requestButton.addEventListener('click',async()=>{if(requestBusy)return;requestBusy=true;requestButton.disabled=true;requestWeight.textContent='— кг';requestStatus.textContent='Запрос веса: отправка команды...';try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'scale-read',payload:''})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||'Контроллер не принял запрос');requestStatus.textContent='Запрос отправлен: ожидание ответа весов...';for(let i=0;i<120;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/weight-status',{cache:'no-store',credentials:'same-origin'});if(!statusResponse.ok)throw Error('Не удалось получить состояние весов');const value=await statusResponse.json();if(!value||value.ok!==true)throw Error('Некорректный ответ контроллера');if(typeof value.requestDiagnostic==='string'&&value.requestDiagnostic!==lastRequestLog){lastRequestLog=value.requestDiagnostic;if(requestLog){requestLog.textContent=lastRequestLog||'Ожидание событий REQUEST...';requestLog.scrollTop=requestLog.scrollHeight;}}if(value.requestState===4){if(value.valid&&Number.isFinite(Number(value.weight)))requestWeight.textContent=Number(value.weight).toFixed(4)+' кг';requestStatus.textContent='Вес получен';return;}if(value.requestState===5){requestStatus.textContent='Тайм-аут: весы не ответили';return;}if(value.requestState===6){requestStatus.textContent='Ошибка обмена с весами';return;}if(value.requestState===1)requestStatus.textContent='Ожидание подтверждения весов (ACK)...';else if(value.requestState===2)requestStatus.textContent='Отправка команды чтения веса...';else if(value.requestState===3)requestStatus.textContent='Ожидание кадра веса...';}requestStatus.textContent='Ответ не получен за 12 секунд; проверьте соединение весов';}catch(error){requestStatus.textContent='Ошибка запроса: '+error.message;}finally{requestBusy=false;requestButton.disabled=false;}});}const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent='Выполняется...';const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent='Команда отклонена: '+(data.error||'ошибка');return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent='Операция не выполнена';return false;}location.reload();return true;}}if(result)result.textContent='Истекло время ожидания команды';return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){const parser=edit.querySelector('[name=parser]'),mode=edit.querySelector('[name=mode]'),framing=edit.querySelector('[name=framing]');function updateAutomaticSettings(){if(mode.value==='2'){parser.value='0';framing.value='3';}else{framing.value=parser.value==='0'?'1':'2';}}updateAutomaticSettings();mode.addEventListener('change',updateAutomaticSettings);edit.addEventListener('submit',e=>{e.preventDefault();const id=edit.dataset.profileId;const d=new FormData(edit);send('profile-update',[id,d.get('manufacturer'),d.get('model'),d.get('parser'),d.get('baud'),d.get('data'),d.get('parity'),d.get('stop'),d.get('flow'),d.get('mode'),d.get('framing')].join('|'));});}})();</script>";
     html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
     htmlFooterStream(html);
     html.finish();
@@ -1325,10 +1330,10 @@ static void handleScalePrinterTemplateBuilderPage() { appTemplateBuilderPage(); 
 static void handleScalePrinterWeightStatus()
 {
     commonWebSendHeader("Cache-Control", "no-store");
-    char response[192];
+    char response[768];
     const ScalePrinterWeightSnapshot snapshot = scalePrinterReadWeightSnapshot();
-    snprintf(response, sizeof(response),
-        "{\"ok\":true,\"uart\":%s,\"valid\":%s,\"stable\":%s,\"weight\":%.4f,\"requestMode\":%s,\"requestState\":%u,\"timeoutPhase\":%u,\"rxBytes\":%lu,\"lastByte\":%u}",
+    size_t offset = static_cast<size_t>(snprintf(response, sizeof(response),
+        "{\\"ok\\":true,\\"uart\\":%s,\\"valid\\":%s,\\"stable\\":%s,\\"weight\\":%.4f,\\"requestMode\\":%s,\\"requestState\\":%u,\\"timeoutPhase\\":%u,\\"rxBytes\\":%lu,\\"lastByte\\":%u,\\"requestDiagnostic\\":\\"",
         snapshot.uartReady ? "true" : "false",
         snapshot.hasWeight ? "true" : "false",
         snapshot.stable ? "true" : "false",
@@ -1337,7 +1342,27 @@ static void handleScalePrinterWeightStatus()
         static_cast<unsigned>(snapshot.requestState),
         static_cast<unsigned>(snapshot.requestTimeoutPhase),
         static_cast<unsigned long>(snapshot.receivedBytes),
-        static_cast<unsigned>(snapshot.lastByte));
+        static_cast<unsigned>(snapshot.lastByte)));
+    for (size_t i = 0; i < sizeof(snapshot.requestDiagnostic) &&
+         snapshot.requestDiagnostic[i] != '\\0' && offset + 3 < sizeof(response); ++i) {
+        const char ch = snapshot.requestDiagnostic[i];
+        if (ch == '\\n' || ch == '\\r') {
+            response[offset++] = '\\\\';
+            response[offset++] = 'n';
+        } else if (ch == '\\\\' || ch == '\\"') {
+            response[offset++] = '\\\\';
+            response[offset++] = ch;
+        } else {
+            response[offset++] = ch;
+        }
+    }
+    if (offset + 3 < sizeof(response)) {
+        response[offset++] = '\\"';
+        response[offset++] = '}';
+        response[offset] = '\\0';
+    } else {
+        response[sizeof(response) - 1] = '\\0';
+    }
     commonWebSend(200, "application/json; charset=UTF-8", response);
 }
 
