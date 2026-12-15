@@ -8,10 +8,11 @@ static const uint32_t SCALE_REQUEST_TIMEOUT_MS = 5000;
 class ScalePRIIRequest {
 public:
     ScalePRIIRequest() : state_(ScaleRequestState::IDLE), phaseStartedAt_(0),
-        frameLength_(0), frameStarted_(false), invalidFrameCount_(0) {}
+        frameLength_(0), frameStarted_(false), invalidFrameCount_(0), timeoutPhase_(ScaleRequestState::IDLE) {}
     void reset() {
         state_ = ScaleRequestState::IDLE; phaseStartedAt_ = 0;
         frameLength_ = 0; frameStarted_ = false;
+        timeoutPhase_ = ScaleRequestState::IDLE;
     }
     bool begin(uint32_t now) {
         if (busy()) return false;
@@ -33,6 +34,7 @@ public:
         if ((state_ == ScaleRequestState::WAIT_ACK ||
              state_ == ScaleRequestState::WAIT_FRAME) &&
             static_cast<uint32_t>(now - phaseStartedAt_) >= SCALE_REQUEST_TIMEOUT_MS)
+            timeoutPhase_ = state_;
             state_ = ScaleRequestState::TIMEOUT;
     }
     bool feed(uint8_t byte, uint32_t now, ScaleWeightResult& result) {
@@ -61,6 +63,7 @@ public:
         return true;
     }
     ScaleRequestState state() const { return state_; }
+    ScaleRequestState timeoutPhase() const { return timeoutPhase_; }
     uint32_t invalidFrameCount() const { return invalidFrameCount_; }
 private:
     ScaleRequestState state_;
@@ -69,5 +72,6 @@ private:
     uint8_t frameLength_;
     bool frameStarted_;
     uint32_t invalidFrameCount_;
+    ScaleRequestState timeoutPhase_;
 };
 } // namespace scaleprinter
