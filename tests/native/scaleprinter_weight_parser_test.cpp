@@ -69,6 +69,26 @@ int main()
                                   requestWeight, requestStatus));
     assert(requestWeight == 123.0f && requestStatus == '?');
 
+    const uint8_t negativeFrame[15] = {
+        0x01, 0x02, 'S', '-', '0', '.', '0', '0', '1', ' ',
+        'k', 'g', 0x71, 0x03, 0x04
+    };
+    requestWeight = 0.0f;
+    requestStatus = '?';
+    assert(parsePRIIRequestFrame(negativeFrame, sizeof(negativeFrame),
+                                 requestWeight, requestStatus));
+    assert(std::fabs(requestWeight + 0.001f) < 0.0001f);
+    assert(requestStatus == 'S');
+
+    std::memcpy(invalidFrame, stableFrame, sizeof(invalidFrame));
+    invalidFrame[3] = ' ';
+    invalidFrame[4] = '-';
+    requestWeight = 123.0f;
+    requestStatus = '?';
+    assert(!parsePRIIRequestFrame(invalidFrame, sizeof(invalidFrame),
+                                  requestWeight, requestStatus));
+    assert(requestWeight == 123.0f && requestStatus == '?');
+
     std::memcpy(invalidFrame, stableFrame, sizeof(invalidFrame));
     invalidFrame[13] = 0x00;
     assert(!parsePRIIRequestFrame(invalidFrame, sizeof(invalidFrame),
