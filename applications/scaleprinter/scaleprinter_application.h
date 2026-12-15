@@ -28,15 +28,19 @@ static ScaleApplicationConfig applicationConfig = defaultScaleApplicationConfig(
 static ScaleProfileSet applicationProfiles = {};
 static uint32_t profileStorageGeneration = 0;
 static uint8_t profileStorageActiveBank = 0;
+// Reuse one bounded buffer for sequential profile load/save operations.
+// Keeping the serialization scratch off the 4 KB APPLICATION worker stack
+// reduces peak stack pressure on Classic ESP32.
+static uint8_t profileStorageScratch[SCALE_PROFILE_STORAGE_MAX] = {};
 static bool profileSetLoaded = false;
 
 inline bool loadProfiles()
 {
-    uint8_t scratch[SCALE_PROFILE_STORAGE_MAX] = {};
     uint32_t generation = 0;
     uint8_t activeBank = 0;
     const ScaleProfileLoadResult result = loadScaleProfileSet(
-        applicationProfiles, scratch, sizeof(scratch), generation, activeBank);
+        applicationProfiles, profileStorageScratch, sizeof(profileStorageScratch),
+        generation, activeBank);
     if (result == ScaleProfileLoadResult::OK) {
         profileStorageGeneration = generation;
         profileStorageActiveBank = activeBank;
@@ -60,12 +64,12 @@ inline bool saveProfiles()
 {
     if (!profileSetLoaded) loadProfiles();
     if (!profileSetLoaded) return false;
-    uint8_t scratch[SCALE_PROFILE_STORAGE_MAX] = {};
     uint32_t savedGeneration = profileStorageGeneration;
     uint8_t savedBank = profileStorageActiveBank;
     ScaleProfileSaveStage failedStage = ScaleProfileSaveStage::NONE;
-    if (!saveScaleProfileSet(applicationProfiles, scratch, sizeof(scratch),
-                             profileStorageGeneration, profileStorageActiveBank,
+    if (!saveScaleProfileSet(applicationProfiles, profileStorageScratch,
+                             sizeof(profileStorageScratch), profileStorageGeneration,
+                             profileStorageActiveBank,
                              savedGeneration, savedBank, &failedStage)) {
         Serial.printf("ScalePrinter PROFILE_SAVE_FAILED stage=%s board=%s\\n",
             scaleProfileSaveStageText(failedStage),
