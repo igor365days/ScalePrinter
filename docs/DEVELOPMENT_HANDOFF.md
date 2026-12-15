@@ -296,3 +296,38 @@ Final-main acceptance gate after PR #10:
 7. Keep physical CAS PR-II REQUEST, browser UI, HPRT HD600 and runtime heap/stack/CPU testing explicitly pending until physically measured.
 
 Continuation: re-read this handoff, docs/STATUS.md and docs/BUILD_ARTIFACT_DELIVERY.md, then independently query GitHub before the next merge.
+
+
+## Physical validation delivery — 2026-12-15 (PR #10 Run #49)
+
+Current PR #10 head before this handoff-only update: `fb646d89203f6997777b29ea003cec511808b7fd`; base `main` at `b36caabf3a0cdc2445d4c2695edc2fc1e4b831c7`. PR remains open/unmerged and GitHub reports mergeable. The latest documentation commit updates STATUS; query GitHub for the live PR head before further changes.
+
+Validation on firmware head:
+- Native tests PASS: [run 49480828999](https://github.com/igor365days/ScalePrinter/actions/runs/49480828999).
+- Integration + packaging PASS: [run 49480829055](https://github.com/igor365days/ScalePrinter/actions/runs/49480829055), including ESP32-C3, Classic ESP32 and packaging jobs.
+- CT source: v1.0.0 SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- APPLICATION source: `fb646d89203f6997777b29ea003cec511808b7fd` (development version `dev`).
+- Toolchain: Arduino CLI 1.6.0, Espressif Arduino core 3.3.12, `min_spiffs`.
+
+Published exact-head artifact:
+- Actions artifact ID `16851397563`, expires 2026-12-29; outer ZIP SHA-256 `de91f3840bde113a9790b4e812bc78a1179292cedf36d9a5c0a862d70bf9a338`.
+- ESP32-C3 OTA image: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_fb646d89.bin`, 1,356,528 bytes, SHA-256 `1323370ab91147f2363d12baaaa65f2e9befc23d0247999de313897ed6fa079b`.
+- Classic ESP32 OTA image: `CT-v1.0.0_ScalePrinter-vdev_ESP32_fb646d89.bin`, 1,256,784 bytes, SHA-256 `4ca196cde551f07405961252c795f46d2769c6a2abce308023cd543748a1bc78`.
+- Common exact-source ZIP: `CT-v1.0.0_ScalePrinter-vdev_SOURCE_fb646d89.zip`, 291,988 bytes, SHA-256 `06b9c5fa100f68a9e35acdd6074d39476331f1613581f09eca18d52d951f4516`.
+- Manifest SHA-256 `44af2b8a7e9df3271fbba87ebe846c9a0ed5b293f8991ca442f809843b895a5e`.
+- Firmware files are OTA application `.ino.bin` images only; they are not full-flash images. Do not use them for initial USB flashing.
+- The outer archive, nested source ZIP, manifest and all SHA256SUMS entries were independently checked locally.
+
+### Physical test sequence
+
+1. Install the matching OTA image on each board using the controller's supported OTA mechanism. Do not cross-flash ESP32-C3 and Classic ESP32 images.
+2. After each update, open the CT/ScalePrinter web UI and confirm normal boot, Wi-Fi, APPLICATION lifecycle readiness, selected scale profile and no restart loop.
+3. CAS PR-II REQUEST mode: test a real nonzero response; if the scale emits it, a real zero response; no-response timeout; then issue another request after TIMEOUT and after ERROR. Confirm the UI distinguishes valid zero from no response and permits retry.
+4. Browser UI: confirm live weight refresh while readings change; save a profile, reload the page and verify the saved profile/mode/framing persist.
+5. HPRT HD600: run a controlled label print and verify connection/session sequence, label geometry, text encoding and FN1–FN6 field mapping.
+6. Capture runtime `/status` snapshots on both boards: free heap, minimum free heap, largest free block, APPLICATION task stack high-water and CPU load. Record idle and during active scale/print operation where available.
+7. Record board identity, firmware SHA, test result, observed serial/UI behavior and any failure for each step. A successful OTA install/boot is not proof that scale or printer behavior passed.
+
+Known hardware baseline to preserve: CAS PR-II STABLE wiring/settings ESP32-C3 SuperMini + MAX3232, MAX3232 TXD→GPIO4 (UART RX), RXD→GPIO3 (UART TX), 9600 baud 8N1. REQUEST sequence remains 0x05 → ACK 0x06 → 0x11 → 15-byte response. A missing/malformed/timeout response must not be converted into a zero reading. Physical test results must be reported separately from CI.
+
+PR #10 is still unmerged. These are PR-branch development images, not a main/release firmware package. Do not merge PR #10 without separate explicit authorization.
