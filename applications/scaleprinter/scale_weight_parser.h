@@ -152,11 +152,12 @@ inline bool parsePRIIRequestFrame(const uint8_t* frame, size_t length,
     if (frame[2] != 'S' && frame[2] != 'U') return false;
     if (frame[10] != 'k' || frame[11] != 'g') return false;
 
-    // The historical request-mode parser accepts only digits and one
-    // decimal separator (comma or dot); unlike text-line parsing, no sign.
+    // The seven-byte ASCII field may contain a leading minus sign.
+    // Spaces are padding; comma and dot are accepted decimal separators.
     char numberText[7];
     bool hasDigit = false;
     bool hasSeparator = false;
+    bool hasSign = false;
     for (size_t i = 0; i < sizeof(numberText); ++i) {
         const uint8_t c = frame[3 + i];
         if (c == ',') {
@@ -170,8 +171,10 @@ inline bool parsePRIIRequestFrame(const uint8_t* frame, size_t length,
         } else if (c >= '0' && c <= '9') {
             hasDigit = true;
             numberText[i] = static_cast<char>(c);
-        } else if (c == ' ') {
-            numberText[i] = ' ';
+        } else if (c == ' ' || (c == '-' && !hasSign && !hasDigit &&
+                                  !hasSeparator)) {
+            if (c == '-') hasSign = true;
+            numberText[i] = static_cast<char>(c);
         } else {
             return false;
         }
@@ -181,7 +184,7 @@ inline bool parsePRIIRequestFrame(const uint8_t* frame, size_t length,
 
     float parsed = 0.0f;
     if (!parseDecimal(numberText, sizeof(numberText), parsed)) return false;
-    if (parsed < 0.0f || parsed > 9999.999f) return false;
+    if (parsed < -9999.999f || parsed > 9999.999f) return false;
 
     weightKg = parsed;
     status = static_cast<char>(frame[2]);
