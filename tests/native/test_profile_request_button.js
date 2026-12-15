@@ -25,7 +25,7 @@ assert.match(source, /requestDiagnostic/,
   "weight-status endpoint must publish the REQUEST trace");
 assert.match(applicationSource, /appendPRIIRequestDiagnostic\("TX 05 n=%d"/,
   "REQUEST trace must record the actual initial UART write count");
-assert.match(source, /appendPRIIRequestDiagnostic\("TX 11 n=%d"/,
+assert.match(applicationSource, /appendPRIIRequestDiagnostic\("TX 11 n=%d"/,
   "REQUEST trace must record the actual follow-up UART write count");
 assert.match(source, /appendPRIIRequestDiagnostic\("RX %02X"/,
   "REQUEST trace must record every byte actually read");
