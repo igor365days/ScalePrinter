@@ -397,12 +397,22 @@ inline bool startPRIIRequest(uint32_t now)
         applicationConfig.framing != ScaleFraming::PRII_REQUEST_15_BYTE ||
         priiRequest.busy()) return false;
     int available = 0;
-    if (!commonUartAvailable(uartHandle, available)) return false;
+    if (!commonUartAvailable(uartHandle, available)) {
+        appendPRIIRequestDiagnostic("ERROR UART_AVAILABLE_START");
+        return false;
+    }
     const bool staleBacklog = available > 64;
     int drainBudget = staleBacklog ? 64 : available;
-    while (drainBudget-- > 0)
-        if (commonUartRead(uartHandle) < 0) return false;
-    if (staleBacklog) return false;
+    while (drainBudget-- > 0) {
+        if (commonUartRead(uartHandle) < 0) {
+            appendPRIIRequestDiagnostic("ERROR UART_DRAIN");
+            return false;
+        }
+    }
+    if (staleBacklog) {
+        appendPRIIRequestDiagnostic("ERROR RX_BACKLOG bytes=%d", available);
+        return false;
+    }
     appendPRIIRequestDiagnostic("START t=%lu", static_cast<unsigned long>(now));
     const uint8_t command = SCALE_PRII_REQUEST_START_COMMAND;
     const int written = commonUartWrite(uartHandle, &command, 1);
@@ -437,11 +447,17 @@ inline bool servicePRIIRequest(uint32_t now)
         appendPRIIRequestDiagnostic("STATE WAIT_FRAME");
     }
     int available = 0;
-    if (!commonUartAvailable(uartHandle, available)) return false;
+    if (!commonUartAvailable(uartHandle, available)) {
+        appendPRIIRequestDiagnostic("ERROR UART_AVAILABLE_RX");
+        return false;
+    }
     uint8_t budget = 64;
     while (available > 0 && budget > 0) {
         const int value = commonUartRead(uartHandle);
-        if (value < 0) return false;
+        if (value < 0) {
+            appendPRIIRequestDiagnostic("ERROR UART_READ");
+            return false;
+        }
         const uint8_t received = static_cast<uint8_t>(value);
         appendPRIIRequestDiagnostic("RX %02X", static_cast<unsigned>(received));
         lastReceivedByte = received;
@@ -456,6 +472,9 @@ inline bool servicePRIIRequest(uint32_t now)
             appendPRIIRequestDiagnostic("FRAME OK weight=%.4f",
                 static_cast<double>(latestWeight.weightKg));
         }
+        if (stateBefore == ScaleRequestState::WAIT_ACK &&
+            priiRequest.state() == ScaleRequestState::SEND_REQUEST)
+            appendPRIIRequestDiagnostic("ACK 06");
         if (stateBefore != priiRequest.state()) {
             appendPRIIRequestDiagnostic("STATE %s",
                 priiRequestStateName(priiRequest.state()));
