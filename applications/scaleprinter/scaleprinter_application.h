@@ -1,6 +1,8 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include "scale_stream_decoder.h"
 #include "scale_application_config.h"
 #include "scale_profile_repository.h"
@@ -24,6 +26,65 @@ static bool receiveFaultReported = false;
 static ScaleStreamDecoder streamDecoder;
 static ScalePRIIRequest priiRequest;
 static bool requestResultPublished = false;
+
+// Bounded REQUEST-only protocol trace. The ring stores ASCII records and never
+// allocates heap memory; STABLE receive processing does not write to it.
+static char priiRequestDiagnostic[384] = {};
+static uint16_t priiRequestDiagnosticWrite = 0;
+static uint16_t priiRequestDiagnosticCount = 0;
+
+inline void appendPRIIRequestDiagnostic(const char* format, ...)
+{
+    if (format == nullptr) return;
+    char line[64];
+    va_list args;
+    va_start(args, format);
+    const int length = vsnprintf(line, sizeof(line), format, args);
+    va_end(args);
+    if (length <= 0) return;
+    const size_t count = static_cast<size_t>(length) < sizeof(line)
+        ? static_cast<size_t>(length) : sizeof(line) - 1;
+    for (size_t i = 0; i < count; ++i) {
+        priiRequestDiagnostic[priiRequestDiagnosticWrite] = line[i];
+        priiRequestDiagnosticWrite = static_cast<uint16_t>(
+            (priiRequestDiagnosticWrite + 1) % sizeof(priiRequestDiagnostic));
+        if (priiRequestDiagnosticCount < sizeof(priiRequestDiagnostic))
+            ++priiRequestDiagnosticCount;
+    }
+    const char newline = '\\n';
+    priiRequestDiagnostic[priiRequestDiagnosticWrite] = newline;
+    priiRequestDiagnosticWrite = static_cast<uint16_t>(
+        (priiRequestDiagnosticWrite + 1) % sizeof(priiRequestDiagnostic));
+    if (priiRequestDiagnosticCount < sizeof(priiRequestDiagnostic))
+        ++priiRequestDiagnosticCount;
+}
+
+inline size_t copyPRIIRequestDiagnostic(char* output, size_t capacity)
+{
+    if (output == nullptr || capacity == 0) return 0;
+    const size_t count = priiRequestDiagnosticCount < capacity - 1
+        ? priiRequestDiagnosticCount : capacity - 1;
+    const size_t oldest = (priiRequestDiagnosticWrite +
+        sizeof(priiRequestDiagnostic) - priiRequestDiagnosticCount) %
+        sizeof(priiRequestDiagnostic);
+    for (size_t i = 0; i < count; ++i)
+        output[i] = priiRequestDiagnostic[(oldest + i) % sizeof(priiRequestDiagnostic)];
+    output[count] = '\\0';
+    return count;
+}
+
+inline const char* priiRequestStateName(ScaleRequestState state)
+{
+    switch (state) {
+        case ScaleRequestState::WAIT_ACK: return "WAIT_ACK";
+        case ScaleRequestState::SEND_REQUEST: return "SEND_REQUEST";
+        case ScaleRequestState::WAIT_FRAME: return "WAIT_FRAME";
+        case ScaleRequestState::COMPLETE: return "COMPLETE";
+        case ScaleRequestState::TIMEOUT: return "TIMEOUT";
+        case ScaleRequestState::ERROR: return "ERROR";
+        default: return "IDLE";
+    }
+}
 static ScaleApplicationConfig applicationConfig = defaultScaleApplicationConfig();
 static ScaleProfileSet applicationProfiles = {};
 static uint32_t profileStorageGeneration = 0;
@@ -312,6 +373,7 @@ inline bool receiveAvailableBytes()
         const int value = commonUartRead(uartHandle);
         if (value < 0) return false;
         const uint8_t received = static_cast<uint8_t>(value);
+        appendPRIIRequestDiagnostic("RX %02X", static_cast<unsigned>(received));
         lastReceivedByte = received;
         recentBytes[recentByteWriteIndex] = received;
         recentByteWriteIndex = static_cast<uint8_t>((recentByteWriteIndex + 1) & 0x0F);
@@ -342,9 +404,19 @@ inline bool startPRIIRequest(uint32_t now)
     while (drainBudget-- > 0)
         if (commonUartRead(uartHandle) < 0) return false;
     if (staleBacklog) return false;
+    appendPRIIRequestDiagnostic("START t=%lu", static_cast<unsigned long>(now));
     const uint8_t command = SCALE_PRII_REQUEST_START_COMMAND;
-    if (commonUartWrite(uartHandle, &command, 1) != 1) return false;
-    if (!priiRequest.begin(now)) return false;
+    const int written = commonUartWrite(uartHandle, &command, 1);
+    appendPRIIRequestDiagnostic("TX 05 n=%d", written);
+    if (written != 1) {
+        appendPRIIRequestDiagnostic("ERROR TX_START");
+        return false;
+    }
+    if (!priiRequest.begin(now)) {
+        appendPRIIRequestDiagnostic("ERROR BEGIN");
+        return false;
+    }
+    appendPRIIRequestDiagnostic("STATE WAIT_ACK");
     requestResultPublished = false;
     return true;
 }
@@ -355,11 +427,15 @@ inline bool servicePRIIRequest(uint32_t now)
     if (!priiRequest.busy()) return true;
     if (priiRequest.state() == ScaleRequestState::SEND_REQUEST) {
         const uint8_t command = SCALE_PRII_REQUEST_WEIGHT_COMMAND;
-        if (commonUartWrite(uartHandle, &command, 1) != 1) {
+        const int written = commonUartWrite(uartHandle, &command, 1);
+        appendPRIIRequestDiagnostic("TX 11 n=%d", written);
+        if (written != 1) {
+            appendPRIIRequestDiagnostic("ERROR TX_WEIGHT");
             priiRequest.fail();
             return false;
         }
         priiRequest.markRequestSent(now);
+        appendPRIIRequestDiagnostic("STATE WAIT_FRAME");
     }
     int available = 0;
     if (!commonUartAvailable(uartHandle, available)) return false;
@@ -377,13 +453,30 @@ inline bool servicePRIIRequest(uint32_t now)
         if (priiRequest.feed(received, now, latestWeight) && !requestResultPublished) {
             ++decodedWeightCount;
             requestResultPublished = true;
+            appendPRIIRequestDiagnostic("FRAME OK weight=%.4f",
+                static_cast<double>(latestWeight.weightKg));
+        }
+        if (stateBefore != priiRequest.state()) {
+            appendPRIIRequestDiagnostic("STATE %s",
+                priiRequestStateName(priiRequest.state()));
         }
         if (stateBefore != ScaleRequestState::ERROR &&
-            priiRequest.state() == ScaleRequestState::ERROR)
+            priiRequest.state() == ScaleRequestState::ERROR) {
             ++invalidFrameCount;
+            appendPRIIRequestDiagnostic("FRAME ERROR");
+        }
         --budget; --available;
     }
+    const ScaleRequestState beforeTick = priiRequest.state();
     priiRequest.tick(now);
+    if (beforeTick != priiRequest.state()) {
+        if (priiRequest.state() == ScaleRequestState::TIMEOUT)
+            appendPRIIRequestDiagnostic("TIMEOUT phase=%u",
+                static_cast<unsigned>(priiRequest.timeoutPhase()));
+        else
+            appendPRIIRequestDiagnostic("STATE %s",
+                priiRequestStateName(priiRequest.state()));
+    }
     return true;
 }
 
@@ -444,6 +537,7 @@ inline uint32_t getLineOverflowCount() { return lineOverflowCount; }
 inline uint32_t getReceivedByteCount() { return receivedByteCount; }
 inline uint8_t getLastReceivedByte() { return lastReceivedByte; }
 inline uint8_t getRecentByteCount() { return recentByteCount; }
+inline size_t getPRIIRequestDiagnostic(char* output, size_t capacity) { return copyPRIIRequestDiagnostic(output, capacity); }
 inline uint8_t getRecentByte(uint8_t index)
 {
     if (index >= recentByteCount) return 0;
