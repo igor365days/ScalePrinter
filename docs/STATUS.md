@@ -134,3 +134,12 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - Firmware artifacts: ESP32-C3 `16752499559`, Classic ESP32 `16753803078`; expire 2026-12-28. Both correspond to CT `a3d1a04750645f57495f899e94c1abcf6bb525f2` and APPLICATION `e9162446a78dc5468a30314138b9e50955a9f2ef`.
 - First integration run #25 failed because the inline JavaScript selector used unescaped double quotes in a C++ string. Corrected in the final head; run #26 passes.
 - Compile success does not establish live UI behavior or physical scale communication. Runtime heap/largest block/stack/CPU and physical CAS PR-II REQUEST testing remain pending.
+
+
+## REQUEST mode selection follow-up — 2026-12-15
+
+- User requirement: selecting «По запросу» must configure all required protocol settings automatically; users must not need to understand or edit Parser/Framing.
+- Branch: `fix/request-mode-selection` (based on current `main`).
+- Profile editor now keeps REQUEST selectable and automatically selects PR-II parser + PR-II 15-byte framing when REQUEST is selected. APPLICATION profile-update logic independently normalizes these dependencies, so stale browser/parser values cannot silently downgrade REQUEST to STABLE.
+- Added native regression assertions for a REQUEST update submitted with a non-PR-II parser and stable framing; expected committed profile is REQUEST + PR-II + PR-II 15-byte framing.
+- Native/integration CI and physical Classic ESP32 save/reload verification are pending. This is not yet a confirmed hardware fix.
