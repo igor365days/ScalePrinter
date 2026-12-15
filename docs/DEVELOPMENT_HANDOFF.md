@@ -189,3 +189,14 @@ Do not merge PR #8 or any stacked PR without explicit user approval. Firmware co
 - Next diagnostic must identify the failing boundary on Classic ESP32: whether the update action reaches the APPLICATION worker; whether profileEditorUpdate() produces REQUEST + PRII + 15-byte framing; whether saveProfiles() is entered and returns success; which CT storage operation fails (inactive-bank write, readback, or active marker); and what loadProfiles() returns after reboot.
 - Do not change protocol, NVS key names, storage format, or CT API speculatively. Add bounded stage/error diagnostics and a Classic-target regression only after the failure point is isolated.
 - ESP32-C3 remains the positive hardware control; run the same diagnostic sequence on both targets and compare stage results.
+
+
+## REQUEST mode UX and persistence diagnostics — 2026-12-15
+
+- Enforced the product-facing rule: the user selects only the operating mode; parser and framing remain internal implementation details.
+- In the profile editor, the parser selector was replaced with an internal hidden value. It is not displayed as a control. The profile list no longer prints parser/framing numeric IDs or numeric mode values.
+- Selecting «По запросу» sets the internal PR-II parser and 15-byte request framing. Stable mode retains the profile's internally selected parser and derives its framing automatically. Backend normalization remains authoritative.
+- Updated tests/native/test_weight_ui_refresh.js to reject visible parser/framing controls and assert automatic mode-to-protocol resolution.
+- Added a bounded save-failure stage result to scale_profile_repository.h; saveProfiles() logs the precise stage to serial output. Possible reported stages: serialization, inactive-bank write, readback, CRC verification, active marker.
+- This is diagnostic instrumentation, not proof of the Classic ESP32 root cause. Do not declare persistence fixed until exact-head native/integration CI and physical Classic ESP32 selection + power-cycle + reload validation pass.
+- No CT API/storage implementation, NVS keys/format, UART sequence, or scale protocol was changed.
