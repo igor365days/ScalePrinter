@@ -122,11 +122,13 @@ def main() -> None:
             digest, filename = line.split("  ", 1)
             checksum_entries[filename] = digest
         for item in manifest["firmware"]:
-            assert checksum_entries[item["filename"]] == sha256(
-                output / "firmware" / item["filename"]
+            relative_name = f"firmware/{item['filename']}"
+            assert checksum_entries[relative_name] == sha256(
+                output / relative_name
             )
         assert checksum_entries[source_zip.name] == sha256(source_zip)
         assert checksum_entries["BUILD_MANIFEST.json"] == sha256(manifest_path)
+        run("sha256sum", "-c", "SHA256SUMS", cwd=output)
 
         assert len(list((output / "firmware").glob("*.bin"))) == 2
         assert len(list((output / "diagnostics").glob("*"))) == 6
