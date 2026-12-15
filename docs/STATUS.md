@@ -204,3 +204,14 @@ Rules:
 - Development/PR artifacts must be clearly distinguished from a versioned stable release.
 
 The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md#firmware-delivery-contract).
+
+## REQUEST mode implementation CI — 2026-12-15
+
+- Code under test: APPLICATION SHA `5d911cf0e606fdb9bd67bd2a228700a4881064c4`; CT SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2` (CT v1.0.0).
+- Native tests: PASS, run `49523063759`.
+- Integrated firmware compile: PASS for Classic ESP32 and ESP32-C3, run `49523063643`.
+- Compile-time resources: Classic ESP32 Flash 1,256,352 B (63%), static RAM 64,216 B (19%); ESP32-C3 Flash 1,356,123 B (68%), static RAM 54,608 B (16%). These are build reports, not runtime measurements.
+- OTA application images were extracted from exact-head CI artifacts: Classic artifact `16869702365`; ESP32-C3 artifact `16871140138`. Artifacts expire 2026-12-29. SHA-256 values are recorded in the delivered manifest/checksum file.
+- The current integration workflow does not create the required complete CT + ScalePrinter source archive. Therefore the firmware delivery set is partial development output, not a complete delivery package.
+- Physical Classic ESP32 REQUEST persistence after power cycle remains unverified. Install the Classic image, select «По запросу», save, power-cycle, and verify that REQUEST remains selected. Record the serial `PROFILE_SAVE_FAILED stage=...` diagnostic if saving fails.
+
