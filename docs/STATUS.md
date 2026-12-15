@@ -303,3 +303,17 @@ CI:
 - Compile-time resources: Classic ESP32 Flash 1,261,868 B (64%), static RAM 66,376 B (20%); ESP32-C3 Flash 1,361,741 B (69%), static RAM 56,776 B (17%).
 - Development package: `ScalePrinter-REQUEST-TRACE-e4c54bbb.zip`; SHA-256 `887fc49276ac87e478c7330d1d1c515f9010531cd91c299bd013512ffb8ae6f4`. Contains both OTA application images, exact source archive, manifest, resource profiles and SHA256SUMS.
 - The build is from open PR #11 and is not a stable release. Physical CAS PR-II REQUEST exchange remains pending; CI proves native tests and compilation only.
+
+
+## Profile mode runtime reacquisition — 2026-12-15
+
+- User confirmed that both STABLE and REQUEST work on Classic ESP32, but a profile mode change appeared to require controller reboot.
+- Rechecked the full CT web-action path: HTTP only submits a bounded mailbox command; appHandleWebAction() is invoked by the persistent APPLICATION worker. UART stop/release, profile save, config application and reacquisition therefore execute in the intended worker context. No CT change is required.
+- Found a recovery gap in the profile action: UART reacquisition was conditional on the pre-edit uartReady snapshot. If UART was already unavailable/stale before the profile save, a successful supported profile save could leave the APPLICATION without a UART until reboot.
+- Changed profile handling to always call startUart() after a supported saved configuration, whether or not UART was ready before the edit. Acquire failure is reported as FAULTED / ERROR_UART_ACQUIRE and the action returns failure; success reports RUNNING.
+- Files: applications/scaleprinter/ct_application_binding.h; regression assertion in tests/native/test_profile_request_button.js.
+- Exact code/test HEAD: d9a0c6420db71db224e65cf9d8a0fd88423bc227.
+- Native tests PASS: run 49545123789.
+- Integrated CT v1.0.0 firmware compile PASS for Classic ESP32 and ESP32-C3: run 49545123230.
+- This targeted recovery improvement does not yet prove the user's observed mode-switch case is fixed on hardware. Physical test required: switch STABLE → REQUEST, verify REQUEST exchange without reboot; then REQUEST → STABLE, verify stable weight updates without reboot.
+- No CT source/API, UART pins/settings, scale protocol sequence, NVS format, task, timer or dependency changed. PR #11 remains open and unmerged.
