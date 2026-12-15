@@ -18,6 +18,16 @@ assert.match(source, /id='profile-scale-read-button'/,
   "profile page must render its own REQUEST read button");
 assert.match(source, /id='profile-request-weight'/,
   "profile page must provide a weight result element");
+assert.match(source, /id='profile-request-log'/,
+  "profile page must provide a bounded REQUEST protocol log");
+assert.match(source, /requestDiagnostic/,
+  "weight-status endpoint must publish the REQUEST trace");
+assert.match(source, /appendPRIIRequestDiagnostic\("TX 05 n=%d"/,
+  "REQUEST trace must record the actual initial UART write count");
+assert.match(source, /appendPRIIRequestDiagnostic\("TX 11 n=%d"/,
+  "REQUEST trace must record the actual follow-up UART write count");
+assert.match(source, /appendPRIIRequestDiagnostic\("RX %02X"/,
+  "REQUEST trace must record every byte actually read");
 assert.match(script, /requestState===4/, "profile page must detect a completed REQUEST response");
 assert.match(script, /requestState===5/, "profile page must report REQUEST timeout");
 assert.match(script, /requestState===6/, "profile page must report REQUEST protocol errors");
@@ -27,10 +37,12 @@ assert.match(script, /requestState===6/, "profile page must report REQUEST proto
     addEventListener: (_event, callback) => { button.listener = callback; } };
   const status = { textContent: "" };
   const weight = { textContent: "— кг" };
+  const log = { textContent: "", scrollTop: 0, scrollHeight: 0 };
   const elements = {
     "profile-scale-read-button": button,
     "profile-request-status": status,
-    "profile-request-weight": weight
+    "profile-request-weight": weight,
+    "profile-request-log": log
   };
   let pollCount = 0;
   const context = {
@@ -46,7 +58,8 @@ assert.match(script, /requestState===6/, "profile page must report REQUEST proto
       pollCount += 1;
       return { ok: true, json: async () => ({
         ok: true, uart: true, valid: true, stable: true, weight: 12.3456,
-        requestMode: true, requestState: 4
+        requestMode: true, requestState: 4,
+        requestDiagnostic: "START t=10\\nTX 05 n=1\\nRX 06\\nTX 11 n=1\\nRX 01"
       }) };
     },
     setTimeout: (callback) => { callback(); return 1; }
@@ -57,6 +70,8 @@ assert.match(script, /requestState===6/, "profile page must report REQUEST proto
   assert.equal(pollCount, 1);
   assert.equal(weight.textContent, "12.3456 кг");
   assert.equal(status.textContent, "Вес получен");
+  assert.match(log.textContent, /TX 05 n=1/);
+  assert.match(log.textContent, /RX 06/);
   assert.equal(button.disabled, false);
   process.stdout.write("Profile REQUEST button tests: PASS\n");
 })().catch((error) => {
