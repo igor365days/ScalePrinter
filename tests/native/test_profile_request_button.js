@@ -28,6 +28,8 @@ assert.match(source, /appendPRIIRequestDiagnostic\("TX 11 n=%d"/,
   "REQUEST trace must record the actual follow-up UART write count");
 assert.match(source, /appendPRIIRequestDiagnostic\("RX %02X"/,
   "REQUEST trace must record every byte actually read");
+assert.match(source, /appendPRIIRequestDiagnostic\("ACK 06"/,
+  "REQUEST trace must identify a validated ACK");
 assert.match(script, /requestState===4/, "profile page must detect a completed REQUEST response");
 assert.match(script, /requestState===5/, "profile page must report REQUEST timeout");
 assert.match(script, /requestState===6/, "profile page must report REQUEST protocol errors");
@@ -59,7 +61,7 @@ assert.match(script, /requestState===6/, "profile page must report REQUEST proto
       return { ok: true, json: async () => ({
         ok: true, uart: true, valid: true, stable: true, weight: 12.3456,
         requestMode: true, requestState: 4,
-        requestDiagnostic: "START t=10\\nTX 05 n=1\\nRX 06\\nTX 11 n=1\\nRX 01"
+        requestDiagnostic: "START t=10\\nTX 05 n=1\\nRX 06\\nACK 06\\nTX 11 n=1\\nRX 01"
       }) };
     },
     setTimeout: (callback) => { callback(); return 1; }
@@ -72,6 +74,7 @@ assert.match(script, /requestState===6/, "profile page must report REQUEST proto
   assert.equal(status.textContent, "Вес получен");
   assert.match(log.textContent, /TX 05 n=1/);
   assert.match(log.textContent, /RX 06/);
+  assert.match(log.textContent, /ACK 06/);
   assert.equal(button.disabled, false);
   process.stdout.write("Profile REQUEST button tests: PASS\n");
 })().catch((error) => {
