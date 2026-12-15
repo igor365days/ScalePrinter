@@ -143,3 +143,13 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - Profile editor now keeps REQUEST selectable and automatically selects PR-II parser + PR-II 15-byte framing when REQUEST is selected. APPLICATION profile-update logic independently normalizes these dependencies, so stale browser/parser values cannot silently downgrade REQUEST to STABLE.
 - Added native regression assertions for a REQUEST update submitted with a non-PR-II parser and stable framing; expected committed profile is REQUEST + PR-II + PR-II 15-byte framing.
 - Native/integration CI and physical Classic ESP32 save/reload verification are pending. This is not yet a confirmed hardware fix.
+
+
+## REQUEST profile persistence round-trip test — 2026-12-15
+
+- Added a native full repository-cycle regression to `tests/native/scaleprinter_config_test.cpp`: REQUEST update with incompatible incoming parser/framing, CT Storage interface write, inactive-bank readback/CRC verification, active-marker commit, simulated reboot, reload, and assertions for `mode=REQUEST`, `parser=PRII`, `framing=PRII_REQUEST_15_BYTE`.
+- Added a failed active-marker write case; reload must retain the previously committed bank and its original profile.
+- This uses an in-memory fake for the CT Storage interface. It verifies APPLICATION serialization/repository behavior, not the physical NVS driver or flash persistence.
+- Test commit: `3926ba44ce8cc24fb2f26b6cbef0365f2508003d`. CI for this exact commit is not yet recorded; earlier PR #11 CI runs apply only to head `44e6dd96952756f4e8bf3d489914226ed1ac21d3`.
+- Physical Classic ESP32 save/reboot/reload remains required. The CT status page already exposes APPLICATION task stack high-water; inspect it before and after the profile update. The worker stack is 4096 bytes and `saveProfiles()` has a 1376-byte scratch buffer, so stack margin must be measured rather than assumed.
+- Defect remains open until exact-head CI and physical NVS persistence are confirmed.
