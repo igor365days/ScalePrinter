@@ -3,6 +3,12 @@
 #include "scale_stream_decoder.h"
 namespace scaleprinter {
 enum class ScaleRequestState : uint8_t { IDLE, WAIT_ACK, SEND_REQUEST, WAIT_FRAME, COMPLETE, TIMEOUT, ERROR };
+
+// CAS PR-II REQUEST exchange bytes confirmed by the captured protocol:
+// controller -> scale: 05; scale -> controller: 06; controller -> scale: 11.
+static const uint8_t SCALE_PRII_REQUEST_START_COMMAND = 0x05;
+static const uint8_t SCALE_PRII_REQUEST_ACK = 0x06;
+static const uint8_t SCALE_PRII_REQUEST_WEIGHT_COMMAND = 0x11;
 // Compatibility deadline copied from the legacy ScalePrinter v0.8 implementation.
 static const uint32_t SCALE_REQUEST_TIMEOUT_MS = 5000;
 class ScalePRIIRequest {
@@ -42,7 +48,7 @@ public:
     bool feed(uint8_t byte, uint32_t now, ScaleWeightResult& result) {
         tick(now);
         if (state_ == ScaleRequestState::WAIT_ACK) {
-            if (byte == 0x06) state_ = ScaleRequestState::SEND_REQUEST;
+            if (byte == SCALE_PRII_REQUEST_ACK) state_ = ScaleRequestState::SEND_REQUEST;
             return false;
         }
         if (state_ != ScaleRequestState::WAIT_FRAME) return false;
