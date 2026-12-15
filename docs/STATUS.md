@@ -235,3 +235,10 @@ The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HAN
 - Replaced the profile-page button's generic action binding with a dedicated handler. It now submits `scale-read`, polls `/application/weight-status` for up to 12 seconds, and displays the returned weight plus ACK/frame/timeout/error status without reloading.
 - Added `tests/native/test_profile_request_button.js` and included it in native CI. Exact-head native and both-target integration CI are required before delivery.
 - No UART command sequence, parser, frame format, CT API or storage format changed.
+
+## REQUEST read button follow-up — CI status (2026-12-15)
+
+- APPLICATION branch head: `e0f64d37c81f4e9c2fadcbae1b667c7fffd1fa98`.
+- Native tests including the new profile-page REQUEST button regression: PASS, run `49528665620`.
+- Integrated Classic ESP32 + ESP32-C3 build: run `49528665670` is still in progress at the Espressif Arduino core installation step. No compile result is available yet.
+- Physical validation of the corrected `/scale-profiles` button is pending. The previous user-confirmed REQUEST persistence on both boards remains valid.
