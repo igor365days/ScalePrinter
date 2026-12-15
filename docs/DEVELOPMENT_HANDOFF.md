@@ -289,3 +289,12 @@ Fix on `fix/request-mode-selection`: the profile page now has a dedicated `scale
 - Added native coverage for both timeout phases. Native CI PASS on exact application commit `b95b2830daf6875f95a289cdc62dbe2c4e2e6fae`; integrated Classic ESP32 + ESP32-C3 build is running (`49531987417`).
 - The next physical observation on this diagnostic build will identify whether the scale does not acknowledge the request or acknowledges but sends a frame that is not being accepted. Also verify that the physical scale itself is configured for request transmission; the application setting alone does not switch the scale's own operating mode.
 - No UART pins, baud rate, parity, stop bits, command bytes, parser, frame format, or CT API were changed in this diagnostic iteration.
+
+## REQUEST diagnostics build — CI and package (2026-12-15)
+
+- Diagnostic code SHA: `b95b2830daf6875f95a289cdc62dbe2c4e2e6fae`; CT SHA: `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Native tests including both REQUEST timeout-phase assertions and UI diagnostics: PASS, run `49531987408`.
+- Integrated firmware compile: PASS for Classic ESP32 and ESP32-C3, run `49531987417`.
+- Compile-time resource profiles: Classic ESP32 Flash 1,259,920 B (64%), static RAM 65,600 B (20%); ESP32-C3 Flash 1,359,773 B (69%), static RAM 56,000 B (17%).
+- Diagnostic package: `ScalePrinter-REQUEST-DIAGNOSTIC-49531987417.zip`; includes both OTA application binaries, exact CT + ScalePrinter source archive, manifest, README and SHA256SUMS. SHA-256 of complete bundle: `3ddb95fe4f1da13b28f03af9abcdc7a575ee2d7f7bc28856713622b5926fd4ee`.
+- The physical REQUEST exchange is not yet fixed or verified. The package retains failure phase and RX diagnostics so the next hardware run identifies whether the initial ACK is missing or the response frame is missing after ACK. Physical scale mode must also be set to request; application profile selection does not reconfigure the scale itself.
