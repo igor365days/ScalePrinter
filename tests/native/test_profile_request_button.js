@@ -34,6 +34,7 @@ assert.match(script, /requestState===6/, "profile page must report REQUEST proto
   };
   let pollCount = 0;
   const context = {
+    URLSearchParams,
     document: { getElementById: (id) => elements[id] || null, addEventListener: () => {} },
     fetch: async (url, options) => {
       if (url === "/application/action") {
