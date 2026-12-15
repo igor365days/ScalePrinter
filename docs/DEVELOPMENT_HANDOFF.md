@@ -331,3 +331,36 @@ Published exact-head artifact:
 Known hardware baseline to preserve: CAS PR-II STABLE wiring/settings ESP32-C3 SuperMini + MAX3232, MAX3232 TXD→GPIO4 (UART RX), RXD→GPIO3 (UART TX), 9600 baud 8N1. REQUEST sequence remains 0x05 → ACK 0x06 → 0x11 → 15-byte response. A missing/malformed/timeout response must not be converted into a zero reading. Physical test results must be reported separately from CI.
 
 PR #10 is still unmerged. These are PR-branch development images, not a main/release firmware package. Do not merge PR #10 without separate explicit authorization.
+
+
+## Run #53 and Classic ESP32 REQUEST-mode persistence report — 2026-12-15
+
+### Delivery pipeline
+
+- Firmware source SHA: `06688fc66a36924545c7bb65b9d223373ad6a731`; CT v1.0.0 SHA: `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Native tests PASS [49485098450](https://github.com/igor365days/ScalePrinter/actions/runs/49485098450).
+- Both integrated firmware targets and package job PASS [49485098412](https://github.com/igor365days/ScalePrinter/actions/runs/49485098412).
+- Delivery artifact ID `16852329126`, expires 2026-12-29. Outer artifact SHA-256 `bce1f1a3046e9283d4fda09297f23a28094ecd7bf6b567014a06be773914b3b1`.
+- OTA C3: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_06688fc6.bin`, SHA-256 `a541441df363158764a23c6473fa86ae0315713236d18c5d2c762c06f3bb221d`.
+- OTA Classic: `CT-v1.0.0_ScalePrinter-vdev_ESP32_06688fc6.bin`, SHA-256 `02f66e72aee7e2ba5ca97f7d665ba1e2032da4d48a3ce35ec094287b9461029e`.
+- Source ZIP: `CT-v1.0.0_ScalePrinter-vdev_SOURCE_06688fc6.zip`, SHA-256 `7c7ab6ee219ef1e987a9587b934d6d0ccc7cb186e1bf75f1a007129b5200f2ac`.
+- Manifest SHA-256 `06dd40d863ca8478b3cf3f825671e7e977c5dd64814ad96586d028e4ae222a77`.
+- Packaging regression now verifies `sha256sum -c SHA256SUMS` from delivery root; all checksum entries and ZIP integrity passed locally.
+
+### Physical observation requiring investigation
+
+User reports: Classic ESP32 firmware does not retain selected scale transmission mode `REQUEST` after saving; ESP32-C3 firmware retains it. Do not mark as fixed until verified on hardware.
+
+Code path reviewed:
+1. Profile page JavaScript submits `profile-update` with 11 pipe-separated fields; REQUEST is enum value 2 and PR-II REQUEST framing is value 3.
+2. `profileEditorUpdate()` parses and validates the full update.
+3. `saveProfiles()` writes an A/B NVS bank and marker via CT COMMON `commonAppStorageWrite` / `commonAppStorageReadResult`.
+4. On successful save, selected profile configuration is reapplied; on failure the old committed profile bank is reloaded.
+
+Local probe against the exact source archive from firmware SHA `fb646d89203f6997777b29ea003cec511808b7fd` passed: update PR-II profile to REQUEST/framing 3, serialize, deserialize, and assert REQUEST/framing retained. This verifies the pure profile-edit and serialization path only; it does not test NVS, worker scheduling, or Classic ESP32 hardware.
+
+Current likely fault boundary is therefore the runtime action/save path or Classic ESP32 NVS state, not a proven parser/enum/serialization defect. Do not guess or change CT storage without evidence.
+
+Next diagnostic: establish whether Classic ESP32's save action returns success and reloads the page with mode reverted, or returns an operation failure. If it fails, capture serial output for `ScalePrinter: profile catalog save failed.` and inspect NVS write/readback results. Compare the selected profile's displayed Parser, Mode and Framing values on both boards. Preserve existing profile data before any storage reset.
+
+PR #10 remains open and unmerged; no merge authorization has been given.
