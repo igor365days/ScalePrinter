@@ -236,6 +236,15 @@ The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HAN
 - Added `tests/native/test_profile_request_button.js` and included it in native CI. Exact-head native and both-target integration CI are required before delivery.
 - No UART command sequence, parser, frame format, CT API or storage format changed.
 
+
+## REQUEST protocol trace on profile page — 2026-12-15
+
+- Implemented a bounded 384-byte APPLICATION-owned ring log, enabled only by the CAS PR-II REQUEST path. It records actual commonUartWrite() return counts for 0x05 and 0x11, every byte returned by commonUartRead(), recognized ACK 0x06, state transitions, frame validation result/weight, UART read/write failures, and phase-specific timeout.
+- /application/weight-status publishes the trace through the existing endpoint. The /scale-profiles page displays it in a fixed-height scrollable field and retains the latest bounded history; no additional endpoint, controller task, timer, polling loop, or dependency was added.
+- The STABLE receive path and CT implementation/API were not changed. UART access remains through CT logical UART functions.
+- Native UI assertions cover log presence, TX/RX/ACK capture wiring, and rendering. Exact-head native and Classic ESP32 + ESP32-C3 integration CI are pending; physical REQUEST exchange remains to be verified.
+- Memory cost: 384 B fixed APPLICATION trace storage plus 384 B in the worker-to-HTTP snapshot. No heap allocation. The snapshot is populated directly to avoid adding a 384-byte local object to the 4 KB APPLICATION worker stack.
+
 ## REQUEST read button follow-up — CI status (2026-12-15)
 
 - APPLICATION branch head: `e0f64d37c81f4e9c2fadcbae1b667c7fffd1fa98`.
