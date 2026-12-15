@@ -1,3 +1,20 @@
+## Authoritative GitHub update — 2026-12-15 (Run #53)
+
+- PR #10 remains open/unmerged, base `main`, firmware source head `06688fc66a36924545c7bb65b9d223373ad6a731`; GitHub reports mergeable.
+- Native tests PASS: [run 49485098450](https://github.com/igor365days/ScalePrinter/actions/runs/49485098450).
+- Integration and delivery packaging PASS for ESP32-C3 and Classic ESP32: [run 49485098412](https://github.com/igor365days/ScalePrinter/actions/runs/49485098412).
+- Packaging fix: SHA256SUMS now stores root-relative paths (for example `firmware/name.bin`) so `sha256sum -c SHA256SUMS` works from the delivery root. Regression test now executes that exact verification.
+- Exact-head delivery artifact ID `16852329126`, name `ScalePrinter-delivery-CT-v1.0.0-APP-vdev-06688fc66a36924545c7bb65b9d223373ad6a731`, expires 2026-12-29. Outer ZIP size 1,862,255 bytes; GitHub artifact digest SHA-256 `bce1f1a3046e9283d4fda09297f23a28094ecd7bf6b567014a06be773914b3b1`.
+- ESP32-C3 OTA: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_06688fc6.bin`, 1,356,528 bytes, SHA-256 `a541441df363158764a23c6473fa86ae0315713236d18c5d2c762c06f3bb221d`.
+- Classic ESP32 OTA: `CT-v1.0.0_ScalePrinter-vdev_ESP32_06688fc6.bin`, 1,256,784 bytes, SHA-256 `02f66e72aee7e2ba5ca97f7d665ba1e2032da4d48a3ce35ec094287b9461029e`.
+- Exact-source ZIP: `CT-v1.0.0_ScalePrinter-vdev_SOURCE_06688fc6.zip`, 294,196 bytes, SHA-256 `7c7ab6ee219ef1e987a9587b934d6d0ccc7cb186e1bf75f1a007129b5200f2ac`.
+- Manifest SHA-256 `06dd40d863ca8478b3cf3f825671e7e977c5dd64814ad96586d028e4ae222a77`. All four SHA256SUMS entries and ZIP integrity independently verified locally.
+- User physical observation: the Classic ESP32 firmware does not retain the selected REQUEST mode after saving, while ESP32-C3 does. Root cause is not yet established. The mode edit, validation and serialized storage round-trip pass a local native probe; investigate the board-specific runtime save/action path before declaring fixed.
+
+Updated: 2026-12-15.
+
+---
+
 ## Authoritative GitHub update — 2026-12-15 (PR #10 conflict resolution and Run #49)
 
 This block supersedes older repository, PR-chain, branch and delivery-state statements below where they differ. GitHub is authoritative.
