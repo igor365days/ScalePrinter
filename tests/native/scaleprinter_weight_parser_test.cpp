@@ -81,7 +81,7 @@ int main()
     assert(requestStatus == 'S');
 
     std::memcpy(invalidFrame, stableFrame, sizeof(invalidFrame));
-    invalidFrame[3] = ' ';
+    invalidFrame[3] = '0';
     invalidFrame[4] = '-';
     requestWeight = 123.0f;
     requestStatus = '?';
