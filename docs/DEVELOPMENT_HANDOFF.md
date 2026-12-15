@@ -254,5 +254,15 @@ Provide direct links to both `.bin` files and the source ZIP, plus the manifest/
 - Important delivery limitation: the integration workflow did not publish a complete source archive. The current binaries are partial development artifacts and must not be described as a complete firmware delivery or stable release.
 - Physical Classic ESP32 validation is the remaining blocker for closing the persistence defect. Install the Classic image, select «По запросу», save, power-cycle and confirm that the selected mode remains. If it does not, capture the bounded serial diagnostic `PROFILE_SAVE_FAILED stage=...`; this identifies the failed repository stage.
 
-- Final stack-pressure mitigation: `loadProfiles()` and `saveProfiles()` now reuse one bounded static scratch buffer instead of placing 1,376 B on the 4 KB APPLICATION worker stack. These operations are sequential in the APPLICATION lifecycle. This adds 1,376 B static RAM; the final exact-head CI resource report must be checked. `clearProfileStorage()` keeps its separate local scratch buffer because it is invoked through the reset path.
+- Final stack-pressure mitigation: `loadProfiles()` and `saveProfiles()` now reuse one bounded static scratch buffer instead of placing 1,376 B on the 4 KB APPLICATION worker stack. These operations are sequential in the APPLICATION lifecycle. This adds 1,376 B static RAM; final exact-head CI passed: Classic ESP32 static RAM 65,592 B and ESP32-C3 static RAM 55,984 B; see the final CI section below. `clearProfileStorage()` keeps its separate local scratch buffer because it is invoked through the reset path.
 
+
+
+## Final REQUEST mode CI and complete development package — 2026-12-15
+
+- Final tested APPLICATION SHA: `b5d293425838972eef2966f02aa38098ff767473`; CT SHA: `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Native tests PASS: run `49524160043`. Integrated firmware compile PASS for Classic ESP32 and ESP32-C3: run `49524160159`.
+- Exact CI artifacts: Classic firmware `16870731456`; ESP32-C3 firmware `16871181093`; complete CT + ScalePrinter source archive `16869703244`. Expire 2026-12-29.
+- Compile-time resources after moving the 1,376-byte scratch buffer to static storage: Classic ESP32 Flash 1,256,196 B (63%), static RAM 65,592 B (20%); ESP32-C3 Flash 1,355,979 B (68%), static RAM 55,984 B (17%). Runtime heap, stack high-water and CPU are not measured by this CI.
+- The complete source archive contains both repositories and a manifest with exact SHAs, toolchain, partition scheme and target FQBNs. The delivery package includes both OTA binaries, source ZIP, manifest, resource profiles and independently verified SHA-256 checksums.
+- Physical Classic ESP32 REQUEST save/power-cycle/reload remains the only required user validation for the reported persistence defect. If the mode still fails to persist, capture the serial diagnostic `PROFILE_SAVE_FAILED stage=...`.
