@@ -342,7 +342,7 @@ inline bool startPRIIRequest(uint32_t now)
     while (drainBudget-- > 0)
         if (commonUartRead(uartHandle) < 0) return false;
     if (staleBacklog) return false;
-    const uint8_t command = 0x05;
+    const uint8_t command = SCALE_PRII_REQUEST_START_COMMAND;
     if (commonUartWrite(uartHandle, &command, 1) != 1) return false;
     if (!priiRequest.begin(now)) return false;
     requestResultPublished = false;
@@ -354,7 +354,7 @@ inline bool servicePRIIRequest(uint32_t now)
     if (!uartReady) return false;
     if (!priiRequest.busy()) return true;
     if (priiRequest.state() == ScaleRequestState::SEND_REQUEST) {
-        const uint8_t command = 0x11;
+        const uint8_t command = SCALE_PRII_REQUEST_WEIGHT_COMMAND;
         if (commonUartWrite(uartHandle, &command, 1) != 1) {
             priiRequest.fail();
             return false;
