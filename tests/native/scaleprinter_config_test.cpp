@@ -1,6 +1,7 @@
 #include <cassert>
 #include "../../applications/scaleprinter/scale_application_config.h"
 #include "../../applications/scaleprinter/scale_profile_model.h"
+#include "../../applications/scaleprinter/scale_profile_editor.h"
 
 using namespace scaleprinter;
 
@@ -49,6 +50,18 @@ int main()
     profiles.profiles[0].mode.value = ScaleTransmissionMode::CONTINUOUS;
     assert(!scaleProfileValid(profiles.profiles[0]));
     assert(!scaleProfileSetValid(profiles));
+
+    // Choosing REQUEST must normalize its protocol dependencies automatically.
+    // Simulate a stale/non-PR-II parser value arriving from the browser.
+    assert(makeDefaultScaleProfileSet(profiles));
+    const char requestUpdate[] = "1|CAS|PR-II|1|9600|8|0|1|0|2|1";
+    assert(profileEditorUpdate(profiles, requestUpdate,
+                               sizeof(requestUpdate) - 1));
+    assert(profiles.profiles[0].mode.value == ScaleTransmissionMode::REQUEST);
+    assert(profiles.profiles[0].parser == ParserId::PRII);
+    assert(profiles.profiles[0].framing.value ==
+           ScaleFraming::PRII_REQUEST_15_BYTE);
+    assert(scaleProfileSetValid(profiles));
 
     config = defaultScaleApplicationConfig();
     config.mode = ScaleTransmissionMode::REQUEST;
