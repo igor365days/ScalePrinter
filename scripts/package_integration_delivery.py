@@ -261,7 +261,10 @@ def main() -> None:
         source_zip,
         manifest_path,
     ]
-    checksum_lines = [f"{sha256(path)}  {path.name}" for path in checksum_files]
+    checksum_lines = [
+        f"{sha256(path)}  {path.relative_to(output_dir).as_posix()}"
+        for path in checksum_files
+    ]
     (output_dir / "SHA256SUMS").write_text(
         "\n".join(checksum_lines) + "\n", encoding="utf-8"
     )
