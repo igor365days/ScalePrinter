@@ -1161,8 +1161,7 @@ inline void appScaleProfilesPage()
             html += ">По запросу</option></select>";
             html += "<input type='hidden' id='profile-framing' name='framing' value='";
             html += static_cast<int>(selected->framing.value);
-            html += "'><p class='profile-meta'>Формат обмена выбирается автоматически в зависимости от модели весов и режима передачи.</p>";
-            html += "<button type='submit'>Сохранить изменения</button></form>";
+            html += "'><button type='submit'>Сохранить изменения</button></form>";
         }
         html += "<p id='profile-action-result' class='info'>Изменения выполняются в APPLICATION worker и сохраняются через A/B Storage.</p>";
     } else {
