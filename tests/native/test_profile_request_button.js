@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const source = fs.readFileSync("applications/scaleprinter/ct_application_binding.h", "utf8");
+const applicationSource = fs.readFileSync("applications/scaleprinter/scaleprinter_application.h", "utf8");
 const line = source.split("\n").find((value) =>
   value.includes("const requestButton=document.getElementById('profile-scale-read-button')")
 );
@@ -22,7 +23,7 @@ assert.match(source, /id='profile-request-log'/,
   "profile page must provide a bounded REQUEST protocol log");
 assert.match(source, /requestDiagnostic/,
   "weight-status endpoint must publish the REQUEST trace");
-assert.match(source, /appendPRIIRequestDiagnostic\("TX 05 n=%d"/,
+assert.match(applicationSource, /appendPRIIRequestDiagnostic\("TX 05 n=%d"/,
   "REQUEST trace must record the actual initial UART write count");
 assert.match(source, /appendPRIIRequestDiagnostic\("TX 11 n=%d"/,
   "REQUEST trace must record the actual follow-up UART write count");
