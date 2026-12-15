@@ -800,8 +800,11 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
         return true;
     }
 
-    if (uartWasRunning &&
-        !scaleprinter::startUart()) {
+    // The worker must leave every successfully saved, supported profile in
+    // an active runtime state. Do not gate reacquisition on the pre-edit
+    // uartReady snapshot: a previously unavailable/stale UART must recover
+    // here without requiring a controller reboot.
+    if (!scaleprinter::startUart()) {
         commonReportApplicationState(
             ApplicationLifecycleState::FAULTED,
             scaleprinter::ERROR_UART_ACQUIRE
@@ -809,8 +812,7 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
         return false;
     }
 
-    if (uartWasRunning)
-        commonReportApplicationState(ApplicationLifecycleState::RUNNING, 0);
+    commonReportApplicationState(ApplicationLifecycleState::RUNNING, 0);
     return true;
 }
 
