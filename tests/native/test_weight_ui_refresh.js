@@ -37,6 +37,8 @@ assert.doesNotMatch(source, /<label>Parser[^<]*<\/label><select name='parser'>/,
   "profile editor must not expose parser selection");
 assert.doesNotMatch(source, /Parser:|Framing:/,
   "profile cards must not reveal internal parser or framing fields");
+assert.doesNotMatch(source, /Формат обмена/,
+  "profile editor must not mention internal frame-format concepts");
 assert.match(source, /function updateAutomaticSettings\(\)/,
   "mode changes must resolve internal protocol settings automatically");
 assert.match(source, /if\(mode.value==='2'\)\{parser.value='0';framing.value='3';\}/,
