@@ -175,7 +175,11 @@ inline bool profileEditorUpdate(ScaleProfileSet& set,
             payload + starts[1], lengths[1]) ||
         !profileEditorSetText(candidate.model, sizeof(candidate.model),
             payload + starts[2], lengths[2])) return false;
-    candidate.parser = static_cast<ParserId>(parser);
+    // REQUEST mode is currently implemented by the PR-II request protocol.
+    // Selecting it is an application-level choice: resolve its parser
+    // automatically instead of silently falling back to STABLE in the UI.
+    candidate.parser = mode == static_cast<uint8_t>(ScaleTransmissionMode::REQUEST)
+        ? ParserId::PRII : static_cast<ParserId>(parser);
     candidate.parserDefined = true;
     candidate.baud.value = baud;
     candidate.baud.defined = true;
@@ -195,7 +199,10 @@ inline bool profileEditorUpdate(ScaleProfileSet& set,
     candidate.mode.value = static_cast<ScaleTransmissionMode>(mode);
     candidate.mode.defined = true;
     candidate.mode.source = ProfileValueSource::PROFILE;
-    candidate.framing.value = static_cast<ScaleFraming>(framing);
+    candidate.framing.value =
+        mode == static_cast<uint8_t>(ScaleTransmissionMode::REQUEST)
+            ? ScaleFraming::PRII_REQUEST_15_BYTE
+            : static_cast<ScaleFraming>(framing);
     candidate.framing.defined = true;
     candidate.framing.source = ProfileValueSource::PROFILE;
     if (!scaleProfileValid(candidate)) return false;
