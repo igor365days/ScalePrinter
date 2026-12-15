@@ -215,3 +215,5 @@ The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HAN
 - The current integration workflow does not create the required complete CT + ScalePrinter source archive. Therefore the firmware delivery set is partial development output, not a complete delivery package.
 - Physical Classic ESP32 REQUEST persistence after power cycle remains unverified. Install the Classic image, select «По запросу», save, power-cycle, and verify that REQUEST remains selected. Record the serial `PROFILE_SAVE_FAILED stage=...` diagnostic if saving fails.
 
+- Follow-up resource mitigation: moved the bounded profile serialization scratch buffer out of the 4 KB APPLICATION worker stack into one shared static APPLICATION buffer. Load/save are sequential in the APPLICATION lifecycle; reset cleanup retains its separate local buffer. This adds 1,376 B static RAM and reduces peak worker-stack demand. Exact-head CI is pending for this final code change.
+
