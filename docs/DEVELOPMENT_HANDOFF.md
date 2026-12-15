@@ -116,3 +116,44 @@ Before ending a substantial iteration, save code/docs/tests to GitHub, refresh S
 - Compile-time resource profile: C3 Flash 1,355,737 B (68%), Static RAM 54,608 B (16%); Classic Flash 1,256,000 B (63%), Static RAM 64,216 B (19%). Runtime heap/largest block/stack/CPU remain unmeasured.
 - Local firmware package `/mnt/data/ScalePrinter-firmware-PR7-97c063cd.zip`, SHA-256 `3ae77493e90f978b34099e906974fcc527cfe2c1114dbb264535f98162e5e99b`; includes app-only and merged 4 MiB images, bootloader, partition tables, compile logs, resource profiles and SHA256SUMS. Development build only, not a stable release.
 - Current next work: inspect and improve the application-level request UI test coverage if warranted; physical PR-II REQUEST validation remains required. Then physical live-weight refresh, HPRT HD600, full application recovery checklist and runtime resource measurements.
+
+
+## Continuation update — profile editor usability follow-up (2026-12-14)
+
+The user tested PR-II REQUEST configuration and correctly identified the previous editor as non-user-friendly: it exposed an internal framing selector and allowed an invalid mode/framing combination. The previous «Операция не выполнена» message did not explain the cause.
+
+Changes on `fix/profile-editor-auto-framing` (stacked on `fix/prii-request-zero-reading`, PR #7):
+- Mode labels are now «По стабилизации веса» and «По запросу».
+- Frame format is no longer a user-facing selector; it is submitted as a hidden field.
+- Changing mode selects compatible framing automatically: PR-II REQUEST → PR-II 15-byte; PR-II STABLE → CRLF three lines; non-PR-II stable → CRLF line.
+- REQUEST option is disabled for non-PR-II parsers; switching parser away from PR-II falls back to STABLE.
+- Native UI regression assertions added. Workflow PR base filters include PR #7 branch so native and both-target integration CI can run on the follow-up PR.
+- CI has not yet been observed for this new branch. Do not claim the change validated until native and integration runs pass.
+- No CT code, public API, UART sequence, parser behavior, storage format, task, timer, polling or dependency changed.
+
+Next: open/review PR #8 against PR #7 branch, verify native and ESP32-C3/Classic ESP32 integration CI, then continue with physical PR-II REQUEST tests. Do not merge without explicit approval.
+
+
+## Profile editor UX follow-up — CI completed (2026-12-14)
+
+Final source HEAD: `e9162446a78dc5468a30314138b9e50955a9f2ef`, branch `fix/profile-editor-auto-framing`, stacked PR #8 on PR #7.
+
+CI:
+- Native tests PASS: run `49291242181` (#50).
+- Integrated CT v1.0.0 firmware compile PASS for ESP32-C3 and Classic ESP32: run `49291242318` (#26).
+- Initial integration run #25 failed at C++ compilation due to a quote in an inline JS selector; changed selector to unquoted attribute value and reran. Final run #26 passes both targets.
+
+Resource profiles:
+- ESP32-C3 Flash 1,356,379 B (68%); Static RAM 54,608 B (16%).
+- Classic ESP32 Flash 1,256,640 B (63%); Static RAM 64,216 B (19%).
+- Artifacts: ESP32-C3 `16752499559`, Classic ESP32 `16753803078`, expire 2026-12-28.
+- CT SHA: `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+
+Next:
+1. If needed, retrieve the matching firmware artifacts from run #26; they are development artifacts, not a stable release.
+2. User should validate the profile page: PR-II REQUEST selection, automatic 15-byte framing, save and reload persistence, STABLE selection, and mode change behavior. Confirm visible format selector is absent.
+3. Perform physical CAS PR-II REQUEST tests (valid nonzero, actual zero if transmitted, no response/timeout, retry after timeout/error).
+4. Measure runtime heap/minimum/largest free block/stack high-water/CPU on both targets.
+5. Physical HPRT HD600 testing remains outstanding.
+
+Do not merge PR #8 or any stacked PR without explicit user approval. Firmware compilation is not hardware validation.
