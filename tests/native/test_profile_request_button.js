@@ -31,6 +31,14 @@ assert.match(applicationSource, /appendPRIIRequestDiagnostic\("RX %02X"/,
   "REQUEST trace must record every byte actually read");
 assert.match(applicationSource, /appendPRIIRequestDiagnostic\("ACK 06"/,
   "REQUEST trace must identify a validated ACK");
+const profileAction = source.slice(
+  source.indexOf("inline bool scalePrinterHandleWebActionCommand"),
+  source.indexOf("inline bool appHandleWebAction")
+);
+assert.match(profileAction, /if \(!scaleprinter::startUart\(\)\)/,
+  "successful profile save must reacquire UART even when it was not ready before the edit");
+assert.match(profileAction, /ApplicationLifecycleState::FAULTED,[\s\S]*?scaleprinter::ERROR_UART_ACQUIRE/,
+  "UART reacquisition failure must be reported and must not return success");
 assert.match(script, /requestState===4/, "profile page must detect a completed REQUEST response");
 assert.match(script, /requestState===5/, "profile page must report REQUEST timeout");
 assert.match(script, /requestState===6/, "profile page must report REQUEST protocol errors");
