@@ -163,9 +163,13 @@ int main()
     fakeStorageFailWriteKey = "sp_active";
     uint32_t failedGeneration = savedGeneration;
     uint8_t failedBank = savedBank;
+    ScaleProfileSaveStage failedStage = ScaleProfileSaveStage::NONE;
     assert(!saveScaleProfileSet(profiles, storageScratch,
                                 sizeof(storageScratch), savedGeneration,
-                                savedBank, failedGeneration, failedBank));
+                                savedBank, failedGeneration, failedBank,
+                                &failedStage));
+    assert(failedStage == ScaleProfileSaveStage::ACTIVE_MARKER);
+    assert(strcmp(scaleProfileSaveStageText(failedStage), "active-marker") == 0);
     assert(failedGeneration == savedGeneration);
     assert(failedBank == savedBank);
     fakeStorageFailWriteKey = nullptr;
