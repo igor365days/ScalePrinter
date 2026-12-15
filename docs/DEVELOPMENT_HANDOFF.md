@@ -178,3 +178,14 @@ Do not merge PR #8 or any stacked PR without explicit user approval. Firmware co
 - Scope limit: fake CT Storage proves APPLICATION serialization and transactional repository logic, not the concrete Preferences/NVS implementation or physical persistence.
 - Next: obtain exact-head native/integration CI; inspect `/status` APPLICATION stack high-water on Classic ESP32 before and after profile save; physically select REQUEST, save, power-cycle, and verify REQUEST + PRII + 15-byte framing after reload. Do not close the defect before physical confirmation.
 - Resource point for investigation: CT APPLICATION worker stack is 4096 bytes; `saveProfiles()` allocates a 1376-byte scratch buffer on that stack. This is a measurement target, not an established failure cause.
+
+
+## Confirmed platform-specific REQUEST persistence failure — 2026-12-15
+
+- Physical/user-reported result: ESP32-C3 changes and retains the selected REQUEST mode; Classic ESP32 does not retain the selected REQUEST mode.
+- This narrows the open defect to a Classic ESP32-specific execution/storage path or target-specific firmware/runtime difference. It is not evidence that the shared profile editor/repository logic is fully correct on hardware.
+- The native persistence round-trip test uses a fake CT Storage backend. It cannot validate the concrete Preferences/NVS implementation, flash partition state, or Classic ESP32 runtime behavior.
+- Previous CI PASS evidence is for earlier branch HEAD 44e6dd96952756f4e8bf3d489914226ed1ac21d3; exact current HEAD CI is still pending.
+- Next diagnostic must identify the failing boundary on Classic ESP32: whether the update action reaches the APPLICATION worker; whether profileEditorUpdate() produces REQUEST + PRII + 15-byte framing; whether saveProfiles() is entered and returns success; which CT storage operation fails (inactive-bank write, readback, or active marker); and what loadProfiles() returns after reboot.
+- Do not change protocol, NVS key names, storage format, or CT API speculatively. Add bounded stage/error diagnostics and a Classic-target regression only after the failure point is isolated.
+- ESP32-C3 remains the positive hardware control; run the same diagnostic sequence on both targets and compare stage results.
