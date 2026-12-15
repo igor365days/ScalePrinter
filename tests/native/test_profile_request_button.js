@@ -25,8 +25,7 @@ assert.match(script, /requestState===5/,
   "profile page must report REQUEST timeout");
 assert.match(script, /requestState===6/,
   "profile page must report REQUEST protocol errors");
-assert.doesNotMatch(
-  source.match(/html \+= ("<script>.*const edit=document.getElementById\('profile-edit-form'\).*<\\/script>");$/)?.[1] || "",
+$/)?.[1] || "",
   /data-profile-action='scale-read'/,
   "REQUEST read must not use the generic profile action handler that reloads the page"
 );
