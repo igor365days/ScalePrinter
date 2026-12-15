@@ -164,3 +164,13 @@ Read `docs/DEVELOPMENT_HANDOFF.md`, then this file and CT `docs/STATUS.md`. Rech
 - Next diagnostic must identify the failing boundary on Classic ESP32: whether the update action reaches the APPLICATION worker; whether profileEditorUpdate() produces REQUEST + PRII + 15-byte framing; whether saveProfiles() is entered and returns success; which CT storage operation fails (inactive-bank write, readback, or active marker); and what loadProfiles() returns after reboot.
 - Do not change protocol, NVS key names, storage format, or CT API speculatively. Add bounded stage/error diagnostics and a Classic-target regression only after the failure point is isolated.
 - ESP32-C3 remains the positive hardware control; run the same diagnostic sequence on both targets and compare stage results.
+
+
+## REQUEST mode UI and persistence diagnostics — 2026-12-15
+
+- The profile editor no longer exposes internal parser selection. The selected profile's parser is retained as a hidden application value; selecting «По запросу» forces the internal PR-II implementation and its request framing.
+- Profile cards no longer display parser/framing identifiers or numeric mode values. They display the user-facing mode name and serial speed.
+- The UI regression test now asserts that parser/framing are not exposed and that REQUEST resolves its internal settings automatically.
+- The profile repository now returns an optional failure stage. saveProfiles() emits one bounded serial diagnostic identifying serialization, inactive-bank write, readback, CRC verification, or active-marker failure.
+- This diagnostic does not itself establish the Classic ESP32 failure stage. Exact-head native/integrated CI and physical Classic ESP32 save/power-cycle validation remain required.
+- No CT implementation, NVS key, storage format, UART sequence, or scale protocol was changed.
