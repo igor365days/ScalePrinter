@@ -254,3 +254,5 @@ Provide direct links to both `.bin` files and the source ZIP, plus the manifest/
 - Important delivery limitation: the integration workflow did not publish a complete source archive. The current binaries are partial development artifacts and must not be described as a complete firmware delivery or stable release.
 - Physical Classic ESP32 validation is the remaining blocker for closing the persistence defect. Install the Classic image, select «По запросу», save, power-cycle and confirm that the selected mode remains. If it does not, capture the bounded serial diagnostic `PROFILE_SAVE_FAILED stage=...`; this identifies the failed repository stage.
 
+- Final stack-pressure mitigation: `loadProfiles()` and `saveProfiles()` now reuse one bounded static scratch buffer instead of placing 1,376 B on the 4 KB APPLICATION worker stack. These operations are sequential in the APPLICATION lifecycle. This adds 1,376 B static RAM; the final exact-head CI resource report must be checked. `clearProfileStorage()` keeps its separate local scratch buffer because it is invoked through the reset path.
+
