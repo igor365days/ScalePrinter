@@ -124,6 +124,10 @@ int main() {
 
     // The PR-II request state machine accepts a real zero frame as a new
     // measurement, but only after ACK and the explicit 0x11 request phase.
+    static_assert(SCALE_PRII_REQUEST_START_COMMAND == 0x05, "CAS PR-II request start command");
+    static_assert(SCALE_PRII_REQUEST_ACK == 0x06, "CAS PR-II ACK");
+    static_assert(SCALE_PRII_REQUEST_WEIGHT_COMMAND == 0x11, "CAS PR-II weight command");
+
     ScalePRIIRequest request;
     ScaleWeightResult requested = {};
     assert(request.begin(100));
