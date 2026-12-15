@@ -31,6 +31,30 @@ enum class ScaleProfileLoadResult : uint8_t
     STORAGE_ERROR
 };
 
+enum class ScaleProfileSaveStage : uint8_t
+{
+    NONE,
+    INVALID_ARGUMENT,
+    SERIALIZE,
+    BANK_WRITE,
+    BANK_READBACK,
+    BANK_VERIFY,
+    ACTIVE_MARKER
+};
+
+inline const char* scaleProfileSaveStageText(ScaleProfileSaveStage stage)
+{
+    switch (stage) {
+        case ScaleProfileSaveStage::INVALID_ARGUMENT: return "invalid-argument";
+        case ScaleProfileSaveStage::SERIALIZE: return "serialize";
+        case ScaleProfileSaveStage::BANK_WRITE: return "bank-write";
+        case ScaleProfileSaveStage::BANK_READBACK: return "bank-readback";
+        case ScaleProfileSaveStage::BANK_VERIFY: return "bank-verify";
+        case ScaleProfileSaveStage::ACTIVE_MARKER: return "active-marker";
+        default: return "none";
+    }
+}
+
 static const char SCALE_PROFILE_BANK_A_KEY[] = "sp_prof_a";
 static const char SCALE_PROFILE_BANK_B_KEY[] = "sp_prof_b";
 static const char SCALE_PROFILE_ACTIVE_KEY[] = "sp_active";
@@ -97,12 +121,17 @@ inline ScaleProfileLoadResult loadScaleProfileSet(
 inline bool saveScaleProfileSet(const ScaleProfileSet& source,
                                 uint8_t* scratch, size_t scratchCapacity,
                                 uint32_t currentGeneration, uint8_t currentBank,
-                                uint32_t& savedGeneration, uint8_t& savedBank)
+                                uint32_t& savedGeneration, uint8_t& savedBank,
+                                ScaleProfileSaveStage* failedStage = nullptr)
 {
+    if (failedStage != nullptr) *failedStage = ScaleProfileSaveStage::NONE;
     savedGeneration = currentGeneration;
     savedBank = currentBank;
     if (scratch == nullptr || scratchCapacity < SCALE_PROFILE_STORAGE_MAX ||
-        currentBank > 1) return false;
+        currentBank > 1) {
+        if (failedStage != nullptr) *failedStage = ScaleProfileSaveStage::INVALID_ARGUMENT;
+        return false;
+    }
 
     uint32_t nextGeneration = currentGeneration + 1;
     if (nextGeneration == 0) nextGeneration = 1;
@@ -111,18 +140,26 @@ inline bool saveScaleProfileSet(const ScaleProfileSet& source,
 
     size_t encodedLength = 0;
     if (!serializeScaleProfileSet(source, nextGeneration, scratch,
-                                  scratchCapacity, encodedLength)) return false;
+                                  scratchCapacity, encodedLength)) {
+        if (failedStage != nullptr) *failedStage = ScaleProfileSaveStage::SERIALIZE;
+        return false;
+    }
     const uint32_t expectedCrc = scaleProfileCrc32(scratch, encodedLength - 4);
 
     if (!commonAppStorageWrite(scaleProfileBankKey(targetBank), scratch,
-                               encodedLength)) return false;
+                               encodedLength)) {
+        if (failedStage != nullptr) *failedStage = ScaleProfileSaveStage::BANK_WRITE;
+        return false;
+    }
 
     size_t verifiedLength = 0;
     const CommonAppStorageReadResult verifyResult = commonAppStorageReadResult(
         scaleProfileBankKey(targetBank), scratch, scratchCapacity, verifiedLength);
     if (verifyResult != CommonAppStorageReadResult::OK ||
-        verifiedLength != encodedLength)
+        verifiedLength != encodedLength) {
+        if (failedStage != nullptr) *failedStage = ScaleProfileSaveStage::BANK_READBACK;
         return false;
+    }
 
     const uint32_t verifiedBodyCrc =
         scaleProfileCrc32(scratch, verifiedLength - SCALE_PROFILE_STORAGE_CRC_BYTES);
@@ -133,12 +170,17 @@ inline bool saveScaleProfileSet(const ScaleProfileSet& source,
         (static_cast<uint32_t>(scratch[crcOffset + 2]) << 16) |
         (static_cast<uint32_t>(scratch[crcOffset + 3]) << 24);
     if (verifiedBodyCrc != expectedCrc ||
-        storedReadbackCrc != verifiedBodyCrc)
+        storedReadbackCrc != verifiedBodyCrc) {
+        if (failedStage != nullptr) *failedStage = ScaleProfileSaveStage::BANK_VERIFY;
         return false;
+    }
 
     uint8_t marker = targetBank;
     if (!commonAppStorageWrite(SCALE_PROFILE_ACTIVE_KEY, &marker,
-                               sizeof(marker))) return false;
+                               sizeof(marker))) {
+        if (failedStage != nullptr) *failedStage = ScaleProfileSaveStage::ACTIVE_MARKER;
+        return false;
+    }
 
     savedGeneration = nextGeneration;
     savedBank = targetBank;
