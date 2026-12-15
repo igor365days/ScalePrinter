@@ -242,3 +242,4 @@ The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HAN
 - Native tests including the new profile-page REQUEST button regression: PASS, run `49528665620`.
 - Integrated Classic ESP32 + ESP32-C3 build: run `49528665670` is still in progress at the Espressif Arduino core installation step. No compile result is available yet.
 - Physical validation of the corrected `/scale-profiles` button is pending. The previous user-confirmed REQUEST persistence on both boards remains valid.
+
