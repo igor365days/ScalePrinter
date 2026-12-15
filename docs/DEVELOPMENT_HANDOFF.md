@@ -167,3 +167,14 @@ Do not merge PR #8 or any stacked PR without explicit user approval. Firmware co
 - Backend `profileEditorUpdate()` independently forces PR-II parser and PR-II 15-byte framing whenever REQUEST is submitted. This prevents a stale/inconsistent form payload from causing a silent fallback to STABLE.
 - Native regression test covers REQUEST submitted with parser=1 and framing=1; it asserts persisted profile model becomes REQUEST + PR-II + PR-II 15-byte framing.
 - Pending: run native tests and CT integration builds for ESP32-C3 + Classic ESP32; inspect CI; then physical Classic ESP32 save/reload verification. Do not claim hardware persistence is fixed until that physical check passes.
+
+
+## REQUEST profile persistence round-trip regression — 2026-12-15
+
+- Added a native repository-cycle test to `tests/native/scaleprinter_config_test.cpp`. It starts from a default profile set, submits REQUEST with stale/non-PR-II parser and stable framing values, then exercises `saveScaleProfileSet()` against a fake implementation of the CT Storage API.
+- The test verifies inactive-bank write, readback/CRC validation, active-bank marker, simulated reboot, reload, and all three persisted fields: REQUEST, PR-II parser, PR-II 15-byte framing.
+- It also forces the active-marker write to fail on a subsequent save and confirms the old committed bank remains authoritative after reload.
+- Test commit: `3926ba44ce8cc24fb2f26b6cbef0365f2508003d`. CI for this exact commit is pending/not yet observed. Previous PASS runs 49502040579 and 49502040508 apply to the earlier head `44e6dd96952756f4e8bf3d489914226ed1ac21d3` only.
+- Scope limit: fake CT Storage proves APPLICATION serialization and transactional repository logic, not the concrete Preferences/NVS implementation or physical persistence.
+- Next: obtain exact-head native/integration CI; inspect `/status` APPLICATION stack high-water on Classic ESP32 before and after profile save; physically select REQUEST, save, power-cycle, and verify REQUEST + PRII + 15-byte framing after reload. Do not close the defect before physical confirmation.
+- Resource point for investigation: CT APPLICATION worker stack is 4096 bytes; `saveProfiles()` allocates a 1376-byte scratch buffer on that stack. This is a measurement target, not an established failure cause.
