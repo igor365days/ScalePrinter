@@ -1,3 +1,28 @@
+## Authoritative GitHub update — 2026-12-15 (PR #10 conflict resolution and Run #49)
+
+This block supersedes older repository, PR-chain, branch and delivery-state statements below where they differ. GitHub is authoritative.
+
+- ScalePrinter `main`: `b36caabf3a0cdc2445d4c2695edc2fc1e4b831c7` (unchanged during PR #10 conflict resolution).
+- CT `main`: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`; integration consumes immutable CT v1.0.0 at `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- PRs #4–#9 are merged. PR #10 remains open and unmerged, base `main`, branch `feat/reproducible-build-delivery`, head `fb646d89203f6997777b29ea003cec511808b7fd`; GitHub reports `mergeable=true`.
+- PR #10 conflict resolution used a two-parent merge commit with parents prior PR head `f0d2d749185776d98376bf6e2cc9b529f066ab44` and main `b36caabf3a0cdc2445d4c2695edc2fc1e4b831c7`. No force-push or main-ref movement.
+- PR #10 diff against main contains six files: the two CI workflows, this STATUS, DEVELOPMENT_HANDOFF, `scripts/package_integration_delivery.py`, and `tests/native/test_package_integration_delivery.py`.
+- Native tests PASS on exact head: [run 49480828999](https://github.com/igor365days/ScalePrinter/actions/runs/49480828999).
+- CT + APPLICATION integration and delivery packaging PASS on exact head: [run 49480829055](https://github.com/igor365days/ScalePrinter/actions/runs/49480829055). ESP32-C3, Classic ESP32 and package job all succeeded.
+- Complete delivery artifact ID `16851397563`, name `ScalePrinter-delivery-CT-v1.0.0-APP-vdev-fb646d89203f6997777b29ea003cec511808b7fd`, expires 2026-12-29. Outer ZIP size 1,860,032 bytes; SHA-256 `de91f3840bde113a9790b4e812bc78a1179292cedf36d9a5c0a862d70bf9a338`.
+- Exact source pair: CT v1.0.0 `a3d1a04750645f57495f899e94c1abcf6bb525f2`; ScalePrinter dev `fb646d89203f6997777b29ea003cec511808b7fd`. Toolchain Arduino CLI 1.6.0, Espressif Arduino core 3.3.12, partition `min_spiffs`.
+- OTA ESP32-C3: `CT-v1.0.0_ScalePrinter-vdev_ESP32-C3_fb646d89.bin`, 1,356,528 bytes, SHA-256 `1323370ab91147f2363d12baaaa65f2e9befc23d0247999de313897ed6fa079b`.
+- OTA Classic ESP32: `CT-v1.0.0_ScalePrinter-vdev_ESP32_fb646d89.bin`, 1,256,784 bytes, SHA-256 `4ca196cde551f07405961252c795f46d2769c6a2abce308023cd543748a1bc78`.
+- Common source ZIP: `CT-v1.0.0_ScalePrinter-vdev_SOURCE_fb646d89.zip`, 291,988 bytes, SHA-256 `06b9c5fa100f68a9e35acdd6074d39476331f1613581f09eca18d52d951f4516`.
+- Manifest SHA-256 `44af2b8a7e9df3271fbba87ebe846c9a0ed5b293f8991ca442f809843b895a5e`. The outer artifact checksum, both firmware checksums, source ZIP checksum and manifest checksum were recomputed locally; outer and nested ZIP integrity passed. The source ZIP contains 115 entries.
+- Both firmware files are Arduino application `.ino.bin` OTA images, not merged/full-flash packages. This is a development build from an open PR branch, not a main/release build.
+- Compile-time resource profiles: ESP32-C3 Flash 1,356,379 B (68%), Static RAM 54,608 B (16%); Classic ESP32 Flash 1,256,640 B (63%), Static RAM 64,216 B (19%). These are compiler reports, not runtime measurements.
+- Physical CAS PR-II REQUEST, browser live-weight refresh/profile save-reload, HPRT HD600 print, and runtime heap/minimum heap/largest block/APP stack high-water/CPU tests remain unverified.
+
+Updated: 2026-12-15.
+
+---
+
 # ScalePrinter — current status
 
 
