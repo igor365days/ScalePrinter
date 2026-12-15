@@ -63,9 +63,22 @@ inline bool saveProfiles()
     uint8_t scratch[SCALE_PROFILE_STORAGE_MAX] = {};
     uint32_t savedGeneration = profileStorageGeneration;
     uint8_t savedBank = profileStorageActiveBank;
+    ScaleProfileSaveStage failedStage = ScaleProfileSaveStage::NONE;
     if (!saveScaleProfileSet(applicationProfiles, scratch, sizeof(scratch),
                              profileStorageGeneration, profileStorageActiveBank,
-                             savedGeneration, savedBank)) return false;
+                             savedGeneration, savedBank, &failedStage)) {
+        Serial.printf("ScalePrinter PROFILE_SAVE_FAILED stage=%s board=%s\\n",
+            scaleProfileSaveStageText(failedStage),
+#if defined(CONFIG_IDF_TARGET_ESP32)
+            "classic-esp32"
+#elif defined(CONFIG_IDF_TARGET_ESP32C3)
+            "esp32-c3"
+#else
+            "unknown"
+#endif
+        );
+        return false;
+    }
     profileStorageGeneration = savedGeneration;
     profileStorageActiveBank = savedBank;
     return true;
