@@ -34,9 +34,10 @@ public:
     void tick(uint32_t now) {
         if ((state_ == ScaleRequestState::WAIT_ACK ||
              state_ == ScaleRequestState::WAIT_FRAME) &&
-            static_cast<uint32_t>(now - phaseStartedAt_) >= SCALE_REQUEST_TIMEOUT_MS)
+            static_cast<uint32_t>(now - phaseStartedAt_) >= SCALE_REQUEST_TIMEOUT_MS) {
             timeoutPhase_ = state_;
             state_ = ScaleRequestState::TIMEOUT;
+        }
     }
     bool feed(uint8_t byte, uint32_t now, ScaleWeightResult& result) {
         tick(now);
