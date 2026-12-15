@@ -373,7 +373,6 @@ inline bool receiveAvailableBytes()
         const int value = commonUartRead(uartHandle);
         if (value < 0) return false;
         const uint8_t received = static_cast<uint8_t>(value);
-        appendPRIIRequestDiagnostic("RX %02X", static_cast<unsigned>(received));
         lastReceivedByte = received;
         recentBytes[recentByteWriteIndex] = received;
         recentByteWriteIndex = static_cast<uint8_t>((recentByteWriteIndex + 1) & 0x0F);
@@ -444,6 +443,7 @@ inline bool servicePRIIRequest(uint32_t now)
         const int value = commonUartRead(uartHandle);
         if (value < 0) return false;
         const uint8_t received = static_cast<uint8_t>(value);
+        appendPRIIRequestDiagnostic("RX %02X", static_cast<unsigned>(received));
         lastReceivedByte = received;
         recentBytes[recentByteWriteIndex] = received;
         recentByteWriteIndex = static_cast<uint8_t>((recentByteWriteIndex + 1) & 0x0F);
