@@ -27,9 +27,9 @@ assert.match(applicationSource, /appendPRIIRequestDiagnostic\("TX 05 n=%d"/,
   "REQUEST trace must record the actual initial UART write count");
 assert.match(applicationSource, /appendPRIIRequestDiagnostic\("TX 11 n=%d"/,
   "REQUEST trace must record the actual follow-up UART write count");
-assert.match(source, /appendPRIIRequestDiagnostic\("RX %02X"/,
+assert.match(applicationSource, /appendPRIIRequestDiagnostic\("RX %02X"/,
   "REQUEST trace must record every byte actually read");
-assert.match(source, /appendPRIIRequestDiagnostic\("ACK 06"/,
+assert.match(applicationSource, /appendPRIIRequestDiagnostic\("ACK 06"/,
   "REQUEST trace must identify a validated ACK");
 assert.match(script, /requestState===4/, "profile page must detect a completed REQUEST response");
 assert.match(script, /requestState===5/, "profile page must report REQUEST timeout");
