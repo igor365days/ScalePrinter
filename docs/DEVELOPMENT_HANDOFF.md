@@ -272,3 +272,10 @@ Provide direct links to both `.bin` files and the source ZIP, plus the manifest/
 User confirmed that REQUEST mode now persists after reboot on both Classic ESP32 and ESP32-C3. Subsequent physical testing exposed a separate UI defect: the «Считать вес» button on `/scale-profiles` used the generic profile-action handler. That handler reloads the page immediately when `scale-read` is accepted, so the page never waits for or displays the asynchronous scale response. The main `/application` page has a separate request-polling handler.
 
 Fix on `fix/request-mode-selection`: the profile page now has a dedicated `scale-read` handler that submits the action, polls `/application/weight-status` for up to 12 seconds, and displays the resulting weight and request state without reloading. Added `tests/native/test_profile_request_button.js` and wired it into native CI. Do not claim this fix validated until exact-head native tests and both-target integration builds pass. Physical confirmation that the profile-page button now returns a reading and prints it remains required. No UART sequence, protocol parser, frame format, CT API or storage format changed.
+
+## REQUEST read button follow-up — current validation status (2026-12-15)
+
+- Current APPLICATION branch head: `e0f64d37c81f4e9c2fadcbae1b667c7fffd1fa98`.
+- Native tests, including `tests/native/test_profile_request_button.js`, PASS: run `49528665620`.
+- Integrated firmware build run `49528665670` is still in progress at Espressif Arduino core installation; no compile result has been observed. Recheck this exact run before delivery.
+- Physical test still required: on `/scale-profiles`, press «Считать вес», confirm live result and expected print. Do not claim physical operation verified from native tests or compile alone.
