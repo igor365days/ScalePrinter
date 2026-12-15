@@ -97,6 +97,15 @@ Do not:
 Before ending a substantial iteration, save code/docs/tests to GitHub, refresh STATUS and this handoff, record exact commits and CI runs, state limitations, and leave a concrete next action.
 
 
+
+## Continuation update — REQUEST protocol trace (2026-12-15)
+
+- Added a fixed 384-byte ring log to the ScalePrinter APPLICATION REQUEST state machine. It records actual UART TX write counts (0x05, 0x11), each actually read RX byte, recognized ACK, state transitions, valid/invalid frame result, parsed weight, UART operation errors and timeout phase.
+- Trace is exposed as a field in the existing /application/weight-status response and rendered in a scrollable preformatted field beside the «Считать вес» button on /scale-profiles.
+- The trace is REQUEST-only. The STABLE receive/parser path, CT source/API, UART configuration and confirmed PR-II command sequence are unchanged. No extra endpoint, controller task, timer or dependency.
+- The bounded ring and snapshot each reserve 384 bytes. Snapshot publication writes directly into the shared snapshot to avoid a large local object on the 4 KB APPLICATION worker stack. No heap allocation.
+- Native test coverage was extended for the trace UI and source instrumentation. Recheck exact live branch HEAD and CI before firmware packaging; do not treat compile success as physical CAS PR-II validation.
+
 ## Continuation update — manual PR-II request UI (2026-12-14)
 
 - User identified that the main `/application` page had no visible request control although the PR-II REQUEST state machine and `scale-read` APPLICATION action already existed.
