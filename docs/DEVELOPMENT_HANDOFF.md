@@ -298,3 +298,25 @@ Fix on `fix/request-mode-selection`: the profile page now has a dedicated `scale
 - Compile-time resource profiles: Classic ESP32 Flash 1,259,920 B (64%), static RAM 65,600 B (20%); ESP32-C3 Flash 1,359,773 B (69%), static RAM 56,000 B (17%).
 - Diagnostic package: `ScalePrinter-REQUEST-DIAGNOSTIC-49531987417.zip`; includes both OTA application binaries, exact CT + ScalePrinter source archive, manifest, README and SHA256SUMS. SHA-256 of complete bundle: `3ddb95fe4f1da13b28f03af9abcdc7a575ee2d7f7bc28856713622b5926fd4ee`.
 - The physical REQUEST exchange is not yet fixed or verified. The package retains failure phase and RX diagnostics so the next hardware run identifies whether the initial ACK is missing or the response frame is missing after ACK. Physical scale mode must also be set to request; application profile selection does not reconfigure the scale itself.
+
+## CAS PR-II REQUEST protocol conformance review — 2026-12-15
+
+Scope explicitly limited to REQUEST. The stable-weight mode is a known-good path and must not be changed; continuous transmission is out of scope.
+
+Source review against the user's experimentally confirmed exchange:
+- Controller sends one byte `0x05`; state machine waits for the exact `0x06` ACK.
+- Only after ACK, APPLICATION sends one byte `0x11`; the request state machine then accepts a fixed 15-byte response.
+- Frame validation checks `01 02`, status `S/U`, seven-byte ASCII weight, `kg`, one uninterpreted byte at offset 12, and `03 04`. The unknown byte is deliberately not assigned meaning.
+- REQUEST UART access uses CT's logical UART API; no direct Arduino Serial access or changes to CT were made.
+- Retry after COMPLETE/TIMEOUT/ERROR is supported; a new transaction drains stale RX bytes before sending the next `0x05`.
+- The exact command bytes are now named protocol constants and asserted in native tests.
+
+Conformance defect found and corrected:
+- The 15-byte frame parser rejected a leading minus sign and values below zero, despite the documented REQUEST capture containing `-0.001` with status `S`.
+- Parser now accepts a single leading minus in the seven-character field, retains decimal point/comma handling and padding validation, and bounds the value symmetrically to ±9999.999 kg.
+- Added parser-level and full REQUEST state-machine regression tests for `-0.001`; malformed sign placement remains rejected.
+
+CI:
+- Native suite passed on intermediate source HEAD `a971a915d8adb4591e2d1244fb962a6a457e9885` (run `49534282595`).
+- Integrated Classic ESP32 + ESP32-C3 build for that intermediate HEAD was still running at the time of this note; final command-constant commits require their own exact-HEAD CI confirmation.
+- This is source-level protocol conformance, not physical confirmation of the scale's response. No stable-mode implementation or continuous mode was changed.
