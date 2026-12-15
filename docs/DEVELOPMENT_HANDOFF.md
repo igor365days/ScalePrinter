@@ -242,3 +242,15 @@ Generate SHA-256 checksums for all files and independently verify them before de
 ### Final response checklist
 
 Provide direct links to both `.bin` files and the source ZIP, plus the manifest/checksum file. State the exact CT and APPLICATION SHAs, CI run, target boards, and whether the package is development or stable release. Report any unperformed runtime or physical tests.
+
+## REQUEST mode implementation CI and test firmware — 2026-12-15
+
+- Tested APPLICATION source: `5d911cf0e606fdb9bd67bd2a228700a4881064c4`.
+- CT source: `a3d1a04750645f57495f899e94c1abcf6bb525f2` (v1.0.0).
+- Native regression suite: PASS, run `49523063759`.
+- Integrated CT + APPLICATION firmware compile: PASS on Classic ESP32 and ESP32-C3, run `49523063643`.
+- Resource report: Classic ESP32 Flash 1,256,352 B / static RAM 64,216 B; ESP32-C3 Flash 1,356,123 B / static RAM 54,608 B. Runtime heap/stack/CPU remain unmeasured.
+- Exact-head OTA images: Classic artifact `16869702365`; ESP32-C3 artifact `16871140138`; expiration 2026-12-29. Delivered filenames, sizes and SHA-256 are in `manifest.json` and `SHA256SUMS.txt`.
+- Important delivery limitation: the integration workflow did not publish a complete source archive. The current binaries are partial development artifacts and must not be described as a complete firmware delivery or stable release.
+- Physical Classic ESP32 validation is the remaining blocker for closing the persistence defect. Install the Classic image, select «По запросу», save, power-cycle and confirm that the selected mode remains. If it does not, capture the bounded serial diagnostic `PROFILE_SAVE_FAILED stage=...`; this identifies the failed repository stage.
+
