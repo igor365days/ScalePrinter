@@ -6,9 +6,11 @@
 
 using namespace scaleprinter;
 
+static const size_t FAKE_STORAGE_BLOB_CAPACITY = 4096;
+
 struct FakeStorageEntry {
     const char* key;
-    uint8_t bytes[COMMON_APP_STORAGE_BLOB_MAX];
+    uint8_t bytes[FAKE_STORAGE_BLOB_CAPACITY];
     size_t length;
     bool present;
 };
@@ -43,7 +45,7 @@ CommonAppStorageReadResult commonAppStorageReadResult(
 bool commonAppStorageWrite(const char* key, const void* source, size_t length)
 {
     if (key == nullptr || source == nullptr || length == 0 ||
-        length > COMMON_APP_STORAGE_BLOB_MAX ||
+        length > FAKE_STORAGE_BLOB_CAPACITY ||
         (fakeStorageFailWriteKey != nullptr &&
          strcmp(key, fakeStorageFailWriteKey) == 0))
         return false;
