@@ -7,7 +7,7 @@ try{
  for(const d of [ct,app,path.join(art,"esp32c3"),path.join(art,"classic-esp32")])fs.mkdirSync(d,{recursive:true});
  fs.writeFileSync(path.join(ct,"ct.ino"),"ct");fs.writeFileSync(path.join(app,"app.h"),"app");
  for(const [target,fqbn] of [["esp32c3","esp32:esp32:esp32c3:PartitionScheme=min_spiffs"],["classic-esp32","esp32:esp32:esp32:PartitionScheme=min_spiffs"]]){
-  const folder=path.join(art,target);fs.writeFileSync(path.join(folder,"firmware.bin"),Buffer.from(target));fs.writeFileSync(path.join(folder,"resource-profile.txt"),"Sketch uses 100 bytes\nGlobal variables use 20 bytes\n");
+  const folder=path.join(art,target);fs.writeFileSync(path.join(folder,"firmware-"+target+".bin"),Buffer.from(target));fs.writeFileSync(path.join(folder,"resource-profile.txt"),"Sketch uses 100 bytes\nGlobal variables use 20 bytes\n");
   fs.writeFileSync(path.join(folder,"application-build-manifest.json"),JSON.stringify({
    application:{name:"ScalePrinter",version:"0.1.0-dev",requested_ref:"b".repeat(40),resolved_commit:"b".repeat(40),branch:"feature/test",pull_request:"12",build_type:"pull_request"},
    ct:{version:"1.0.0",requested_ref:"1405cfc1d135c4bfc281f1be7341e66b5e9f4db3",resolved_commit:"a".repeat(40)},
