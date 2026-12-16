@@ -93,6 +93,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Run APPLICATION metadata generation and contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/native/application_build_metadata_test.js
+          node tests/native/test_application_build_metadata_contract.js
+
       - name: Stage CT + ScalePrinter composition
         shell: bash
         run: |
