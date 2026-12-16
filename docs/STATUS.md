@@ -113,7 +113,7 @@ The main page now contains exactly these four sections, in this order; the «П�
 - Remaining profile-management controls follow the selected-profile summary and list.
 - Added `tests/native/test_application_ui_structure.js` and wired it into the native CI workflow.
 - Native UI and application test suite PASS on commit `308f2b3b41cdef7087aedada634127326275f117` (run `49756162473`).
-- Integrated Classic ESP32 + ESP32-C3 compile is running on the same commit (run `49756162463`); record final outcome after completion.
+- Integrated firmware compile PASS for Classic ESP32 and ESP32-C3 on exact code/test HEAD `308f2b3b41cdef7087aedada634127326275f117` (run `49756162463`). Native tests PASS (run `49756162473`).
 
 Preserve profile storage, selection semantics, CT ownership of UART configuration, supported scale protocols and resource constraints. Inspect current routes/components before implementation; do not infer unspecified visual details.
 
@@ -133,3 +133,6 @@ After follow-up validation, prepare a versioned stable release and complete firm
 - Preserve verified scale/printer protocols, UART settings, CT public API boundary and resource constraints.
 - Run native tests and CT integration builds for both targets for code changes. Distinguish tests, compile, runtime measurements and physical checks.
 - Do not merge PRs or publish a stable release without explicit user approval.
+
+
+UI verification result (2026-12-16): CI integration build PASS for both targets. Resource profile: Classic ESP32 flash 1,261,068 B (64%), static RAM 66,360 B (20%); ESP32-C3 flash 1,360,869 B (69%), static RAM 56,760 B (17%). Development bundle assembled from exact CI artifacts; it is not a stable release.
