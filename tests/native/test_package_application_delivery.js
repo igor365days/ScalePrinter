@@ -20,6 +20,14 @@ try{
  const run=cp.spawnSync(args[0],args.slice(1),{encoding:"utf8"});assert.equal(run.status,0,run.stderr);
  const manifest=JSON.parse(fs.readFileSync(path.join(out,"manifest.json"),"utf8"));assert.equal(manifest.targets.length,2);assert.equal(manifest.application.resolved_commit,"b".repeat(40));assert.equal(manifest.ct.resolved_commit,"a".repeat(40));assert.equal(manifest.ct_app_build.CT_APP_BUILD_NAME,"ScalePrinter");
  for(const target of manifest.targets){const file=path.join(out,target.firmware.filename);assert.equal(crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex"),target.firmware.sha256);}
- const sums=fs.readFileSync(path.join(out,"SHA256SUMS"),"utf8");assert.ok(sums.includes("manifest.json"));assert.ok(fs.existsSync(path.join(out,manifest.source_archive.filename)));
+ const sums=fs.readFileSync(path.join(out,"SHA256SUMS"),"utf8");
+ for(const line of sums.trim().split("\n")){const [digest,name]=line.split(/\s+/);assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(out,name))).digest("hex"),digest,name);}
+ const archivePath=path.join(out,manifest.source_archive.filename);assert.ok(fs.existsSync(archivePath));
+ const listing=cp.spawnSync("python3",["-c","import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; n=set(z.namelist()); assert {'CT/ct.ino','ScalePrinter/app.h','BUILD_REPRODUCIBILITY.txt','build-inputs.json'} <= n",archivePath],{encoding:"utf8"});assert.equal(listing.status,0,listing.stderr);
+ // A package must reject a target built from a different source commit.
+ const badManifest=path.join(art,"classic-esp32","application-build-manifest.json");
+ const bad=JSON.parse(fs.readFileSync(badManifest,"utf8"));bad.application.resolved_commit="c".repeat(40);fs.writeFileSync(badManifest,JSON.stringify(bad));
+ const badOut=path.join(tmp,"bad-out");const badArgs=args.slice();badArgs[badArgs.indexOf(out)]=badOut;
+ const rejected=cp.spawnSync(badArgs[0],badArgs.slice(1),{encoding:"utf8"});assert.notEqual(rejected.status,0);assert.match(rejected.stderr,/APPLICATION SHA mismatch|provenance mismatch/);
  console.log("APPLICATION complete delivery packaging tests: PASS");
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}
