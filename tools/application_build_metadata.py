@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate safe staged CT APPLICATION build metadata and a per-target manifest."""
+"""Generate staged CT build identity, APPLICATION build metadata and manifest."""
 from __future__ import annotations
 import argparse
 import json
@@ -17,21 +17,23 @@ MACROS = {"name": "CT_APP_BUILD_NAME", "version": "CT_APP_BUILD_VERSION",
 
 
 def c_string(value: str) -> str:
+    slash = chr(92)
     out = ['"']
     for char in value:
         code = ord(char)
-        if char == "\\\\":
-            out.append("\\\\\\\\")
+        if char == slash:
+            out.append(slash * 2)
         elif char == '"':
-            out.append('\\\\\\"')
-        elif char == "\\n":
-            out.append("\\\\n")
-        elif char == "\\r":
-            out.append("\\\\r")
-        elif char == "\\t":
-            out.append("\\\\t")
+            out.append(slash + '"')
+        elif char == "\n":
+            out.append(slash + "n")
+        elif char == "\r":
+            out.append(slash + "r")
+        elif char == "\t":
+            out.append(slash + "t")
         elif code < 0x20 or code == 0x7F:
-            out.append(f"\\\\\\\\x{code:02X}")
+            # Fixed-width octal avoids C's unbounded \\xHH... consumption.
+            out.append(slash + f"{code:03o}")
         else:
             out.append(char)
     return "".join(out) + '"'
@@ -44,20 +46,22 @@ def validate(data: dict[str, Any]) -> dict[str, str]:
         value = "" if raw is None else str(raw)
         if len(value) > limit:
             raise ValueError(f"{key} exceeds CT limit: {len(value)} > {limit} characters")
-        if "\\x00" in value:
+        if "\x00" in value:
             raise ValueError(f"{key} contains NUL")
         values[key] = value
     if values["commit"] and not re.fullmatch(r"[0-9a-fA-F]{40}", values["commit"]):
         raise ValueError("commit must be a full 40-character hexadecimal SHA")
     if values["pr"] and not re.fullmatch(r"[0-9]{1,12}", values["pr"]):
         raise ValueError("pr must be a decimal PR number")
-    standard = {"", "standalone", "integration", "pull_request", "release"}
-    if values["type"] not in standard and not data.get("build_type_documentation"):
+    allowed = {"", "standalone", "integration", "pull_request", "release"}
+    if values["type"] not in allowed and not data.get("build_type_documentation"):
         raise ValueError("custom build type requires documentation")
     return values
 
 
 def make_manifest(data: dict[str, Any], values: dict[str, str]) -> dict[str, Any]:
+    ct_sha = str(data.get("ct_commit", ""))
+    ct_run = "#" + str(data.get("run_number", ""))
     return {
         "schema_version": 1,
         "application": {
@@ -72,9 +76,14 @@ def make_manifest(data: dict[str, Any], values: dict[str, str]) -> dict[str, Any
             "run_url": str(data.get("run_url", "")),
         },
         "ct": {
-            "commit": str(data.get("ct_commit", "")),
-            "ref": str(data.get("ct_ref", "")),
+            "commit": ct_sha, "ref": str(data.get("ct_ref", "")),
             "version": str(data.get("ct_version", "")),
+            "identity_macros": {
+                "CT_BUILD_COMMIT": ct_sha[:7],
+                "CT_BUILD_BRANCH": "external",
+                "CT_BUILD_RUN": ct_run,
+                "CT_BUILD_STAGE": "application-integration",
+            },
         },
         "target": {
             "name": str(data.get("target", "")),
@@ -96,16 +105,31 @@ def main() -> int:
         if not isinstance(data, dict):
             raise ValueError("input must be a JSON object")
         values = validate(data)
-        # CT defaults are included first; explicitly replace every optional
-        # macro so an empty value intentionally overrides the CT standalone default.
-        lines = ["#pragma once", '#include "ct_build_info_defaults.h"']
+        ct_sha = str(data.get("ct_commit", ""))
+        ct_run = "#" + str(data.get("run_number", ""))
+        # Keep CT's identity in CT_BUILD_* (as in the existing integration
+        # pipeline); only APPLICATION identity uses CT_APP_BUILD_*.
+        lines = [
+            "#pragma once",
+            '#include "ct_build_info_defaults.h"',
+            "#undef CT_BUILD_COMMIT",
+            f"#define CT_BUILD_COMMIT {c_string(ct_sha[:7])}",
+            "#undef CT_BUILD_BRANCH",
+            f"#define CT_BUILD_BRANCH {c_string('external')}",
+            "#undef CT_BUILD_RUN",
+            f"#define CT_BUILD_RUN {c_string(ct_run)}",
+            "#undef CT_BUILD_STAGE",
+            f"#define CT_BUILD_STAGE {c_string('application-integration')}",
+            "#undef CT_ENABLE_BLE",
+            "#define CT_ENABLE_BLE 0",
+        ]
         for key, macro in MACROS.items():
             lines.extend([f"#undef {macro}", f"#define {macro} {c_string(values[key])}"])
         args.header.parent.mkdir(parents=True, exist_ok=True)
-        args.header.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+        args.header.write_text("\n".join(lines) + "\n", encoding="utf-8")
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
         args.manifest.write_text(
-            json.dumps(make_manifest(data, values), ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(make_manifest(data, values), ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
