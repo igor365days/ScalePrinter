@@ -6,7 +6,7 @@ on:
       ct_ref:
         description: "Immutable CT commit containing CT_APP_BUILD_* contract"
         required: true
-        default: "1405cfc1d135c4bfc281f1be7341e66b5e9f4db3"
+        default: "b942f2505df76ecc499591857d2c7bb0a5cd2851"
         type: string
   pull_request:
     branches: [main, docs/scale-rs-operating-modes, ui/merge-selected-profile-editor]
@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: igor365days/CT
-          ref: ${{ inputs.ct_ref || '1405cfc1d135c4bfc281f1be7341e66b5e9f4db3' }}
+          ref: ${{ inputs.ct_ref || 'b942f2505df76ecc499591857d2c7bb0a5cd2851' }}
           token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
 
@@ -69,7 +69,7 @@ jobs:
         id: revisions
         shell: bash
         env:
-          REQUESTED_CT_REF: ${{ inputs.ct_ref || '1405cfc1d135c4bfc281f1be7341e66b5e9f4db3' }}
+          REQUESTED_CT_REF: ${{ inputs.ct_ref || 'b942f2505df76ecc499591857d2c7bb0a5cd2851' }}
           REQUESTED_APP_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
@@ -267,6 +267,10 @@ jobs:
           arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings all \
             --output-dir "$BUILD_DIR" build-src/ct_transition_v0_1 2>&1 | tee "$OUT_DIR/compile.log"
           grep -E "Sketch uses|Global variables use|Maximum is" "$OUT_DIR/compile.log" > "$OUT_DIR/resource-profile.txt"
+          if grep -E '\\[-Wmultichar\\]|\\[-Wtype-limits\\]' "$OUT_DIR/compile.log"; then
+            echo "CT APPLICATION metadata status renderer emitted invalid empty-string comparison warnings" >&2
+            exit 1
+          fi
           mapfile -d '' images < <(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.ino.bin' -print0)
           if [[ "${#images[@]}" -ne 1 ]]; then
             echo "Expected exactly one Arduino sketch .ino.bin OTA image; found ${#images[@]}" >&2
