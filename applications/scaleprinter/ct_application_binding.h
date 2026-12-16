@@ -841,10 +841,10 @@ inline void appCatalogPage(bool products)
     html += "<h1>";
     html += products ? "Товары" : "Шаблоны этикеток";
     html += "</h1><p class='page-intro'>Нажмите карточку для выделения. Двойное нажатие — выбрать.</p>";
-    html += "<section class='profile-card'><h2>";
+    html += "<section class='profile-card'><div class='profile-title'>";
     html += products ? "Загрузка базы товаров" : "Загрузка шаблонов этикеток";
     if (!products) html += "<p><a class='button' href='/templates/builder'>Сформировать шаблон</a></p>";
-    html += "</h2><p class='profile-meta'>";
+    html += "</div><p class='profile-meta'>";
     html += products
         ? "Выберите файл каталога товаров в формате JSON. Имя файла может быть любым."
         : "Выберите каталог шаблонов в формате JSON и связанные файлы ZPL/изображений. Имена файлов могут быть любыми.";
@@ -855,7 +855,7 @@ inline void appCatalogPage(bool products)
     html += "</button></form><div id='upload-status' class='info' aria-live='polite'></div></section>";
     html += "<div id='catalog-status' class='info'>Загрузка каталога...</div>";
     if (!products)
-        html += "<section class='profile-card'><h2>Керування сховищем</h2><button id='template-clear' type='button' class='danger'>Полностью очистить хранилище шаблонов</button><p class='profile-meta'>Удалит все шаблоны, связанные файлы ZPL и изображения, а также сбросит выбранный шаблон.</p></section>";
+        html += "<section class='profile-card'><div class='profile-title'>Керування сховищем</div><button id='template-clear' type='button' class='danger'>Полностью очистить хранилище шаблонов</button><p class='profile-meta'>Удалит все шаблоны, связанные файлы ZPL и изображения, а также сбросит выбранный шаблон.</p></section>";
     html += "<div id='catalog-list'></div><p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
     html += "<style>.catalog-card{display:flex;gap:10px;padding:7px 9px;margin:5px 0;border:1px solid #d8dee8;border-radius:7px;background:#fff;cursor:pointer}.catalog-card.selected{border:2px solid #64748b;background:#f1f5f9}.catalog-card.current{border-color:#16a34a}.catalog-current{display:inline-flex;flex:0 0 auto;align-self:center;align-items:center;justify-content:center;width:max-content;min-width:0;margin:0;padding:3px 7px;border-radius:12px;background:#dcfce7;color:#166534;font-size:.8em;line-height:1.2;text-align:center;white-space:nowrap;box-sizing:border-box}.catalog-card img{width:88px;height:66px;object-fit:contain;background:#f8fafc}.catalog-meta{font-size:.86em;color:#5b6472}.product-details{white-space:pre-wrap;overflow-wrap:anywhere}.product-extra{margin-top:5px}.product-extra[hidden]{display:none}.product-details-toggle{margin-top:5px;padding:3px 9px;font-size:.82em;cursor:pointer}</style>";
     html += "<script>(function(){const products=";
