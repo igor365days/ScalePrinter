@@ -258,3 +258,15 @@ User physically verified the CT-owned `/status` page on both supported controlle
 - This result does not change the source pin: ScalePrinter remains pinned to the immutable CT fix commit until CT PR #19 is merged.
 - After CT PR #19 merges, update the pin to the exact CT merge SHA, rerun exact-head native/integration/package validation, and perform a final physical check on the resulting build before considering PR #12 merge.
 - PR #12 remains open and unmerged. No stable ScalePrinter release is implied.
+
+
+## CT PR #19 merged — dependency advanced — 2026-12-16
+
+- CT PR #19 was merged into CT main with a merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`.
+- CT main HEAD at verification is the same merge commit.
+- ScalePrinter integration workflow now pins this exact immutable CT merge SHA in its `workflow_dispatch` default and pull-request fallback.
+- The prior pin `b942f2505df76ecc499591857d2c7bb0a5cd2851` is retained only as historical provenance for the already physically tested development firmware; it is no longer the workflow dependency.
+- The workflow edit commit is `b97621fe05c3c0734f1baaa3eb5d89c1613a4c8c`.
+- Exact-head native tests, both-target integration compilation, complete package validation, and independent checksum verification are required on the resulting PR head before the PR is considered technically complete.
+- The user physically verified the previous CT PR #19 renderer fix on both ESP32-C3 and Classic ESP32. A final physical check against the newly pinned CT merge SHA remains pending.
+- ScalePrinter PR #12 remains open and unmerged.
