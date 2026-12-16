@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate staged CT build identity, APPLICATION build metadata and manifest."""
+"""Generate staged CT build identity and APPLICATION metadata."""
 from __future__ import annotations
 import argparse
 import json
@@ -8,34 +8,29 @@ import sys
 from pathlib import Path
 from typing import Any
 
-LIMITS = {"name": 64, "version": 32, "commit": 40, "branch": 96,
-          "pr": 12, "run": 16, "type": 24}
-MACROS = {"name": "CT_APP_BUILD_NAME", "version": "CT_APP_BUILD_VERSION",
-          "commit": "CT_APP_BUILD_COMMIT", "branch": "CT_APP_BUILD_BRANCH",
-          "pr": "CT_APP_BUILD_PR", "run": "CT_APP_BUILD_RUN",
-          "type": "CT_APP_BUILD_TYPE"}
+LIMITS = {"name": 64, "version": 32, "commit": 40, "branch": 96, "pr": 12, "run": 16, "type": 24}
+MACROS = {"name": "CT_APP_BUILD_NAME", "version": "CT_APP_BUILD_VERSION", "commit": "CT_APP_BUILD_COMMIT", "branch": "CT_APP_BUILD_BRANCH", "pr": "CT_APP_BUILD_PR", "run": "CT_APP_BUILD_RUN", "type": "CT_APP_BUILD_TYPE"}
+SLASH = chr(92)
 
 
 def c_string(value: str) -> str:
-    slash = chr(92)
     out = ['"']
-    for char in value:
-        code = ord(char)
-        if char == slash:
-            out.append(slash * 2)
-        elif char == '"':
-            out.append(slash + '"')
-        elif char == "\n":
-            out.append(slash + "n")
-        elif char == "\r":
-            out.append(slash + "r")
-        elif char == "\t":
-            out.append(slash + "t")
-        elif code < 0x20 or code == 0x7F:
-            # Fixed-width octal avoids C's unbounded \\xHH... consumption.
-            out.append(slash + f"{code:03o}")
+    for ch in value:
+        n = ord(ch)
+        if ch == SLASH:
+            out.append(SLASH * 2)
+        elif ch == '"':
+            out.append(SLASH + '"')
+        elif ch == "\n":
+            out.append(SLASH + "n")
+        elif ch == "\r":
+            out.append(SLASH + "r")
+        elif ch == "\t":
+            out.append(SLASH + "t")
+        elif n < 0x20 or n == 0x7F:
+            out.append(SLASH + f"{n:03o}")
         else:
-            out.append(char)
+            out.append(ch)
     return "".join(out) + '"'
 
 
@@ -61,27 +56,33 @@ def validate(data: dict[str, Any]) -> dict[str, str]:
 
 def make_manifest(data: dict[str, Any], values: dict[str, str]) -> dict[str, Any]:
     ct_sha = str(data.get("ct_commit", ""))
-    ct_run = "#" + str(data.get("run_number", ""))
+    app_sha = values["commit"]
+    run_number = str(data.get("run_number", ""))
     return {
         "schema_version": 1,
         "application": {
-            "name": values["name"], "version": values["version"],
-            "commit": values["commit"], "branch": values["branch"],
-            "pr": values["pr"], "build_type": values["type"],
+            "name": values["name"],
+            "version": values["version"],
+            "commit": app_sha,
+            "branch": values["branch"],
+            "pr": values["pr"],
+            "build_type": values["type"],
         },
         "ci": {
-            "run_number": values["run"], "run_id": str(data.get("run_id", "")),
+            "run_number": values["run"],
+            "run_id": str(data.get("run_id", "")),
             "run_attempt": str(data.get("run_attempt", "")),
             "repository": str(data.get("repository", "")),
             "run_url": str(data.get("run_url", "")),
         },
         "ct": {
-            "commit": ct_sha, "ref": str(data.get("ct_ref", "")),
+            "commit": ct_sha,
+            "ref": str(data.get("ct_ref", "")),
             "version": str(data.get("ct_version", "")),
             "identity_macros": {
                 "CT_BUILD_COMMIT": ct_sha[:7],
                 "CT_BUILD_BRANCH": "external",
-                "CT_BUILD_RUN": ct_run,
+                "CT_BUILD_RUN": "#" + run_number,
                 "CT_BUILD_STAGE": "application-integration",
             },
         },
@@ -90,7 +91,9 @@ def make_manifest(data: dict[str, Any], values: dict[str, str]) -> dict[str, Any
             "fqbn": str(data.get("fqbn", "")),
         },
         "build_time_utc": str(data.get("build_time_utc", "")),
-        "ct_app_build": {MACROS[key]: value for key, value in values.items()},
+        "ct_app_build": {
+            MACROS[key]: values[key] for key in MACROS
+        },
     }
 
 
@@ -107,8 +110,6 @@ def main() -> int:
         values = validate(data)
         ct_sha = str(data.get("ct_commit", ""))
         ct_run = "#" + str(data.get("run_number", ""))
-        # Keep CT's identity in CT_BUILD_* (as in the existing integration
-        # pipeline); only APPLICATION identity uses CT_APP_BUILD_*.
         lines = [
             "#pragma once",
             '#include "ct_build_info_defaults.h"',
@@ -124,7 +125,8 @@ def main() -> int:
             "#define CT_ENABLE_BLE 0",
         ]
         for key, macro in MACROS.items():
-            lines.extend([f"#undef {macro}", f"#define {macro} {c_string(values[key])}"])
+            lines.append(f"#undef {macro}")
+            lines.append(f"#define {macro} {c_string(values[key])}")
         args.header.parent.mkdir(parents=True, exist_ok=True)
         args.header.write_text("\n".join(lines) + "\n", encoding="utf-8")
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
