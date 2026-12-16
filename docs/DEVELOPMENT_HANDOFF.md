@@ -15,7 +15,7 @@ This is the operational handoff for the next development chat. Read this file an
 - CT dependency: v1.0.0, SHA a3d1a04750645f57495f899e94c1abcf6bb525f2.
 - Exact ScalePrinter HEAD native CI: PASS, run 49545609606.
 - Exact ScalePrinter HEAD integrated build: PASS for Classic ESP32 and ESP32-C3, run 49545609591.
-- Current phase: integration debugging and physical hardware validation, not initial implementation and not stable release.
+- Current phase: UI evolution iteration. The user has closed the current stabilization/physical-validation iteration for planning purposes; unresolved checks are deferred, not presumed passed. Not a stable release.
 
 Always recheck these values against GitHub before acting; this handoff is a snapshot, not a substitute for live verification.
 
@@ -58,21 +58,42 @@ Confirmed wiring for ESP32-C3 SuperMini + MAX3232: MAX3232 TXD → GPIO4 (UART R
 
 STABLE is known-good and must not be changed as part of REQUEST-only work.
 
-## 5. Next physical work
+## 5. Current iteration — UI redesign
 
-Proceed in this order:
+The previous stabilization/physical-validation iteration is closed by the user for planning purposes. This does not mean every known issue was fixed or every physical test passed.
 
-1. Classic ESP32: test STABLE → REQUEST without reboot; request and receive a real reading; then REQUEST → STABLE without reboot and verify stable updates.
-2. ESP32-C3: explicitly test the complete physical REQUEST exchange and return to STABLE. Do not infer this from Classic ESP32 or CI.
-3. /scale-profiles: test «Считать вес», confirm final result appears without page reload and verify expected print behavior.
-4. /application: verify browser live-weight refresh on hardware.
-5. Run full regression: scale profiles, mode changes, catalog, import, label templates, recovery/restart and persistence.
-6. HPRT HD600: physical Ethernet/TCP 9100 printing and label content.
-7. Measure integrated runtime free/minimum heap, largest free block, APPLICATION stack high-water and CPU on both boards.
+### Main APPLICATION page
 
-User-confirmed: both STABLE and REQUEST work on Classic ESP32; REQUEST profile selection persists after reboot on both targets. The latest no-reboot mode-switching fix still needs physical confirmation. Explicit C3 REQUEST exchange and the updated profile-page button also need physical confirmation.
+Retain only these sections, in order:
+1. Selected scales and operating mode (current «Профиль весов» content).
+2. Template (current «Шаблон этикетки» content).
+3. Product (current «Товар» content).
+4. Weight input parameters and printing (current «Текущий вес» content).
 
-Do not state that physical checks passed until the user has confirmed them.
+Remove other content from the main page. Move «Профили весов» into «Настройки».
+
+### Scale profiles page
+
+- Place selected scales/profile summary at the top.
+- Manufacturer and model on one row; operating mode below/alongside as appropriate.
+- Remove UART/port configuration fields from ScalePrinter; CT owns these settings.
+- In the profile list, remove ID and baud-rate details.
+- Selected marker on the left, delete action on the right, and visual highlighting for the selected item.
+- Keep the remaining profile-management controls/content below the selected-profile summary.
+
+Preserve existing storage and selection behavior, CT boundary, protocols and resource constraints. Inspect actual implementation before choosing markup/layout details.
+
+### Deferred follow-up backlog
+
+1. Classic ESP32 STABLE ↔ REQUEST switching without reboot after UART reacquisition changes.
+2. Explicit physical REQUEST exchange on ESP32-C3.
+3. Physical verification of profile-page «Считать вес» result and print behavior.
+4. Browser live-weight refresh on hardware.
+5. Full scale/profile/catalog/import/template/recovery regression.
+6. Physical HPRT HD600 printing.
+7. Integrated runtime heap/minimum/largest block/stack high-water/CPU measurements on both targets.
+
+Confirmed by user: STABLE and REQUEST work on Classic ESP32; REQUEST profile selection persists after reboot on both boards. Deferred items are not to be described as passed/fixed.
 
 ## 6. Resource and implementation constraints
 
@@ -118,4 +139,4 @@ Do not merge PR #11 or any other PR without explicit user approval. Do not publi
 
 ## 10. Immediate next task
 
-Continue with physical validation of the runtime UART reacquisition change: first test Classic ESP32 mode switching STABLE ↔ REQUEST without reboot. Record the observed result accurately. Then confirm REQUEST exchange on ESP32-C3 and test the profile-page REQUEST button. If a test fails, use the existing bounded trace and isolate the failing phase before changing protocol or CT code.
+Start the UI redesign described in section 5. First inspect the current main-page and profile-page routes/components, plus the Settings navigation, then implement the full logically connected UI change with native regression tests and CT integration builds for both targets. Do not block this work on the deferred hardware backlog unless a concrete dependency or correctness risk requires it.
