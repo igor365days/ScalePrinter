@@ -7,11 +7,9 @@ Updated: 2026-12-16. GitHub is authoritative. This file describes the current st
 **CT metadata integration and the consolidated application UI are merged, CI-verified and physically accepted on both supported boards.** ScalePrinter remains a development application (`0.1.0-dev`), not a stable release.
 
 - Repository: https://github.com/igor365days/ScalePrinter
-- Main HEAD: `b74d085b4009f8033533b88ecb01b0d1fbe8545d` (documentation-only update after PR #12 merge).
-- Application code and post-merge CI validation baseline: `1265ee37ce2484663b6a39b1738cd4165aefdfdf` (PR #12 merge commit).
+- PR #12 application merge commit and post-merge CI validation baseline: `1265ee37ce2484663b6a39b1738cd4165aefdfdf`. Subsequent commits on `main` in this documentation update change documentation only; query GitHub for the live branch tip.
 - CT repository: https://github.com/igor365days/CT
-- CT main HEAD: `ec47679b6a60f64919878ac17dd60ab8d6beb5d3` (documentation-only update after PR #19 merge).
-- CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`.
+- CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`. CT main also contains subsequent STATUS-only documentation updates; query GitHub for its live branch tip.
 - ScalePrinter PR #12: MERGED — https://github.com/igor365days/ScalePrinter/pull/12
 - CT PR #19: MERGED — https://github.com/igor365days/CT/pull/19
 - Only open ScalePrinter PR identified: PR #10, `feat/reproducible-build-delivery`, head `316b86d8e0f70750a2143a8d699cd4fcb01bb6dc`. GitHub reports `mergeable=false` against its recorded base snapshot. It is not part of main. Review/rebase against current main before deciding whether to continue or close; do not merge without explicit approval.
