@@ -76,3 +76,15 @@ ScalePrinter supplies CT's generic compile-time `CT_APP_BUILD_*` inputs through 
 - Each target gets an `application-build-manifest.json` describing exact CT/Application SHA, refs, app version, branch/PR, build type, run, UTC build time, target and all macro values. It is included in the target firmware artifact and in GitHub Step Summary.
 - PR is empty for non-PR events. Local build path does not run the metadata generator or require CI variables, GitHub API, credentials or network; CT defaults remain `APPLICATION not selected` / `standalone`.
 - Generator tests validate field limits, 40-char commit format, C literal escaping, empty PR, manifest field parity and compile the generated header against CT defaults. Native CI includes these tests.
+
+
+## APPLICATION build metadata contract
+
+ScalePrinter supplies the CT-owned compile-time `CT_APP_BUILD_*` values only from the application integration workflow. CT owns and renders the system `/status` page; ScalePrinter does not modify it or create a parallel identity mechanism.
+
+- Contract: https://github.com/igor365days/CT/blob/main/docs/BUILD_METADATA.md. CT PR #18 merged as `1405cfc1d135c4bfc281f1be7341e66b5e9f4db3`; integration checks out that immutable CT SHA by default. An explicit `workflow_dispatch` ref is also supported and is recorded in the manifest.
+- APPLICATION name/version are read from `scaleprinter::APPLICATION_NAME` and `scaleprinter::APPLICATION_VERSION` in `applications/scaleprinter/scaleprinter_application.h` (version `0.1.0-dev`). Commit SHA and source branch come from the exact checkout; PR is supplied only for pull-request events and otherwise remains empty.
+- The workflow checks that requested CT and ScalePrinter refs resolve to the checked-out full SHAs. It generates the CT build header and per-target manifest only in a staging directory. CT build identity remains in `CT_BUILD_*`; APPLICATION identity remains in `CT_APP_BUILD_*`.
+- Each target artifact contains `application-build-manifest.json`, compile output and resource profile. The Step Summary records both full source SHAs, refs, version, branch/PR, build type, run and target.
+- Local application build is independent of GitHub Actions and this generator. The unmodified CT defaults retain empty optional APPLICATION metadata and `CT_APP_BUILD_TYPE=standalone`; no GitHub API or network access is needed.
+- Generator regression coverage includes all CT length limits, a full 40-character APPLICATION SHA, empty/nonempty PR, C literal escaping for quotes/backslashes/control characters, generated-header compile against CT defaults, and manifest/header field parity.
