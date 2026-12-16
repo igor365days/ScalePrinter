@@ -6,7 +6,7 @@ on:
       ct_ref:
         description: "Immutable CT commit containing CT_APP_BUILD_* contract"
         required: true
-        default: "b942f2505df76ecc499591857d2c7bb0a5cd2851"
+        default: "d761928fcf34a5f73fd15de9539a8760915d07f1"
         type: string
   pull_request:
     branches: [main, docs/scale-rs-operating-modes, ui/merge-selected-profile-editor]
@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: igor365days/CT
-          ref: ${{ inputs.ct_ref || 'b942f2505df76ecc499591857d2c7bb0a5cd2851' }}
+          ref: ${{ inputs.ct_ref || 'd761928fcf34a5f73fd15de9539a8760915d07f1' }}
           token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
 
@@ -73,7 +73,7 @@ jobs:
         id: revisions
         shell: bash
         env:
-          REQUESTED_CT_REF: ${{ inputs.ct_ref || 'b942f2505df76ecc499591857d2c7bb0a5cd2851' }}
+          REQUESTED_CT_REF: ${{ inputs.ct_ref || 'd761928fcf34a5f73fd15de9539a8760915d07f1' }}
           REQUESTED_APP_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
