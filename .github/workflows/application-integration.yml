@@ -89,7 +89,16 @@ jobs:
           print(match.group(1))
           PY
           )"
-          CT_VERSION="1.0.0"
+          CT_VERSION="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("external/CT/projects/ct_transition_v0_1/ct_transition_v0_1.ino").read_text()
+          match = re.search(r'FIRMWARE_VERSION\\s*=\\s*"([^"]+)"', source)
+          if not match:
+              raise SystemExit("CT FIRMWARE_VERSION source not found")
+          print(match.group(1))
+          PY
+          )"
           PR_NUMBER=""
           BUILD_TYPE="integration"
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
@@ -217,9 +226,8 @@ jobs:
             echo "- Target: $TARGET ($FQBN)"
             echo "- Build time UTC: $BUILD_TIME_UTC"
             echo ""
-            echo "```json"
             cat build/metadata/application-build-manifest.json
-            echo "```"
+            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Compose CT build-info header
@@ -236,7 +244,7 @@ jobs:
           #undef CT_BUILD_COMMIT
           #define CT_BUILD_COMMIT "$CT_SHA"
           #undef CT_BUILD_BRANCH
-          #define CT_BUILD_BRANCH "application-integration"
+          #define CT_BUILD_BRANCH "main"
           #undef CT_BUILD_RUN
           #define CT_BUILD_RUN "$GITHUB_RUN_NUMBER"
           #undef CT_BUILD_STAGE
