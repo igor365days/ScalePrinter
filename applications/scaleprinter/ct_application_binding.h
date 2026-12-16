@@ -1062,7 +1062,40 @@ inline void appScaleProfilesPage()
     html += "<h1>Профили весов</h1>";
     html += "<p>Выберите профиль, соответствующий модели весов и формату передачи данных.</p>";
     html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
-    html += "<p>Профили весов</p>";
+    const scaleprinter::ScaleProfile* selected = scaleprinter::getSelectedScaleProfile();
+    if (selected != nullptr) {
+        html += "<form class='profile-card' id='profile-edit-form' data-profile-id='";
+        html += static_cast<int>(selected->id);
+        html += "'><h2>Выбранные весы</h2>";
+        html += "<label>Производитель</label><input name='manufacturer' maxlength='15' required value='";
+        html.writeEscaped(selected->manufacturer);
+        html += "'><label>Модель</label><input name='model' maxlength='23' required value='";
+        html.writeEscaped(selected->model);
+        html += "'><label>Режим работы</label><select id='profile-mode' name='mode'>";
+        html += "<option value='1'";
+        if (selected->mode.value == scaleprinter::ScaleTransmissionMode::STABLE) html += " selected";
+        html += ">По стабилизации веса</option><option value='2'";
+        if (selected->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST) html += " selected";
+        html += ">По запросу</option></select>";
+        html += "<input type='hidden' name='parser' value='";
+        html += static_cast<int>(selected->parser);
+        html += "'><input type='hidden' name='baud' value='";
+        html += static_cast<unsigned long>(selected->baud.value);
+        html += "'><input type='hidden' name='data' value='";
+        html += static_cast<int>(selected->dataBits.value);
+        html += "'><input type='hidden' name='parity' value='";
+        html += static_cast<int>(selected->parity.value);
+        html += "'><input type='hidden' name='stop' value='";
+        html += static_cast<int>(selected->stopBits.value);
+        html += "'><input type='hidden' name='flow' value='";
+        html += selected->flowControl.value ? "1" : "0";
+        html += "'><input type='hidden' id='profile-framing' name='framing' value='";
+        html += static_cast<int>(selected->framing.value);
+        html += "'>";
+        html += "<button type='submit'>Сохранить изменения</button></form>";
+    }
+    html += "<h2>Список профилей</h2>";
+
     if (scaleprinter::profileSetLoaded) {
         const scaleprinter::ScaleProfileSet& profiles = scaleprinter::getApplicationProfiles();
         for (uint8_t i = 0; i < profiles.count; ++i) {
@@ -1121,62 +1154,11 @@ inline void appScaleProfilesPage()
             }
             html += "</p>";
         }
-        if (selected != nullptr) {
-            html += "<form id='profile-edit-form' data-profile-id='";
-            html += static_cast<int>(selected->id);
-            html += "'><h2>Изменить выбранный профиль</h2>";
-            html += "<label>Производитель</label><input name='manufacturer' maxlength='15' required value='";
-            html.writeEscaped(selected->manufacturer);
-            html += "'><label>Модель</label><input name='model' maxlength='23' required value='";
-            html.writeEscaped(selected->model);
-            html += "'><label>Parser (0=PRII, 1=DBH, 2=DBIIE, 3=HDI, 4=SW)</label><select name='parser'>";
-            for (uint8_t parser = 0; parser < scaleprinter::SCALE_PROFILE_COUNT; ++parser) {
-                html += "<option value='";
-                html += static_cast<int>(parser);
-                if (static_cast<uint8_t>(selected->parser) == parser) html += "' selected>";
-                else html += "'>";
-                html += static_cast<int>(parser);
-                html += "</option>";
-            }
-            html += "</select><label>Скорость UART</label><input name='baud' type='number' min='300' max='115200' required value='";
-            html += static_cast<unsigned long>(selected->baud.value);
-            html += "'><label>Data bits</label><select name='data'><option value='7'";
-            if (selected->dataBits.value == 7) html += " selected";
-            html += ">7</option><option value='8'";
-            if (selected->dataBits.value == 8) html += " selected";
-            html += ">8</option></select><label>Parity</label><select name='parity'>";
-            for (uint8_t parity = 0; parity <= 2; ++parity) {
-                html += "<option value='";
-                html += static_cast<int>(parity);
-                if (static_cast<uint8_t>(selected->parity.value) == parity) html += "' selected>";
-                else html += "'>";
-                html += static_cast<int>(parity);
-                html += "</option>";
-            }
-            html += "</select><label>Stop bits</label><select name='stop'><option value='1'";
-            if (selected->stopBits.value == scaleprinter::ScaleStopBits::ONE) html += " selected";
-            html += ">1</option><option value='2'";
-            if (selected->stopBits.value == scaleprinter::ScaleStopBits::TWO) html += " selected";
-            html += ">2</option></select><label>Flow control</label><select name='flow'><option value='0'";
-            if (!selected->flowControl.value) html += " selected";
-            html += ">Off</option><option value='1'";
-            if (selected->flowControl.value) html += " selected";
-            html += ">On</option></select><label>Режим передачи</label><select id='profile-mode' name='mode'>";
-            html += "<option value='1'";
-            if (selected->mode.value == scaleprinter::ScaleTransmissionMode::STABLE) html += " selected";
-            html += ">По стабилизации веса</option><option value='2'";
-            if (selected->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST) html += " selected";
-            html += ">По запросу</option></select>";
-            html += "<input type='hidden' id='profile-framing' name='framing' value='";
-            html += static_cast<int>(selected->framing.value);
-            html += "'><p class='profile-meta'>Формат обмена выбирается автоматически в зависимости от модели весов и режима передачи.</p>";
-            html += "<button type='submit'>Сохранить изменения</button></form>";
-        }
         html += "<p id='profile-action-result' class='info'>Изменения выполняются в APPLICATION worker и сохраняются через A/B Storage.</p>";
     } else {
         html += "<div class='warning'>Каталог профилей недоступен: проверьте хранилище и выполните восстановление.</div>";
     }
-    html += "<script>(function(){const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent='Выполняется...';const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent='Команда отклонена: '+(data.error||'ошибка');return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent='Операция не выполнена';return false;}location.reload();return true;}}if(result)result.textContent='Истекло время ожидания команды';return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){const parser=edit.querySelector('[name=parser]'),mode=edit.querySelector('[name=mode]'),framing=edit.querySelector('[name=framing]'),requestOption=mode.querySelector('option[value=2]');function updateModeAvailability(){requestOption.disabled=parser.value!=='0';if(requestOption.disabled&&mode.value==='2')mode.value='1';}function updateAutomaticFraming(){framing.value=mode.value==='2'?'3':(parser.value==='0'?'1':'2');}updateModeAvailability();parser.addEventListener('change',()=>{updateModeAvailability();updateAutomaticFraming();});mode.addEventListener('change',updateAutomaticFraming);edit.addEventListener('submit',e=>{e.preventDefault();const id=edit.dataset.profileId;const d=new FormData(edit);send('profile-update',[id,d.get('manufacturer'),d.get('model'),d.get('parser'),d.get('baud'),d.get('data'),d.get('parity'),d.get('stop'),d.get('flow'),d.get('mode'),d.get('framing')].join('|'));});}})();</script>";
+    html += "<script>(function(){const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent='Выполняется...';const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent='Команда отклонена: '+(data.error||'ошибка');return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent='Операция не выполнена';return false;}location.reload();return true;}}if(result)result.textContent='Истекло время ожидания команды';return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){const mode=edit.querySelector('[name=mode]'),parser=edit.querySelector('[name=parser]'),framing=edit.querySelector('[name=framing]');function updateAutomaticFraming(){framing.value=mode.value==='2'?'3':(parser.value==='0'?'1':'2');}mode.addEventListener('change',updateAutomaticFraming);edit.addEventListener('submit',e=>{e.preventDefault();const id=edit.dataset.profileId;const d=new FormData(edit);send('profile-update',[id,d.get('manufacturer'),d.get('model'),d.get('parser'),d.get('baud'),d.get('data'),d.get('parity'),d.get('stop'),d.get('flow'),d.get('mode'),d.get('framing')].join('|'));});}})();</script>";
     html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
     htmlFooterStream(html);
     html.finish();

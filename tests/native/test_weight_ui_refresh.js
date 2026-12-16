@@ -139,3 +139,17 @@ async function execute(fetchImpl, triggerRequestTimeout = false) {
   process.stderr.write(String(error.stack || error) + "\n");
   process.exitCode = 1;
 });
+
+
+assert.match(source, /<h2>Выбранные весы<\\/h2>/,
+  "selected scale details and editor must share one section");
+assert.doesNotMatch(source, /Изменить выбранный профиль/,
+  "separate selected profile editor heading must be removed");
+assert.match(source, /<label>Производитель<\\/label><input name='manufacturer'/,
+  "manufacturer must be editable in the selected scale section");
+assert.match(source, /<label>Модель<\\/label><input name='model'/,
+  "model must be editable in the selected scale section");
+assert.match(source, /<label>Режим работы<\\/label><select id='profile-mode'/,
+  "transmission mode must be editable in the selected scale section");
+assert.match(source, /<input type='hidden' name='baud'/,
+  "non-user-facing UART settings must be preserved in profile update payload");
