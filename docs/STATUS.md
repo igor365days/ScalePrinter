@@ -12,7 +12,7 @@ Stage 3 (integration stabilization and the current round of physical hardware ch
 
 - ScalePrinter main: 2a73c89b85b8c5675a0852997a923ee7f5547a96.
 - Active development branch: fix/request-mode-selection.
-- Latest tested application code/test HEAD: 3add75dd4db0d9110558fec657350ce5cde432aa. Latest documentation branch/PR HEAD after this synchronization: f408ea1796c0092a948a05d315175e21ea3f4959. Changes after the tested code HEAD are documentation-only.
+- Latest tested application code/test HEAD: 3add75dd4db0d9110558fec657350ce5cde432aa. Documentation-only synchronization commits follow the tested code HEAD; query GitHub for the live branch/PR HEAD before starting work.
 - PR #11: https://github.com/igor365days/ScalePrinter/pull/11, open, not merged, base main.
 - CT main: 2e17a4e43e149bdbd663978d5d93ca68a837fd1b.
 - Integrated CT release: v1.0.0, exact source SHA a3d1a04750645f57495f899e94c1abcf6bb525f2.
