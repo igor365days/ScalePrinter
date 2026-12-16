@@ -80,6 +80,7 @@ jobs:
           [[ "$(git -C external/CT rev-parse "$REQUESTED_CT_REF^{commit}")" == "$CT_SHA" ]]
           [[ "$(git -C external/ScalePrinter rev-parse "$REQUESTED_APP_REF^{commit}")" == "$APP_SHA" ]]
           APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then APP_BRANCH=""; fi
           APP_VERSION="$(python3 - <<'PY'
           import re
           from pathlib import Path
