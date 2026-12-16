@@ -61,6 +61,8 @@ def main() -> int:
             raise SystemExit(f"{key}: expected exactly one non-empty OTA .bin, found {len(images)}")
         source_image = images[0]
         dest_image = output / source_image.name
+        if dest_image.exists():
+            raise SystemExit(f"{key}: duplicate firmware filename across target artifacts: {source_image.name}")
         shutil.copy2(source_image, dest_image)
         resource_file = folder / "resource-profile.txt"
         metadata_file = folder / "application-build-manifest.json"
