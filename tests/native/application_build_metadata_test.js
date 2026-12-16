@@ -26,4 +26,3 @@ try{
  }
  console.log("APPLICATION build metadata generator tests: PASS");
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
-finally{fs.rmSync(dir,{recursive:true,force:true});}
