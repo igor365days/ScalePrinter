@@ -128,7 +128,9 @@ def main() -> int:
             raise ValueError("input JSON must be an object")
         values = validate(data)
         lines = ["#pragma once"]
-        lines.extend(f"#define {MACROS[key]} {c_string(values[key])}" for key in MACROS)
+        for key in MACROS:
+            lines.append(f"#undef {MACROS[key]}")
+            lines.append(f"#define {MACROS[key]} {c_string(values[key])}")
         args.header.parent.mkdir(parents=True, exist_ok=True)
         args.header.write_text("\n".join(lines) + "\n", encoding="utf-8")
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
