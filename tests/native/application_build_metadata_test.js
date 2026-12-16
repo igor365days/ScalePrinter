@@ -12,7 +12,7 @@ try{
  for(const [k,v] of Object.entries({CT_APP_BUILD_NAME:d.name,CT_APP_BUILD_VERSION:d.version,CT_APP_BUILD_COMMIT:d.commit,CT_APP_BUILD_BRANCH:d.branch,CT_APP_BUILD_PR:"",CT_APP_BUILD_RUN:d.run,CT_APP_BUILD_TYPE:d.type})){assert.ok(h.includes('#define '+k+' "'+v+'"'));assert.equal(m.ct_app_build[k],v);}
  assert.equal(m.application.commit,d.commit);assert.equal(m.ct.commit,d.ct_commit);assert.equal(m.target.name,d.target);
  d.name='Scale"Printer\\Path\n\t\u0001';save();run(["--input",input,"--header",header,"--manifest",manifest]);h=fs.readFileSync(header,"utf8");
- assert.ok(h.includes(String.raw`Scale\"Printer\\Path\n\t\x01`));
+ assert.ok(h.includes('Scale\\\"Printer\\\\Path\\n\\t\\x01'));
  d.name="ScalePrinter";save();run(["--input",input,"--header",header,"--manifest",manifest]);assert.ok(fs.readFileSync(header,"utf8").includes('#define CT_APP_BUILD_PR ""'));
  for(const [field,limit] of [["name",64],["version",32],["commit",40],["branch",96],["pr",12],["run",16],["type",24]]){d[field]="x".repeat(limit+1);save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,new RegExp(field));}
  console.log("APPLICATION build metadata generator tests: PASS");
