@@ -1231,55 +1231,6 @@ inline void appWebPage()
     }
     html += "</section>";
     html += "<script>(function(){const weight=document.getElementById('live-weight'),state=document.getElementById('live-weight-status');let busy=false,requestInProgress=false;async function refreshWeight(){if(busy)return;busy=true;let requestTimeout=null;try{const controller=typeof AbortController==='function'?new AbortController():null;requestTimeout=controller?setTimeout(()=>controller.abort(),5000):null;const requestOptions={cache:'no-store',credentials:'same-origin'};if(controller)requestOptions.signal=controller.signal;const r=await fetch('/application/weight-status',requestOptions);if(r.status===401||r.status===403||r.redirected){state.textContent='Сессия истекла: войдите в систему повторно';return;}if(!r.ok){state.textContent='Ошибка HTTP: '+r.status;return;}const type=r.headers.get('content-type')||'';if(!type.includes('application/json')){state.textContent='Ответ контроллера не является JSON; проверьте авторизацию';return;}const v=await r.json();if(!v||v.ok!==true){state.textContent='Контроллер вернул ошибку состояния весов';return;}if(v.valid&&Number.isFinite(Number(v.weight))){weight.textContent=Number(v.weight).toFixed(4)+' кг';}else if(weight.textContent==='— кг'){weight.textContent='— кг';}if(!requestInProgress)state.textContent=!v.uart?'UART весов недоступен':(!v.valid?'Ожидание показания весов':(v.stable?'Стабильное показание':'Вес получен, показание нестабильно'));}catch(e){state.textContent='Нет сетевого ответа от контроллера';}finally{if(requestTimeout!==null)clearTimeout(requestTimeout);busy=false;setTimeout(refreshWeight,1000);}}refreshWeight();const readButton=document.getElementById('scale-read-button');if(readButton)readButton.addEventListener('click',async()=>{if(requestInProgress)return;requestInProgress=true;readButton.disabled=true;state.textContent='Запрос веса: ожидание ответа весов...';try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'scale-read',payload:''})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||'Не удалось отправить запрос весам');for(let i=0;i<120;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/weight-status',{cache:'no-store',credentials:'same-origin'});if(!statusResponse.ok)throw Error('Не удалось получить состояние запроса');const v=await statusResponse.json();if(!v||v.ok!==true)throw Error('Некорректный ответ контроллера');if(v.valid&&Number.isFinite(Number(v.weight)))weight.textContent=Number(v.weight).toFixed(4)+' кг';if(v.requestState===4){state.textContent='Получено показание весов';return;}if(v.requestState===5){state.textContent='Тайм-аут: весы не ответили';return;}if(v.requestState===6){state.textContent='Ошибка обмена с весами';return;}}state.textContent='Ожидание ответа продолжается; проверьте подключение весов';}catch(error){state.textContent='Ошибка запроса: '+error.message;}finally{requestInProgress=false;readButton.disabled=false;}});document.addEventListener('click',async e=>{const b=e.target.closest('[data-profile-action=manual-print]');if(!b)return;const input=document.getElementById('manual-weight');const n=document.getElementById('print-result');const payload=input?input.value:'';b.disabled=true;if(n)n.textContent='Отправка команды...';try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'manual-print',payload})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||'Команда отклонена');if(n)n.textContent='Команда принята контроллером; ожидание результата печати...';for(let i=0;i<100;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/action-status?sequence='+accepted.sequence,{cache:'no-store'});if(!statusResponse.ok)throw Error('Не удалось получить статус команды');const state=await statusResponse.json();if(state.completed){if(!state.ok){let message='Контроллер не выполнил печать';try{const diagnostic=await fetch('/application/catalog-item?kind=print-diagnostic',{cache:'no-store'});if(diagnostic.ok){const bytes=new Uint8Array(await diagnostic.arrayBuffer());const messages=['Нет ошибки','Некорректные параметры печати','Файл шаблона существует, но не удалось его открыть','ZPL-файл пустой или слишком короткий','В ZPL не найдена форма PRODUCT_NAME.ZPL','В ZPL не найдена форма WORKING.ZPL','Не удалось подключиться к принтеру по TCP','Ошибка чтения ZPL-файла из LittleFS','TCP передал не все данные','Ошибка TCP Flush','Ошибка закрытия TCP-соединения','Не удалось передать команду печати','Форма PRODUCT_NAME.ZPL повреждена или не завершена','Форма WORKING.ZPL повреждена или не завершена','Не удалось сформировать команду печати из данных товара и веса','Файл шаблона не найден в LittleFS'];const code=bytes[0];message=messages[code]||message;if((code===2||code===15)&&bytes.length>1)message+=': '+new TextDecoder().decode(bytes.subarray(1));}}catch(e){}throw Error(message);}if(n)n.textContent='Команда печати выполнена без ошибки передачи';return;}}throw Error('Истекло время ожидания результата печати');}catch(error){if(n)n.textContent='Ошибка печати: '+error.message;}finally{b.disabled=false;}});})();</script>";
-    html += "<p>Диагностика последовательного интерфейса весов.</p>";
-    html += "<div class='info'><b>ScalePrinter UART:</b><br>";
-    html += scaleprinter::isUartReady() ? "Allocated<br>" : "Not allocated<br>";
-
-    char receiveCount[16];
-    snprintf(receiveCount, sizeof(receiveCount), "%lu",
-             static_cast<unsigned long>(scaleprinter::getReceivedByteCount()));
-    html += "Received bytes: ";
-    html += receiveCount;
-    char decodedCount[16];
-    snprintf(decodedCount, sizeof(decodedCount), "%lu",
-             static_cast<unsigned long>(scaleprinter::getDecodedWeightCount()));
-    html += "<br>Decoded weights: ";
-    html += decodedCount;
-    char invalidCount[16];
-    snprintf(invalidCount, sizeof(invalidCount), "%lu",
-             static_cast<unsigned long>(scaleprinter::getInvalidFrameCount()));
-    html += "<br>Invalid frames: ";
-    html += invalidCount;
-    char overflowCount[16];
-    snprintf(overflowCount, sizeof(overflowCount), "%lu",
-             static_cast<unsigned long>(scaleprinter::getLineOverflowCount()));
-    html += "<br>Line overflows: ";
-    html += overflowCount;
-    if (scaleprinter::getDecodedWeightCount() > 0) {
-        char weightText[24];
-        snprintf(weightText, sizeof(weightText), "%.4f kg",
-                 static_cast<double>(scaleprinter::getLatestWeightKg()));
-        html += "<br>Last parsed weight: ";
-        html += weightText;
-        html += scaleprinter::hasStableWeight() ? " (stable)" : " (unstable)";
-    }
-
-    char lastByte[5];
-    snprintf(lastByte, sizeof(lastByte), "%02X",
-             static_cast<unsigned>(scaleprinter::getLastReceivedByte()));
-    html += "<br>Last byte: ";
-    html += lastByte;
-    html += "<br>Recent bytes (oldest first):<br>";
-
-    for (uint8_t i = 0; i < scaleprinter::getRecentByteCount(); ++i)
-    {
-        char byteText[4];
-        snprintf(byteText, sizeof(byteText), "%02X ",
-                 static_cast<unsigned>(scaleprinter::getRecentByte(i)));
-        html += byteText;
-    }
-    html += "</div>";
-
     html += "<div class='info'><b>Device ID:</b><br>";
     html.writeEscaped(commonGetDeviceId());
     html += "<br><br><b>Wi-Fi:</b><br>";

@@ -173,3 +173,6 @@ The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HAN
 - Removed the separate «Изменить выбранный профиль» form.
 - Parser and UART/framing values remain hidden in the update payload so saving visible fields does not reset profile configuration; no CT or storage contract changes.
 - Native UI regression assertions added. CI validation is pending on branch `ui/merge-selected-profile-editor`.
+
+
+- Removed the «Проверка связи с весами» / serial-interface diagnostics block from the main ScalePrinter page. Live weight display and REQUEST read action remain intact. Native regression assertions added; CI pending.

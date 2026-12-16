@@ -209,3 +209,6 @@ Provide direct links to both `.bin` files and the source ZIP, plus the manifest/
 - Parser, baud, data bits, parity, stop bits, flow control and framing are retained as hidden payload fields. They are not exposed as editable controls and are preserved when visible fields are saved.
 - Native UI regression assertions cover the single section, removal of the old heading, the three editable fields and preservation of hidden UART configuration.
 - Branch: `ui/merge-selected-profile-editor`; CI and physical browser validation pending.
+
+
+- Follow-up UI request (2026-12-16): remove the «Проверка связи с весами» block from the main page. Removed the serial-interface diagnostics paragraph, UART allocation/counters and recent-byte dump; retained current weight display, manual printing and REQUEST read control. Native regression assertions added; CI pending.
