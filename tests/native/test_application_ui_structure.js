@@ -41,8 +41,8 @@ assert.ok(profiles.indexOf("Выбранные весы") < profiles.indexOf("С
   "selected profile summary must precede the profile list");
 assert.match(profiles, /html\.writeEscaped\(selected->manufacturer\)[\s\S]*?html\.writeEscaped\(selected->model\)/,
   "selected manufacturer and model must be rendered together");
-assert.match(profiles, /Режим работы:/,
-  "selected profile summary must show its operating mode");
+assert.match(profiles, /<label>Режим работы<\\/label><select id='profile-mode'/,
+  "operating mode must be shown once as an editable field in the selected scale section");
 assert.match(profiles, /profile-card selected/,
   "selected profile must have a visual highlight");
 assert.match(profiles, /aria-label='Выбран'/,
