@@ -65,6 +65,10 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           path: external/ScalePrinter
 
+      - name: Run CT APPLICATION metadata native regression
+        working-directory: external/CT
+        run: sh tests/native/run_ct_application_build_info_tests.sh
+
       - name: Record and verify exact source revisions
         id: revisions
         shell: bash
