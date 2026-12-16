@@ -256,3 +256,17 @@ Remaining sequence: merge CT PR #19 only with explicit user authorization; updat
 CT PR #19 is merged into CT main at exact merge SHA `d761928fcf34a5f73fd15de9539a8760915d07f1`. The ScalePrinter integration workflow was updated in commit `b97621fe05c3c0734f1baaa3eb5d89c1613a4c8c` to use that exact SHA as the workflow-dispatch default and PR fallback. The previously tested CT fix commit `b942f2505df76ecc499591857d2c7bb0a5cd2851` remains the provenance of the user's physical screenshots, not the new integration pin.
 
 Next: verify current PR head CI for native tests, both target integration builds and package job; inspect manifest/source archive/checksums. Then deliver the newly built firmware and obtain a final physical `/status` confirmation on both boards. PR #12 must remain open until those gates pass and separate approval to merge is given.
+
+
+## Exact-head CI and delivery after CT PR #19 merge — 2026-12-16
+
+Validation completed on ScalePrinter head `5c8daeb4ec037fabc609b9b52794208ba0417bce`, pinned to CT merge SHA `d761928fcf34a5f73fd15de9539a8760915d07f1`.
+
+- Native tests PASS: run 49806746643 (#224).
+- Integration PASS: run 49806746554 (#199); Classic ESP32 and ESP32-C3 jobs both PASS, including CT APPLICATION metadata native regression, exact source revision verification, generated metadata, warning gates, firmware compile and target artifact upload.
+- Package job PASS: exact source checkouts, both target artifacts, manifest/source ZIP/SHA256SUMS assembly and upload all PASS.
+- Complete delivery artifact: 17004575458. Manifest resolves exactly to CT `d761928fcf34a5f73fd15de9539a8760915d07f1` and ScalePrinter `5c8daeb4ec037fabc609b9b52794208ba0417bce`.
+- Independently verified all entries in SHA256SUMS; source archive ZIP test passed (123 entries); complete artifact archive test passed.
+- Firmware SHA256: ESP32-C3 `f9e5acc9aad2dfedc005102655b03fd79bd1fa5e47dde7ddc3e18ee32123e6f4`; Classic ESP32 `f8511b8fb09686a32e741a5aac05738a62d8ec8c2e39db43880442bfa2ee3858`. SOURCE ZIP SHA256 `a26b9d5c5b4ae1a73f06412fa18e1830d4e5d81e69b64be77725c34f9f7854b0`.
+- Final hardware check against this exact merged-CT firmware is still required on both boards. Earlier physical screenshots are valid for the same CT fix code before merge, but not this exact source provenance.
+- PR #12 remains open and unmerged; no ScalePrinter merge performed.
