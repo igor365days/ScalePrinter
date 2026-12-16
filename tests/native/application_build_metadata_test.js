@@ -25,7 +25,9 @@ try{
  d.name="ScalePrinter";d.pr="";d.branch="feature/build-metadata";d.type="integration";save();
  run(["--input",input,"--header",header,"--manifest",manifest]);assert.ok(fs.readFileSync(header,"utf8").includes('#define CT_APP_BUILD_PR ""'));
  for(const [field,limit] of [["name",64],["version",32],["commit",40],["branch",96],["pr",12],["run",16],["type",24]]){
-   d[field]="x".repeat(limit+1);save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,new RegExp(field));
+   const invalid={...d,name:"ScalePrinter",version:"0.1.0-dev",commit:"0123456789abcdef0123456789abcdef01234567",branch:"feature/build-metadata",pr:"",run:"1234567890",type:"integration",[field]:"x".repeat(limit+1)};
+   fs.writeFileSync(input,JSON.stringify(invalid));
+   assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,new RegExp(field));
  }
  d.name="ScalePrinter";d.version="0.1.0-dev";d.commit="0123456789abcdef0123456789abcdef01234567";d.branch="feature/build-metadata";d.pr="";d.run="1234567890";d.type="integration";save();
  run(["--input",input,"--header",header,"--manifest",manifest]);
