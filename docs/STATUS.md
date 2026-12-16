@@ -270,3 +270,23 @@ User physically verified the CT-owned `/status` page on both supported controlle
 - Exact-head native tests, both-target integration compilation, complete package validation, and independent checksum verification are required on the resulting PR head before the PR is considered technically complete.
 - The user physically verified the previous CT PR #19 renderer fix on both ESP32-C3 and Classic ESP32. A final physical check against the newly pinned CT merge SHA remains pending.
 - ScalePrinter PR #12 remains open and unmerged.
+
+
+## Exact-head validation after CT PR #19 merge — 2026-12-16
+
+- CT PR #19 merged to CT main: `d761928fcf34a5f73fd15de9539a8760915d07f1`.
+- ScalePrinter dependency pin: exact CT merge SHA above.
+- ScalePrinter validation head: `5c8daeb4ec037fabc609b9b52794208ba0417bce`.
+- Native tests: PASS, workflow run `49806746643` (#224).
+- CT + APPLICATION integration: PASS, workflow run `49806746554` (#199), both Classic ESP32 and ESP32-C3.
+- CT metadata empty-field regression: PASS on the pinned CT source for both targets.
+- Both firmware compile warning gates passed; no `-Wmultichar` / `-Wtype-limits` findings.
+- Package job: PASS; complete artifact ID `17004575458`, name `scaleprinter-complete-delivery-5c8daeb4ec037fabc609b9b52794208ba0417bce`.
+- Manifest confirms CT resolved commit `d761928fcf34a5f73fd15de9539a8760915d07f1` and APPLICATION resolved commit `5c8daeb4ec037fabc609b9b52794208ba0417bce`; both are exact immutable revisions.
+- Delivery includes Classic ESP32 and ESP32-C3 OTA application images, full exact-source ZIP, manifest and SHA256SUMS. Independent checksum verification and SOURCE ZIP integrity check passed.
+- Complete artifact ZIP SHA-256: `753511148afd58f4364376cf53dbcb1102ff15c98f23c116ca70984de6fb0739`.
+- Firmware SHA-256: ESP32-C3 `f9e5acc9aad2dfedc005102655b03fd79bd1fa5e47dde7ddc3e18ee32123e6f4`; Classic ESP32 `f8511b8fb09686a32e741a5aac05738a62d8ec8c2e39db43880442bfa2ee3858`.
+- SOURCE ZIP SHA-256: `a26b9d5c5b4ae1a73f06412fa18e1830d4e5d81e69b64be77725c34f9f7854b0`.
+- Compile-time resource profile: Classic ESP32 Flash 1,257,824 B (63%), global RAM 66,360 B (20%); ESP32-C3 Flash 1,357,623 B (69%), global RAM 56,760 B (17%).
+- Previous physical screenshots validated the renderer fix against CT fix commit `b942f250...`; final physical validation against the new CT merge SHA and APPLICATION head remains pending.
+- ScalePrinter PR #12 remains open and unmerged.
