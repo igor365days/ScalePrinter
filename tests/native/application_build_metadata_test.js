@@ -18,8 +18,9 @@ try{
  fs.writeFileSync(wrapper,['#include "ct_build_info_defaults.h"','#include "ct_app_build_metadata.h"','static_assert(sizeof(CT_APP_BUILD_NAME) <= 65, "name bound");','static_assert(sizeof(CT_APP_BUILD_VERSION) <= 33, "version bound");','static_assert(sizeof(CT_APP_BUILD_COMMIT) <= 41, "commit bound");','static_assert(sizeof(CT_APP_BUILD_BRANCH) <= 97, "branch bound");','static_assert(sizeof(CT_APP_BUILD_PR) <= 13, "PR bound");','static_assert(sizeof(CT_APP_BUILD_RUN) <= 17, "run bound");','static_assert(sizeof(CT_APP_BUILD_TYPE) <= 25, "type bound");',"int main(){return CT_BUILD_COMMIT[0] == 'c' ? 0 : 1;}"].join("\n")+"\n");
  const compiled=cp.spawnSync("g++",["-std=c++11","-Wall","-Wextra","-Werror","-I",dir,wrapper,"-o",path.join(dir,"compile-test")],{encoding:"utf8"});assert.equal(compiled.status,0,compiled.stderr);
  d.name="ScalePrinter";d.pr="";save();run(["--input",input,"--header",header,"--manifest",manifest]);assert.ok(fs.readFileSync(header,"utf8").includes('#define CT_APP_BUILD_PR ""'));
- for(const [field,limit] of [["name",64],["version",32],["commit",40],["branch",96],["pr",12],["run",16],["type",24]]){d[field]="x".repeat(limit+1);save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,new RegExp(field));}
- d.name="я".repeat(33);save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,/name exceeds CT limit/);
- d.name="ScalePrinter";d.commit="short";save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,/full 40-character/);
+ const baseline={...d};
+ for(const [field,limit] of [["name",64],["version",32],["commit",40],["branch",96],["pr",12],["run",16],["type",24]]){Object.assign(d,baseline);d[field]="x".repeat(limit+1);save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,new RegExp(field));}
+ Object.assign(d,baseline);d.name="я".repeat(33);save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,/name exceeds CT limit/);
+ Object.assign(d,baseline);d.commit="short";save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,/full 40-character/);
  console.log("APPLICATION build metadata generator tests: PASS");
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
