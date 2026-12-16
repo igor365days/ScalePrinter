@@ -213,7 +213,7 @@ This record supersedes the earlier note above that the Classic ESP32 integration
 ## Universal APPLICATION build metadata — 2026-12-16
 
 - ScalePrinter supplies the CT-owned `CT_APP_BUILD_*` contract from its integration staging workflow only; no CT source is modified and no APPLICATION-specific status page or runtime identification mechanism is added.
-- CT contract documentation: https://github.com/igor365days/CT/blob/feature/application-build-identification/docs/BUILD_METADATA.md. CT PR #18 remains open; integration is pinned by full CT SHA `1fb46c7a5b935a9c7e62f2231f6fd38f86d1e6a5`, not by CT v1.0.0.
+- CT contract documentation: https://github.com/igor365days/CT/blob/feature/application-build-identification/docs/BUILD_METADATA.md. CT PR #18 merged as `1405cfc1d135c4bfc281f1be7341e66b5e9f4db3`; integration pins that full SHA until a compatible CT release is selected.
 - APPLICATION version source: `scaleprinter::APPLICATION_VERSION` in `applications/scaleprinter/scaleprinter_application.h` (`0.1.0-dev`). Exact CT and APPLICATION SHAs are resolved and verified in the integration job.
 - The generator `tools/application_build_metadata.py` emits all seven macros and per-target `application-build-manifest.json` in build staging. It validates CT field lengths and full 40-character APPLICATION SHA and safely escapes C string literals. CI Step Summary records both full SHAs, refs, version, PR, run and target.
 - PR is empty outside PR events. Local compilation remains offline and uses CT's untouched defaults; no CI variables/API/network are required.
