@@ -94,9 +94,9 @@ A BIN must be the OTA application image, not a merged/full-flash image. Never ca
 
 ## Next iteration roadmap
 
-### UI redesign (new priority)
+### UI redesign (implemented; automated validation in progress)
 
-Implement the user-approved structural redesign:
+Implemented on the active branch in `applications/scaleprinter/ct_application_binding.h`:
 
 **Main APPLICATION page** — retain only four sections, in this order:
 1. Selected scales and operating mode (current «Профиль весов» content).
@@ -104,15 +104,16 @@ Implement the user-approved structural redesign:
 3. Product (current «Товар» content).
 4. Weight input parameters and printing (current «Текущий вес» content).
 
-Remove other content from the main page. Move the «Профили весов» entry/action from the main page into «Настройки».
+The main page now contains exactly these four sections, in this order; the «Профили весов» entry is available from «Настройки» and is absent from the main page.
 
 **Scale profiles page**:
-- Put the selected scale/profile summary at the top.
-- Show manufacturer and model on one row, plus operating mode.
-- Remove UART/port parameters from this application editor; CT owns port configuration.
-- Below it, show the profile list without ID or baud-rate lines.
-- Put the selected marker on the left and delete action on the right; visually highlight the selected item.
-- Keep remaining profile-management content below the selected-profile block.
+- The selected scale/profile summary is at the top, with manufacturer/model on one row and operating mode below.
+- UART/port settings are no longer visible/editable in the application page. Existing profile serial values are retained as hidden update payload fields to avoid changing stored data; CT remains the physical UART owner.
+- The profile list omits ID and baud-rate details, places selection at the left and delete at the right, and highlights the selected profile.
+- Remaining profile-management controls follow the selected-profile summary and list.
+- Added `tests/native/test_application_ui_structure.js` and wired it into the native CI workflow.
+- Native UI and application test suite PASS on commit `308f2b3b41cdef7087aedada634127326275f117` (run `49756162473`).
+- Integrated Classic ESP32 + ESP32-C3 compile is running on the same commit (run `49756162463`); record final outcome after completion.
 
 Preserve profile storage, selection semantics, CT ownership of UART configuration, supported scale protocols and resource constraints. Inspect current routes/components before implementation; do not infer unspecified visual details.
 
