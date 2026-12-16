@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../..");
+const workflow=fs.readFileSync(path.join(root,".github/workflows/application-integration.yml"),"utf8");
+const helper=fs.readFileSync(path.join(root,"tools/application_build_metadata.py"),"utf8");
+const app=fs.readFileSync(path.join(root,"applications/scaleprinter/scaleprinter_application.h"),"utf8");
+for(const m of ["CT_APP_BUILD_NAME","CT_APP_BUILD_VERSION","CT_APP_BUILD_COMMIT","CT_APP_BUILD_BRANCH","CT_APP_BUILD_PR","CT_APP_BUILD_RUN","CT_APP_BUILD_TYPE"])assert.ok(helper.includes(m),m+" generated");
+assert.match(app,/APPLICATION_NAME\[\]\s*=\s*"ScalePrinter"/);
+assert.match(app,/APPLICATION_VERSION\[\]\s*=\s*"0\.1\.0-dev"/);
+assert.ok(workflow.includes("feature/application-build-identification"));
+assert.ok(workflow.includes("application-build-manifest.json"));
+assert.ok(workflow.includes("CT_APP_BUILD_PR"));
+assert.ok(workflow.includes("GITHUB_HEAD_REF"));
+assert.ok(workflow.includes("CT SHA"));
+assert.ok(workflow.includes("APPLICATION SHA"));
+assert.ok(workflow.includes("upload-artifact@v4"));
+assert.ok(workflow.includes("python3 tools/application_build_metadata.py"));
+assert.ok(workflow.includes("verify-checkout"));
+console.log("APPLICATION build metadata contract wiring: PASS");
