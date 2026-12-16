@@ -124,6 +124,10 @@ int main() {
 
     // The PR-II request state machine accepts a real zero frame as a new
     // measurement, but only after ACK and the explicit 0x11 request phase.
+    static_assert(SCALE_PRII_REQUEST_START_COMMAND == 0x05, "CAS PR-II request start command");
+    static_assert(SCALE_PRII_REQUEST_ACK == 0x06, "CAS PR-II ACK");
+    static_assert(SCALE_PRII_REQUEST_WEIGHT_COMMAND == 0x11, "CAS PR-II weight command");
+
     ScalePRIIRequest request;
     ScaleWeightResult requested = {};
     assert(request.begin(100));
@@ -144,6 +148,16 @@ int main() {
     assert(timeout.begin(200));
     timeout.tick(200 + SCALE_REQUEST_TIMEOUT_MS);
     assert(timeout.state() == ScaleRequestState::TIMEOUT);
+    assert(timeout.timeoutPhase() == ScaleRequestState::WAIT_ACK);
+
+
+    ScalePRIIRequest frameTimeout;
+    assert(frameTimeout.begin(600));
+    assert(!frameTimeout.feed(0x06, 601, requested));
+    frameTimeout.markRequestSent(602);
+    frameTimeout.tick(602 + SCALE_REQUEST_TIMEOUT_MS);
+    assert(frameTimeout.state() == ScaleRequestState::TIMEOUT);
+    assert(frameTimeout.timeoutPhase() == ScaleRequestState::WAIT_FRAME);
 
     ScalePRIIRequest nonzeroRequest;
     ScaleWeightResult nonzeroRequested = {};
@@ -158,6 +172,24 @@ int main() {
     assert(nonzeroRequest.state() == ScaleRequestState::COMPLETE);
     assert(nonzeroRequested.stable && nonzeroRequested.status == 'S');
     assert(std::fabs(nonzeroRequested.weightKg - 0.400f) < 0.0001f);
+
+    const uint8_t negativeRequestFrame[15] = {
+        0x01, 0x02, 'S', '-', '0', '.', '0', '0', '1', ' ',
+        'k', 'g', 0x71, 0x03, 0x04
+    };
+    ScalePRIIRequest negativeRequest;
+    ScaleWeightResult negativeRequested = {};
+    assert(negativeRequest.begin(350));
+    assert(!negativeRequest.feed(0x06, 351, negativeRequested));
+    assert(negativeRequest.state() == ScaleRequestState::SEND_REQUEST);
+    negativeRequest.markRequestSent(352);
+    bool negativeCompleted = false;
+    for (size_t i = 0; i < sizeof(negativeRequestFrame); ++i)
+        negativeCompleted = negativeRequest.feed(
+            negativeRequestFrame[i], 353 + i, negativeRequested) || negativeCompleted;
+    assert(negativeCompleted);
+    assert(negativeRequested.status == 'S' && negativeRequested.stable);
+    assert(std::fabs(negativeRequested.weightKg + 0.001f) < 0.0001f);
 
     ScalePRIIRequest wrappedTimeout;
     const uint32_t nearWrap = 0xFFFFFF00UL;

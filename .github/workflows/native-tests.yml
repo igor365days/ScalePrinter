@@ -5,10 +5,11 @@ on:
     branches: [main]
     paths:
       - "applications/scaleprinter/**"
+      - "tools/**"
       - "tests/native/**"
       - ".github/workflows/native-tests.yml"
   pull_request:
-    branches: [main, docs/scale-rs-operating-modes, docs/ecosystem-operating-model]
+    branches: [main, docs/scale-rs-operating-modes, docs/ecosystem-operating-model, ui/merge-selected-profile-editor]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Compile and run application tests
         run: |
           set -euo pipefail
@@ -31,3 +35,8 @@ jobs:
           sh tests/native/run_scaleprinter_print_command_tests.sh
           sh tests/native/run_scaleprinter_printer_transport_tests.sh
           node tests/native/test_weight_ui_refresh.js
+          node tests/native/test_profile_request_button.js
+          node tests/native/test_application_ui_structure.js
+          node tests/native/application_build_metadata_test.js
+          node tests/native/test_application_build_metadata_contract.js
+          node tests/native/test_package_application_delivery.js

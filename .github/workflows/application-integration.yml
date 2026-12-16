@@ -4,20 +4,24 @@ on:
   workflow_dispatch:
     inputs:
       ct_ref:
-        description: "CT immutable tag or exact commit SHA. Release validation defaults to the full v1.0.0 SHA."
+        description: "Immutable CT commit containing CT_APP_BUILD_* contract"
         required: true
-        default: "a3d1a04750645f57495f899e94c1abcf6bb525f2"
+        default: "d761928fcf34a5f73fd15de9539a8760915d07f1"
         type: string
   pull_request:
-    branches: [main, docs/scale-rs-operating-modes]
+    branches: [main, docs/scale-rs-operating-modes, ui/merge-selected-profile-editor]
     paths:
       - "applications/scaleprinter/**"
+      - "tools/**"
       - ".github/workflows/application-integration.yml"
+      - "tests/native/**"
   push:
     branches: [main]
     paths:
       - "applications/scaleprinter/**"
+      - "tools/**"
       - ".github/workflows/application-integration.yml"
+      - "tests/native/**"
 
 permissions:
   contents: read
@@ -26,20 +30,32 @@ jobs:
   integration:
     name: ScalePrinter on ${{ matrix.target }}
     runs-on: ubuntu-latest
+    outputs:
+      ct_sha: ${{ steps.revisions.outputs.ct_sha }}
+      app_sha: ${{ steps.revisions.outputs.app_sha }}
+      ct_ref: ${{ steps.revisions.outputs.ct_ref }}
+      app_ref: ${{ steps.revisions.outputs.app_ref }}
+      app_branch: ${{ steps.revisions.outputs.app_branch }}
+      app_version: ${{ steps.revisions.outputs.app_version }}
+      ct_version: ${{ steps.revisions.outputs.ct_version }}
+      pr_number: ${{ steps.revisions.outputs.pr_number }}
+      build_type: ${{ steps.revisions.outputs.build_type }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: esp32c3
+            board: ESP32-C3
             fqbn: esp32:esp32:esp32c3:PartitionScheme=min_spiffs
           - target: classic-esp32
+            board: ESP32
             fqbn: esp32:esp32:esp32:PartitionScheme=min_spiffs
     steps:
       - name: Check out CT platform
         uses: actions/checkout@v4
         with:
           repository: igor365days/CT
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ct_ref || 'a3d1a04750645f57495f899e94c1abcf6bb525f2' }}
+          ref: ${{ inputs.ct_ref || 'd761928fcf34a5f73fd15de9539a8760915d07f1' }}
           token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
 
@@ -49,36 +65,87 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           path: external/ScalePrinter
 
-      - name: Record exact source revisions
+      - name: Run CT APPLICATION metadata native regression
+        working-directory: external/CT
+        run: sh tests/native/run_ct_application_build_info_tests.sh
+
+      - name: Record and verify exact source revisions
         id: revisions
         shell: bash
+        env:
+          REQUESTED_CT_REF: ${{ inputs.ct_ref || 'd761928fcf34a5f73fd15de9539a8760915d07f1' }}
+          REQUESTED_APP_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           CT_SHA="$(git -C external/CT rev-parse HEAD)"
           APP_SHA="$(git -C external/ScalePrinter rev-parse HEAD)"
+          [[ "$CT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$APP_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git -C external/CT rev-parse "$REQUESTED_CT_REF^{commit}")" == "$CT_SHA" ]]
+          [[ "$(git -C external/ScalePrinter rev-parse "$REQUESTED_APP_REF^{commit}")" == "$APP_SHA" ]]
           APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-          echo "ct_sha=$CT_SHA" >> "$GITHUB_OUTPUT"
-          echo "app_sha=$APP_SHA" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then APP_BRANCH=""; fi
+          APP_VERSION="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("external/ScalePrinter/applications/scaleprinter/scaleprinter_application.h").read_text()
+          match = re.search(r'APPLICATION_VERSION\[\]\s*=\s*"([^"]+)"', source)
+          if not match:
+              raise SystemExit("APPLICATION_VERSION source not found")
+          print(match.group(1))
+          PY
+          )"
+          CT_VERSION="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("external/CT/projects/ct_transition_v0_1/ct_transition_v0_1.ino").read_text()
+          match = re.search(r'FIRMWARE_VERSION\s*=\s*"([^"]+)"', source)
+          if not match:
+              raise SystemExit("CT FIRMWARE_VERSION source not found")
+          print(match.group(1))
+          PY
+          )"
+          PR_NUMBER=""
+          BUILD_TYPE="integration"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            PR_NUMBER="${{ github.event.pull_request.number }}"
+            BUILD_TYPE="pull_request"
+          elif [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            BUILD_TYPE="release"
+          fi
           {
-            echo "## Integrated source revisions"
-            echo "- CT: $CT_SHA"
-            echo "- ScalePrinter APPLICATION: $APP_SHA"
-            echo "- APPLICATION branch: $APP_BRANCH"
-            echo "- Target: ${{ matrix.target }}"
-            echo "- FQBN: ${{ matrix.fqbn }}"
-            echo "- Arduino ESP32 core: 3.3.12"
-            echo "- Partition scheme: min_spiffs"
+            echo "ct_sha=$CT_SHA"
+            echo "app_sha=$APP_SHA"
+            echo "ct_ref=$REQUESTED_CT_REF"
+            echo "app_ref=$REQUESTED_APP_REF"
+            echo "app_branch=$APP_BRANCH"
+            echo "app_version=$APP_VERSION"
+            echo "ct_version=$CT_VERSION"
+            echo "pr_number=$PR_NUMBER"
+            echo "build_type=$BUILD_TYPE"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Exact integration sources"
+            echo "- CT: https://github.com/igor365days/CT/commit/$CT_SHA"
+            echo "- ScalePrinter: https://github.com/igor365days/ScalePrinter/commit/$APP_SHA"
+            echo "- CT version: $CT_VERSION"
+            echo "- APPLICATION version: $APP_VERSION"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - uses: arduino/setup-arduino-cli@v2
 
-      - name: Install Espressif Arduino core
+      - name: Install pinned Espressif Arduino core
         run: |
           set -euo pipefail
           arduino-cli config init
           arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core update-index
           arduino-cli core install esp32:esp32@3.3.12
+          arduino-cli version | tee arduino-cli-version.txt
 
       - name: Stage CT + ScalePrinter composition
         shell: bash
@@ -90,36 +157,204 @@ jobs:
           mkdir -p "$DEST"
           cp "$SOURCE/ct_transition_v0_1.ino" "$DEST/"
           cp "$SOURCE"/*.h "$DEST/"
+          cp "$SOURCE/ct_build_info.h" "$DEST/ct_build_info_defaults.h"
           cp "$APP/ct_application_binding.h" "$DEST/ct_application_binding.h"
           for file in "$APP"/*.h; do
             [ "$(basename "$file")" = "ct_application_binding.h" ] || cp "$file" "$DEST/"
           done
-          CT_SHA="$(git -C external/CT rev-parse HEAD)"
-          APP_SHA="$(git -C external/ScalePrinter rev-parse HEAD)"
-          APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-          cat > "$DEST/ct_build_info.h" <<EOF
-          #pragma once
-          #define CT_BUILD_COMMIT "${CT_SHA:0:7}"
-          #define CT_BUILD_BRANCH "external"
-          #define CT_BUILD_RUN "#${GITHUB_RUN_NUMBER}"
-          #define CT_BUILD_STAGE "application-integration"
-          #define CT_ENABLE_BLE 0
-          #define APPLICATION_BUILD_COMMIT "${APP_SHA:0:7}"
-          #define APPLICATION_BUILD_BRANCH "$APP_BRANCH"
-          EOF
 
-      - name: Compile integrated firmware and record resource profile
+      - name: Generate APPLICATION metadata header and provenance manifest
+        env:
+          CT_SHA: ${{ steps.revisions.outputs.ct_sha }}
+          APP_SHA: ${{ steps.revisions.outputs.app_sha }}
+          CT_REF: ${{ steps.revisions.outputs.ct_ref }}
+          APP_REF: ${{ steps.revisions.outputs.app_ref }}
+          APP_BRANCH: ${{ steps.revisions.outputs.app_branch }}
+          APP_VERSION: ${{ steps.revisions.outputs.app_version }}
+          CT_VERSION: ${{ steps.revisions.outputs.ct_version }}
+          PR_NUMBER: ${{ steps.revisions.outputs.pr_number }}
+          BUILD_TYPE: ${{ steps.revisions.outputs.build_type }}
+          TARGET: ${{ matrix.target }}
+          BOARD: ${{ matrix.board }}
+          FQBN: ${{ matrix.fqbn }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "build/${{ matrix.target }}"
-          arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings all --output-dir "build/${{ matrix.target }}" build-src/ct_transition_v0_1 2>&1 | tee "build/${{ matrix.target }}/compile.log"
-          grep -E "Sketch uses|Global variables use|Maximum is" "build/${{ matrix.target }}/compile.log" | tee "build/${{ matrix.target }}/resource-profile.txt"
+          mkdir -p build/metadata
+          export BUILD_TIME_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export ARDUINO_CLI_VERSION="$(arduino-cli version | head -n1)"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          data = {
+            "name": "ScalePrinter",
+            "version": os.environ["APP_VERSION"],
+            "commit": os.environ["APP_SHA"],
+            "branch": os.environ["APP_BRANCH"],
+            "pr": os.environ["PR_NUMBER"],
+            "run": os.environ["GITHUB_RUN_NUMBER"],
+            "type": os.environ["BUILD_TYPE"],
+            "ct_commit": os.environ["CT_SHA"],
+            "ct_version": os.environ["CT_VERSION"],
+            "app_repository_url": "https://github.com/igor365days/ScalePrinter",
+            "app_requested_ref": os.environ["APP_REF"],
+            "ct_repository_url": "https://github.com/igor365days/CT",
+            "ct_requested_ref": os.environ["CT_REF"],
+            "ci_provider": "GitHub Actions",
+            "workflow": os.environ["GITHUB_WORKFLOW"],
+            "run_id": os.environ["GITHUB_RUN_ID"],
+            "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+            "repository": os.environ["GITHUB_REPOSITORY"],
+            "run_url": f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}',
+            "build_time_utc": os.environ["BUILD_TIME_UTC"],
+            "target": os.environ["TARGET"],
+            "board": os.environ["BOARD"],
+            "fqbn": os.environ["FQBN"],
+            "partition": "min_spiffs",
+            "arduino_cli_version": os.environ["ARDUINO_CLI_VERSION"],
+            "arduino_core_version": "3.3.12"
+          }
+          Path("build/metadata/input.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+          PY
+          python3 external/ScalePrinter/tools/application_build_metadata.py \
+            --input build/metadata/input.json \
+            --header build-src/ct_transition_v0_1/ct_app_build_metadata.h \
+            --manifest build/metadata/application-build-manifest.json
+          {
+            echo "## APPLICATION build metadata"
+            echo "- CT SHA: $CT_SHA"
+            echo "- APPLICATION SHA: $APP_SHA"
+            echo "- APPLICATION version: $APP_VERSION"
+            echo "- APPLICATION branch: $APP_BRANCH"
+            echo "- APPLICATION PR: ${PR_NUMBER:-<empty>}"
+            echo "- Build type: $BUILD_TYPE"
+            echo "- CI run: $GITHUB_RUN_NUMBER (ID $GITHUB_RUN_ID)"
+            echo "- Target: $TARGET ($FQBN)"
+            echo "- Build time UTC: $BUILD_TIME_UTC"
+            echo ""
+            cat build/metadata/application-build-manifest.json
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload integrated firmware and resource profile
+      - name: Compose CT build-info header
+        shell: bash
+        env:
+          CT_SHA: ${{ steps.revisions.outputs.ct_sha }}
+        run: |
+          set -euo pipefail
+          DEST="build-src/ct_transition_v0_1"
+          cat > "$DEST/ct_build_info.h" <<EOF
+          #pragma once
+          #include "ct_build_info_defaults.h"
+          #include "ct_app_build_metadata.h"
+          #undef CT_BUILD_COMMIT
+          #define CT_BUILD_COMMIT "$CT_SHA"
+          #undef CT_BUILD_BRANCH
+          #define CT_BUILD_BRANCH ""
+          #undef CT_BUILD_RUN
+          #define CT_BUILD_RUN "#$GITHUB_RUN_NUMBER"
+          #undef CT_BUILD_STAGE
+          #define CT_BUILD_STAGE "application-integration"
+          EOF
+
+      - name: Compile integrated firmware and capture OTA image
+        shell: bash
+        env:
+          APP_SHA: ${{ steps.revisions.outputs.app_sha }}
+          CT_VERSION: ${{ steps.revisions.outputs.ct_version }}
+          APP_VERSION: ${{ steps.revisions.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          BUILD_DIR="build/compile/${{ matrix.target }}"
+          OUT_DIR="build/out/${{ matrix.target }}"
+          mkdir -p "$BUILD_DIR" "$OUT_DIR"
+          arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings all \
+            --output-dir "$BUILD_DIR" build-src/ct_transition_v0_1 2>&1 | tee "$OUT_DIR/compile.log"
+          grep -E "Sketch uses|Global variables use|Maximum is" "$OUT_DIR/compile.log" > "$OUT_DIR/resource-profile.txt"
+          if grep -E '\[-Wmultichar\]|\[-Wtype-limits\]' "$OUT_DIR/compile.log"; then
+            echo "CT APPLICATION metadata status renderer emitted invalid empty-string comparison warnings" >&2
+            exit 1
+          fi
+          mapfile -d '' images < <(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.ino.bin' -print0)
+          if [[ "${#images[@]}" -ne 1 ]]; then
+            echo "Expected exactly one Arduino sketch .ino.bin OTA image; found ${#images[@]}" >&2
+            find "$BUILD_DIR" -maxdepth 1 -type f -printf '%f\n' >&2
+            exit 1
+          fi
+          APP_SHORT="${APP_SHA:0:8}"
+          FILENAME="CT-v${CT_VERSION}_ScalePrinter-v${APP_VERSION}_${{ matrix.board }}_${APP_SHORT}.bin"
+          cp "${images[0]}" "$OUT_DIR/$FILENAME"
+          test -s "$OUT_DIR/$FILENAME"
+          cp build/metadata/application-build-manifest.json "$OUT_DIR/application-build-manifest.json"
+
+      - name: Upload exact target build
         uses: actions/upload-artifact@v4
         with:
-          name: scaleprinter-${{ matrix.target }}-ct-${{ steps.revisions.outputs.ct_sha }}-app-${{ steps.revisions.outputs.app_sha }}
-          path: build/${{ matrix.target }}/
+          name: scaleprinter-build-${{ matrix.target }}-${{ steps.revisions.outputs.app_sha }}
+          path: build/out/
+          if-no-files-found: error
+          retention-days: 14
+
+  package:
+    name: Package verified two-target delivery
+    needs: integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact CT source
+        uses: actions/checkout@v4
+        with:
+          repository: igor365days/CT
+          ref: ${{ needs.integration.outputs.ct_sha }}
+          token: ${{ secrets.CT_READ_TOKEN }}
+          path: external/CT
+
+      - name: Check out exact APPLICATION source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.integration.outputs.app_sha }}
+          path: external/ScalePrinter
+
+      - name: Download both target build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: scaleprinter-build-*
+          path: build/target-artifacts
+          merge-multiple: true
+
+      - name: Assemble manifest, source archive and checksums
+        env:
+          CT_SHA: ${{ needs.integration.outputs.ct_sha }}
+          APP_SHA: ${{ needs.integration.outputs.app_sha }}
+          CT_REF: ${{ needs.integration.outputs.ct_ref }}
+          APP_REF: ${{ needs.integration.outputs.app_ref }}
+          APP_BRANCH: ${{ needs.integration.outputs.app_branch }}
+          APP_VERSION: ${{ needs.integration.outputs.app_version }}
+          CT_VERSION: ${{ needs.integration.outputs.ct_version }}
+          PR_NUMBER: ${{ needs.integration.outputs.pr_number }}
+          BUILD_TYPE: ${{ needs.integration.outputs.build_type }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/delivery
+          python3 external/ScalePrinter/tools/package_application_delivery.py \
+            --artifacts-dir build/target-artifacts \
+            --ct-source external/CT \
+            --app-source external/ScalePrinter \
+            --output-dir build/delivery \
+            --ct-sha "$CT_SHA" --app-sha "$APP_SHA" \
+            --ct-ref "$CT_REF" --app-ref "$APP_REF" \
+            --app-branch "$APP_BRANCH" --app-version "$APP_VERSION" \
+            --ct-version "$CT_VERSION" --pr-number "$PR_NUMBER" \
+            --build-type "$BUILD_TYPE" --run-id "$GITHUB_RUN_ID" \
+            --run-number "$GITHUB_RUN_NUMBER" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --repository "$GITHUB_REPOSITORY" --run-url "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --workflow "$GITHUB_WORKFLOW"
+          ls -lh build/delivery
+          cat build/delivery/manifest.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload complete verified delivery
+        uses: actions/upload-artifact@v4
+        with:
+          name: scaleprinter-complete-delivery-${{ needs.integration.outputs.app_sha }}
+          path: build/delivery/
           if-no-files-found: error
           retention-days: 14

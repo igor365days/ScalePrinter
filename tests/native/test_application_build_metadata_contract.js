@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../..");
+const workflow=fs.readFileSync(path.join(root,".github/workflows/application-integration.yml"),"utf8");
+const helper=fs.readFileSync(path.join(root,"tools/application_build_metadata.py"),"utf8");
+const packageTool=fs.readFileSync(path.join(root,"tools/package_application_delivery.py"),"utf8");
+const app=fs.readFileSync(path.join(root,"applications/scaleprinter/scaleprinter_application.h"),"utf8");
+for(const m of ["CT_APP_BUILD_NAME","CT_APP_BUILD_VERSION","CT_APP_BUILD_COMMIT","CT_APP_BUILD_BRANCH","CT_APP_BUILD_PR","CT_APP_BUILD_RUN","CT_APP_BUILD_TYPE"]) assert.ok(helper.includes(m),m+" generated");
+assert.match(app,/APPLICATION_NAME\[\]\s*=\s*"ScalePrinter"/);
+assert.match(app,/APPLICATION_VERSION\[\]\s*=\s*"0\.1\.0-dev"/);
+assert.ok(workflow.includes("d761928fcf34a5f73fd15de9539a8760915d07f1"),"pins merged CT contract commit");
+assert.ok(workflow.includes("external/ScalePrinter/tools/application_build_metadata.py"),"runs generator from checked-out application");
+assert.ok(!workflow.includes("python3 tools/application_build_metadata.py"),"does not look for helper in workspace root");
+assert.ok(workflow.includes("application-build-manifest.json"));
+assert.ok(workflow.includes("REQUESTED_APP_REF"));
+assert.ok(workflow.includes("REQUESTED_CT_REF"));
+assert.ok(workflow.includes("ct_build_info_defaults.h"));
+assert.ok(workflow.includes("CT_BUILD_COMMIT"));
+assert.ok(workflow.includes("scaleprinter-build-*"));
+assert.ok(workflow.includes("scaleprinter-complete-delivery-"));
+assert.ok(workflow.includes("package_application_delivery.py"));
+assert.ok(workflow.includes("CT APPLICATION metadata status renderer emitted invalid empty-string comparison warnings"),"rejects CT /status null-literal warnings");
+assert.ok(workflow.includes("tests/native/run_ct_application_build_info_tests.sh"),"runs CT empty-field regression on the pinned CT source");
+assert.ok(packageTool.includes("SHA256SUMS"));
+assert.ok(packageTool.includes("source_archive"));
+assert.ok(packageTool.includes("resolved_commit"));
+console.log("APPLICATION build metadata contract wiring: PASS");
