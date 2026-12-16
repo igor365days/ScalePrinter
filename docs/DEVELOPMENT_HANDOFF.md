@@ -242,3 +242,10 @@ Scope: this work is limited to adopting CT's generic compile-time APPLICATION id
 - Remaining limitation: physical verification of the corrected CT /status display has not been performed. CI compile is not hardware validation.
 - PR #13 and PR #14 are closed/unmerged. Their diffs touched only the metadata workflow, generator, and native tests; those changes have been reviewed and incorporated/refined in PR #12. The three fix/application-build-delivery-* branches remain untouched. No additional ScalePrinter PR was created.
 - PR #12 remains open and unmerged. Do not merge until CT PR #19 is merged, the ScalePrinter CT pin is updated to the resulting merge SHA, exact-head CI passes again, and physical /status behavior is validated.
+
+
+## Physical metadata renderer verification — 2026-12-16
+
+The user supplied physical `/status` screenshots from both ESP32-C3 and Classic ESP32. Both show the expected CT v1.0.0 and ScalePrinter v0.1.0-dev metadata for CT commit `b942f2505df76ecc499591857d2c7bb0a5cd2851`, APPLICATION commit `dc49f398ec33b8f58892b03538fe9362e6c33605`, branch `ui/merge-selected-profile-editor`, PR 12, CI build 194, build type `pull_request`. Both report COMMON `WEB_READY`, APPLICATION `RUNNING`, last error 0, and queue overflows 0. Physical validation of the CT PR #19 renderer fix is therefore PASS on both supported boards for this exact build.
+
+Remaining sequence: merge CT PR #19 only with explicit user authorization; update the ScalePrinter CT pin to the exact resulting merge SHA; rerun native tests, both-target integration builds and complete package/checksum validation on the new exact head; then physically verify the resulting build. ScalePrinter PR #12 remains open/unmerged.
