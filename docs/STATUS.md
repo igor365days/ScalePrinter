@@ -4,9 +4,9 @@ Updated: 2026-12-16. GitHub is authoritative. This file describes the current st
 
 ## Current phase
 
-**Stage 3 of 5 — integration debugging and physical hardware validation.**
+**Stage 4 of 5 — application UI evolution and deferred validation follow-up.**
 
-The main application functionality and REQUEST-mode implementation are present. Native tests and integrated firmware compilation pass on the current branch head. The project is not a stable release: physical regression, runtime resource measurements, and release packaging remain incomplete.
+Stage 3 (integration stabilization and the current round of physical hardware checks) is closed by the user for planning purposes. This does not mean every known issue was fixed or every physical check passed. Unresolved items are explicitly deferred to the next iteration and must remain visible in the backlog. ScalePrinter is not a stable release.
 
 ## Repository and integration baseline
 
@@ -50,22 +50,24 @@ ScalePrinter is the APPLICATION in Hardware → CT (COMMON) → APPLICATION.
 - Automatic printing remains limited to stable nonzero readings.
 - STABLE implementation and confirmed UART/protocol settings must not be changed without reproducible evidence and controlled validation.
 
-## Physical validation — accurately separated from CI
+## Stabilization and physical validation — iteration closed
 
-User-confirmed observations:
+The user has closed the current stabilization/physical-validation iteration so development can proceed. This is a project-planning decision, not a blanket assertion that every test passed.
+
+Confirmed by the user:
 - CAS PR-II STABLE and REQUEST modes work on Classic ESP32.
 - REQUEST profile selection persists after reboot on both Classic ESP32 and ESP32-C3.
-- Earlier physical tests found a REQUEST UI/result problem; the profile-page handler and runtime UART reacquisition were subsequently changed and passed exact-head automated CI, but the final physical checks below remain open.
 
-Still required:
-1. On Classic ESP32, switch STABLE → REQUEST and REQUEST → STABLE without reboot after the UART reacquisition fix; verify live weight and correct mode behavior.
-2. On ESP32-C3, explicitly confirm the physical REQUEST exchange (ACK, 15-byte response, valid weight) and return to STABLE.
-3. Physically verify the /scale-profiles «Считать вес» button displays the final result and expected print behavior.
+Known follow-up items, intentionally deferred to the next iteration:
+1. Recheck Classic ESP32 STABLE ↔ REQUEST switching without reboot after UART reacquisition changes.
+2. Explicitly verify the complete physical REQUEST exchange on ESP32-C3.
+3. Verify the profile-page «Считать вес» result and expected print behavior.
 4. Verify browser live-weight refresh on hardware.
-5. Run the full scale/profile/catalog/import/template/recovery regression checklist.
+5. Complete full scale/profile/catalog/import/template/recovery regression.
 6. Physically test HPRT HD600 printing.
+7. Measure integrated runtime free/minimum heap, largest free block, APPLICATION stack high-water and CPU on both boards.
 
-CI passing is not evidence that these physical checks passed.
+Keep automated tests, firmware compilation, runtime measurements and physical observations distinct. Deferred does not mean passed or fixed.
 
 ## Runtime resources and release readiness
 
@@ -90,15 +92,37 @@ CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_SOURCE_<BUILD_ID>.zip
 
 A BIN must be the OTA application image, not a merged/full-flash image. Never call a PR artifact a stable release. Never present stale, expired, incomplete or source-mismatched artifacts as current. If any required component is missing, state that the delivery is incomplete.
 
-## Next work — in priority order
+## Next iteration roadmap
 
-1. Physically validate mode switching without reboot on Classic ESP32 after UART reacquisition.
-2. Confirm physical REQUEST exchange on ESP32-C3.
-3. Verify profile-page REQUEST button and browser live-weight refresh on hardware.
-4. Complete application regression checklist and HPRT HD600 physical printing.
-5. Measure integrated runtime heap/minimum/largest block/stack high-water/CPU on both targets.
-6. Synchronize PR #11 description with the actual implementation, CI and remaining hardware checks.
-7. After the work is validated, prepare a versioned stable release and the complete three-file firmware package.
+### UI redesign (new priority)
+
+Implement the user-approved structural redesign:
+
+**Main APPLICATION page** — retain only four sections, in this order:
+1. Selected scales and operating mode (current «Профиль весов» content).
+2. Template (current «Шаблон этикетки» content).
+3. Product (current «Товар» content).
+4. Weight input parameters and printing (current «Текущий вес» content).
+
+Remove other content from the main page. Move the «Профили весов» entry/action from the main page into «Настройки».
+
+**Scale profiles page**:
+- Put the selected scale/profile summary at the top.
+- Show manufacturer and model on one row, plus operating mode.
+- Remove UART/port parameters from this application editor; CT owns port configuration.
+- Below it, show the profile list without ID or baud-rate lines.
+- Put the selected marker on the left and delete action on the right; visually highlight the selected item.
+- Keep remaining profile-management content below the selected-profile block.
+
+Preserve profile storage, selection semantics, CT ownership of UART configuration, supported scale protocols and resource constraints. Inspect current routes/components before implementation; do not infer unspecified visual details.
+
+### Deferred stabilization follow-up
+
+Carry forward the unresolved hardware/regression/resource items from the previous section. Do not block the UI iteration on them unless a concrete dependency or safety/correctness risk is discovered.
+
+### Later release readiness
+
+After follow-up validation, prepare a versioned stable release and complete firmware package under the delivery contract below.
 
 ## Continuation rules
 
