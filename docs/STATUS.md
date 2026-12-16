@@ -199,7 +199,7 @@ This record supersedes the earlier note above that the Classic ESP32 integration
 
 - PR #12 branch `ui/merge-selected-profile-editor`; exact APPLICATION HEAD: `400d8fa8f95fc72227a13f788ae8b8d452e37edb`.
 - PR #12 remains open, unmerged, and targets `main` at `2a73c89b85b8c5675a0852997a923ee7f5547a96`.
-- At the exact code/test HEAD, the branch was 119 commits ahead of and 0 behind `main`; two documentation-only commits were then added. The current PR head is `778e87b165f5baebd39a150cd2cec5918abaa301` (121 commits ahead, 0 behind). The final tree includes the previously approved PR #11 functionality and the four-section main-page UI baseline.
+- Exact code/test HEAD: `400d8fa8f95fc72227a13f788ae8b8d452e37edb`. Subsequent branch commits only synchronize STATUS and DEVELOPMENT_HANDOFF; no application source or tests changed after this tested code HEAD. Query the live PR head before the next iteration. The branch includes the previously approved PR #11 functionality and the four-section main-page UI baseline.
 - Native tests PASS: [run 49779619691](https://github.com/igor365days/ScalePrinter/actions/runs/49779619691).
 - CT v1.0.0 integration firmware compile PASS for Classic ESP32 and ESP32-C3: [run 49779619787](https://github.com/igor365days/ScalePrinter/actions/runs/49779619787). Both target jobs, compilation steps and artifact uploads succeeded.
 - Exact source pair: CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`; ScalePrinter APPLICATION `400d8fa8f95fc72227a13f788ae8b8d452e37edb`.
