@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "applications/scaleprinter/**"
+      - "tools/**"
       - "tests/native/**"
       - ".github/workflows/native-tests.yml"
   pull_request:
@@ -19,6 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Compile and run application tests
         run: |
           set -euo pipefail
@@ -35,3 +39,4 @@ jobs:
           node tests/native/test_application_ui_structure.js
           node tests/native/application_build_metadata_test.js
           node tests/native/test_application_build_metadata_contract.js
+          node tests/native/test_package_application_delivery.js
