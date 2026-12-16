@@ -182,3 +182,12 @@ UI verification result (2026-12-16): CI integration build PASS for both targets.
 - CI artifacts: Classic ESP32 `16987307772`; ESP32-C3 `16986712732`; exact CT + APPLICATION source archive `16986599517`.
 - The UI change reuses CT `.profile-title` (0.96em, line-height 1.25); no CT code or global stylesheet was modified. The source/test/docs diff was inspected and the native assertions cover all three settings headings.
 - PR #12 remains open and unmerged. Firmware compilation is not physical UI/device validation.
+
+
+## Physical UI confirmation and template typography — 2026-12-16
+
+- User physically checked the previously delivered settings/profile UI on the controller and confirmed it looks correct. This confirms that tested UI only; it does not validate unrelated scale/printer runtime behavior.
+- Template page typography corrected: the «Загрузка шаблонов этикеток» and «Керування сховищем» section headings now use the shared CT `.profile-title` class. The page-level `h1` is unchanged; no CT stylesheet or global style was modified.
+- Implementation: `57566381271afac5243be16b5dffcf9733d6447a`; native UI regression test: `0f0defe2c8fb14dfce3c4e1d46405ccf959293b4` (PASS, run `49779198890`).
+- Integrated firmware CI on code/test HEAD `0f0defe2c8fb14dfce3c4e1d46405ccf959293b4`: ESP32-C3 build is running; Classic ESP32 package installation had a transient network reset while downloading Espressif toolchain packages and requires retry. Do not mark integrated verification complete until both targets pass.
+- PR #12 remains open and unmerged. Physical verification of the template page typography is still pending.
