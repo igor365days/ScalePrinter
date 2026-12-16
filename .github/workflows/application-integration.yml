@@ -54,7 +54,8 @@ jobs:
       - name: Record and verify exact source revisions
         id: revisions
         env:
-          REQUESTED_CT_REF: ${{ inputs.ct_ref || '1405cfc1d135c4bfc281f1be7341e66b5e9f4db3' }}
+          REQUESTED_CT_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ct_ref || '1405cfc1d135c4bfc281f1be7341e66b5e9f4db3' }}
+          EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
           REQUESTED_APP_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
@@ -76,10 +77,11 @@ jobs:
           PY
           )"
           APP_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then APP_BRANCH=""; fi
           PR_NUMBER=""
           BUILD_TYPE="integration"
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            PR_NUMBER="${{ github.event.pull_request.number }}"
+            PR_NUMBER="${EVENT_PR_NUMBER:-}"
             BUILD_TYPE="pull_request"
           elif [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
             BUILD_TYPE="release"
