@@ -9,7 +9,7 @@ const app=fs.readFileSync(path.join(root,"applications/scaleprinter/scaleprinter
 for(const m of ["CT_APP_BUILD_NAME","CT_APP_BUILD_VERSION","CT_APP_BUILD_COMMIT","CT_APP_BUILD_BRANCH","CT_APP_BUILD_PR","CT_APP_BUILD_RUN","CT_APP_BUILD_TYPE"]) assert.ok(helper.includes(m),m+" generated");
 assert.match(app,/APPLICATION_NAME\[\]\s*=\s*"ScalePrinter"/);
 assert.match(app,/APPLICATION_VERSION\[\]\s*=\s*"0\.1\.0-dev"/);
-assert.ok(workflow.includes("b942f2505df76ecc499591857d2c7bb0a5cd2851"),"pins merged CT contract commit");
+assert.ok(workflow.includes("d761928fcf34a5f73fd15de9539a8760915d07f1"),"pins merged CT contract commit");
 assert.ok(workflow.includes("external/ScalePrinter/tools/application_build_metadata.py"),"runs generator from checked-out application");
 assert.ok(!workflow.includes("python3 tools/application_build_metadata.py"),"does not look for helper in workspace root");
 assert.ok(workflow.includes("application-build-manifest.json"));
