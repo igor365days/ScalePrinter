@@ -171,3 +171,14 @@ UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), stat
 - This follows the shared CT stylesheet `COMMON_UI_CSS`: `.profile-title` is 0.96em / 1.25 line-height; the larger page-level `h1` is 1.35em. CT also defines compact section headings for maintenance cards. No CT stylesheet or global styles were changed.
 - Native UI structure test guards all three settings headings against regression to default oversized `h2`.
 - Native tests and integrated Classic ESP32 + ESP32-C3 builds required for this change.
+
+
+## Settings typography verification — 2026-12-16
+
+- Verified code commit: APPLICATION `50cacf138c1941bb24a9f259e6c820a3e1d7a2da`; CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- Native tests PASS: workflow run [49774691956](https://github.com/igor365days/ScalePrinter/actions/runs/49774691956).
+- Integrated CT + ScalePrinter firmware compile PASS for Classic ESP32 and ESP32-C3: workflow run [49774692007](https://github.com/igor365days/ScalePrinter/actions/runs/49774692007); both target jobs and upload steps succeeded.
+- Resource profile: Classic ESP32 Flash 1,257,156 B (63%), global RAM 66,360 B (20%); ESP32-C3 Flash 1,356,943 B (69%), global RAM 56,760 B (17%).
+- CI artifacts: Classic ESP32 `16987307772`; ESP32-C3 `16986712732`; exact CT + APPLICATION source archive `16986599517`.
+- The UI change reuses CT `.profile-title` (0.96em, line-height 1.25); no CT code or global stylesheet was modified. The source/test/docs diff was inspected and the native assertions cover all three settings headings.
+- PR #12 remains open and unmerged. Firmware compilation is not physical UI/device validation.
