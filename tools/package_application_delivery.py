@@ -52,6 +52,7 @@ def main() -> int:
     checksums: dict[str, str] = {}
     metadata_macros = None
     toolchain = None
+    common_provenance = None
     for key, (board, fqbn) in TARGETS.items():
         folder = args.artifacts_dir / key
         images = sorted(folder.glob("*.bin"))
@@ -65,21 +66,66 @@ def main() -> int:
         if not resource_file.is_file() or not metadata_file.is_file():
             raise SystemExit(f"{key}: missing resource profile or target build manifest")
         target_manifest = json.loads(metadata_file.read_text(encoding="utf-8"))
-        if target_manifest["application"]["resolved_commit"] != args.app_sha:
-            raise SystemExit(f"{key}: APPLICATION SHA mismatch")
-        if target_manifest["ct"]["resolved_commit"] != args.ct_sha:
-            raise SystemExit(f"{key}: CT SHA mismatch")
+        expected_sections = {
+            "application": {
+                "name": "ScalePrinter",
+                "version": args.app_version,
+                "requested_ref": args.app_ref,
+                "resolved_commit": args.app_sha,
+                "branch": args.app_branch,
+                "pull_request": args.pr_number,
+                "build_type": args.build_type,
+            },
+            "ct": {
+                "version": args.ct_version,
+                "requested_ref": args.ct_ref,
+                "resolved_commit": args.ct_sha,
+            },
+            "ci": {
+                "run_id": args.run_id,
+                "run_number": args.run_number,
+                "run_attempt": args.run_attempt,
+                "repository": args.repository,
+                "run_url": args.run_url,
+                "workflow": args.workflow,
+            },
+        }
+        for section, expected in expected_sections.items():
+            actual = target_manifest.get(section, {})
+            for field, value in expected.items():
+                if actual.get(field) != value:
+                    raise SystemExit(f"{key}: {section}.{field} provenance mismatch")
         if target_manifest["build"]["target"] != key or target_manifest["build"]["fqbn"] != fqbn:
             raise SystemExit(f"{key}: target/FQBN mismatch")
-        if metadata_macros is None:
+        expected_macros = {
+            "CT_APP_BUILD_NAME": "ScalePrinter",
+            "CT_APP_BUILD_VERSION": args.app_version,
+            "CT_APP_BUILD_COMMIT": args.app_sha,
+            "CT_APP_BUILD_BRANCH": args.app_branch,
+            "CT_APP_BUILD_PR": args.pr_number,
+            "CT_APP_BUILD_RUN": args.run_number,
+            "CT_APP_BUILD_TYPE": args.build_type,
+        }
+        if target_manifest.get("ct_app_build") != expected_macros:
+            raise SystemExit(f"{key}: CT_APP_BUILD_* metadata mismatch")
+        current_toolchain = {
+            "arduino_cli": target_manifest["build"]["arduino_cli_version"],
+            "esp32_core": target_manifest["build"]["arduino_esp32_core_version"],
+            "partition": target_manifest["build"]["partition"],
+        }
+        current_provenance = {
+            "application": target_manifest["application"],
+            "ct": target_manifest["ct"],
+            "ci": target_manifest["ci"],
+            "ct_app_build": target_manifest["ct_app_build"],
+            "toolchain": current_toolchain,
+        }
+        if common_provenance is None:
+            common_provenance = current_provenance
             metadata_macros = target_manifest["ct_app_build"]
-            toolchain = {
-                "arduino_cli": target_manifest["build"]["arduino_cli_version"],
-                "esp32_core": target_manifest["build"]["arduino_esp32_core_version"],
-                "partition": target_manifest["build"]["partition"],
-            }
-        elif metadata_macros != target_manifest["ct_app_build"]:
-            raise SystemExit("target builds contain inconsistent APPLICATION metadata")
+            toolchain = current_toolchain
+        elif current_provenance != common_provenance:
+            raise SystemExit("target builds do not share identical source, CI, metadata and toolchain provenance")
         targets.append({
             "target": key,
             "board": board,
