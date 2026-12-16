@@ -108,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p tools
-          cp scaleprinter-work/tools/application_build_metadata.py tools/application_build_metadata.py
+          cp scaleprinter-work/tools/application_build_metadata.py /tmp/application_build_metadata.py
       - name: Run APPLICATION metadata generation and contract tests
         shell: bash
         run: |
@@ -174,7 +174,7 @@ jobs:
             json.dumps(data, ensure_ascii=False), encoding="utf-8"
           )
           PY
-          python3 scaleprinter-work/tools/application_build_metadata.py \
+          python3 /tmp/application_build_metadata.py \
             --input build/metadata/input.json \
             --header build-src/ct_transition_v0_1/ct_build_info.h \
             --manifest build/metadata/application-build-manifest.json
