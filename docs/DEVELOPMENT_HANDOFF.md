@@ -191,3 +191,18 @@ UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), stat
 - Implementation: `57566381271afac5243be16b5dffcf9733d6447a`; native UI regression test: `0f0defe2c8fb14dfce3c4e1d46405ccf959293b4` (PASS, run `49779198890`).
 - Integrated firmware CI on code/test HEAD `0f0defe2c8fb14dfce3c4e1d46405ccf959293b4`: ESP32-C3 build is running; Classic ESP32 package installation had a transient network reset while downloading Espressif toolchain packages and requires retry. Do not mark integrated verification complete until both targets pass.
 - PR #12 remains open and unmerged. Physical verification of the template page typography is still pending.
+
+
+## Continuation verification — PR #12 final template UI state (2026-12-16)
+
+- Live PR #12: `ui/merge-selected-profile-editor`, open/unmerged, base `main`; exact head `400d8fa8f95fc72227a13f788ae8b8d452e37edb`.
+- PR #12 branch compare: 119 commits ahead of main, 0 behind. The branch contains the approved PR #11 code line plus the agreed four-section main-page UI and selected-profile editor changes. Do not merge without explicit user approval.
+- Native tests PASS: run `49779619691`.
+- Integrated CT v1.0.0 firmware compile PASS on both Classic ESP32 and ESP32-C3: run `49779619787`; both matrix jobs and uploads succeeded.
+- Exact source pair: CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`; APPLICATION `400d8fa8f95fc72227a13f788ae8b8d452e37edb`.
+- CI artifacts: Classic ESP32 `16988877982`; ESP32-C3 `16990905164`; exact source archive `16988887399`. All were unexpired and expire 2026-12-30.
+- Compile-time resource profile: Classic ESP32 Flash 1,257,204 B / global RAM 66,360 B; ESP32-C3 Flash 1,356,991 B / global RAM 56,760 B.
+- Development firmware package generated from the exact CI artifacts with two OTA application images, exact CT + APPLICATION source ZIP, manifest, and verified SHA-256 checksums. It is not a stable release.
+- The previous pending Classic ESP32 toolchain-download failure was transient; the final exact-head integration run passed both targets.
+- Physical verification of the template page typography remains pending. Runtime heap/largest free block/stack/CPU, PR-II deferred physical cases, browser refresh and HPRT checks remain separate and are not established by this CI.
+- Existing compiler warnings for deprecated volatile increments remain; no warning cleanup was included in this UI change.
