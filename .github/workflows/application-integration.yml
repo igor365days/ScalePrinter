@@ -64,7 +64,6 @@ jobs:
           [[ "$(git -C external/ScalePrinter rev-parse "$REQUESTED_APP_REF^{commit}")" == "$APP_SHA" ]]
           CT_REF_DISPLAY="$REQUESTED_CT_REF"
           CT_VERSION="$(git -C external/CT describe --tags --exact-match "$CT_SHA" 2>/dev/null || true)"
-          CT_REF_DISPLAY="$REQUESTED_CT_REF"
           APP_VERSION="$(python3 - <<'PY'
           import re
           from pathlib import Path
