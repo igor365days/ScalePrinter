@@ -66,7 +66,7 @@ def validate(data: dict[str, Any]) -> dict[str, str]:
         raise ValueError("ct_commit must be a full 40-character hexadecimal SHA")
     if values["pr"] and not re.fullmatch(r"[0-9]{1,12}", values["pr"]):
         raise ValueError("pr must be a decimal Pull Request number or empty")
-    if values["type"] not in {"integration", "pull_request", "release"}:
+    if values["type"] not in {"standalone", "integration", "pull_request", "release"}:
         raise ValueError("type must be integration, pull_request, or release")
     required = ("app_repository_url", "ct_repository_url", "app_requested_ref",
                 "ct_requested_ref", "target", "fqbn", "arduino_cli_version",
