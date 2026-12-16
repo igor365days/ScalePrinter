@@ -56,6 +56,7 @@ jobs:
         with:
           repository: igor365days/CT
           ref: ${{ inputs.ct_ref || '1405cfc1d135c4bfc281f1be7341e66b5e9f4db3' }}
+          token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
 
       - name: Check out ScalePrinter APPLICATION
@@ -295,6 +296,7 @@ jobs:
         with:
           repository: igor365days/CT
           ref: ${{ needs.integration.outputs.ct_sha }}
+          token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
 
       - name: Check out exact APPLICATION source
