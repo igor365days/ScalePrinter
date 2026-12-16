@@ -196,7 +196,7 @@ UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), stat
 ## Continuation verification — PR #12 final template UI state (2026-12-16)
 
 - Live PR #12: `ui/merge-selected-profile-editor`, open/unmerged, base `main`; exact head `400d8fa8f95fc72227a13f788ae8b8d452e37edb`.
-- At code/test HEAD `400d8fa8...`, PR #12 was 119 commits ahead of main and 0 behind. Two documentation-only commits followed; current PR head is `778e87b165f5baebd39a150cd2cec5918abaa301` (121 ahead, 0 behind). The branch contains the approved PR #11 code line plus the agreed four-section main-page UI and selected-profile editor changes. Do not merge without explicit user approval.
+- Exact code/test HEAD: `400d8fa8f95fc72227a13f788ae8b8d452e37edb`. Subsequent branch commits only synchronize STATUS and DEVELOPMENT_HANDOFF; no application source or tests changed after this tested code HEAD. Query the live PR head before the next iteration. The branch contains the approved PR #11 code line plus the agreed four-section main-page UI and selected-profile editor changes. Do not merge without explicit user approval.
 - Native tests PASS: run `49779619691`.
 - Integrated CT v1.0.0 firmware compile PASS on both Classic ESP32 and ESP32-C3: run `49779619787`; both matrix jobs and uploads succeeded.
 - Exact source pair: CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`; APPLICATION `400d8fa8f95fc72227a13f788ae8b8d452e37edb`.
