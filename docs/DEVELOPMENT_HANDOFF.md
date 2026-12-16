@@ -223,9 +223,20 @@ UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), stat
 
 Scope: this work is limited to adopting CT's generic compile-time APPLICATION identity contract. It does not reopen unrelated application/UI work or change scale protocols.
 
-- CT contract is merged in CT main at exact commit `1405cfc1d135c4bfc281f1be7341e66b5e9f4db3`; this is the pinned integration dependency. CT v1.0.0 at `a3d1a04750645f57495f899e94c1abcf6bb525f2` predates the contract and is not valid integration evidence.
-- PR #12 remains the single delivery PR. The integration workflow stages CT and ScalePrinter at exact commits, generates the seven `CT_APP_BUILD_*` values, preserves CT identity in `CT_BUILD_*`, and compiles ESP32-C3 and Classic ESP32 with Espressif Arduino core 3.3.12.
-- Metadata generator enforces CT field limits in UTF-8 bytes, rejects invalid full SHAs and unsafe NUL values, and escapes C string literals. The CT version is read from the checked-out CT firmware source, not inferred from an exact tag.
-- A dependent package job collects both target artifacts and validates that their manifests share the same CT/Application commits, CI run, metadata fields and toolchain before producing the OTA BIN pair, source ZIP, manifest and SHA256SUMS.
-- Native metadata/packaging tests and exact-HEAD integration builds must pass before acceptance. Historical CI against CT `a3d1a047...` is not evidence for this contract. Physical display verification on CT `/status` remains separate from compile CI.
-- Latest task-specific code branch: `ui/merge-selected-profile-editor`; PR #12. Recheck live HEAD and CI before further changes. No merge is authorized by this status entry.
+- CT metadata contract is merged at exact CT commit 1405cfc1d135c4bfc281f1be7341e66b5e9f4db3; the integration workflow pins this immutable SHA. CT v1.0.0 at a3d1a04750645f57495f899e94c1abcf6bb525f2 predates the contract and is not valid evidence.
+- Application version comes from APPLICATION_VERSION in applications/scaleprinter/scaleprinter_application.h. The generator enforces all seven CT field limits in UTF-8 bytes, validates full 40-character SHAs, preserves empty optional values, and safely escapes C string literals. Native tests compile the generated header against CT-style defaults.
+- CT identity remains in CT_BUILD_*; APPLICATION identity remains in the seven CT_APP_BUILD_* macros. The staged CT build header is generated outside the source trees.
+- Integration workflow installs Arduino CLI and Espressif Arduino core 3.3.12, compiles both ESP32-C3 and Classic ESP32, and passes both target artifacts to a dependent package job.
+- The package job checks each target manifest against the same CT/Application SHAs, CI run, metadata and toolchain; rejects mixed-source builds and colliding BIN names; creates both OTA BINs, the exact CT + ScalePrinter source ZIP, manifest.json, and SHA256SUMS. Native tests independently recompute checksums, inspect ZIP contents and verify mismatch rejection.
+- Exact code/test SHA: 7359cbcf4065dba77b9a50a34d430285268b9578.
+- Native tests: PASS, run https://github.com/igor365days/ScalePrinter/actions/runs/49793717060.
+- Integrated firmware + complete package: PASS for Classic ESP32 and ESP32-C3, run https://github.com/igor365days/ScalePrinter/actions/runs/49793716937, using CT 1405cfc1d135c4bfc281f1be7341e66b5e9f4db3 and APPLICATION 7359cbcf4065dba77b9a50a34d430285268b9578.
+- Complete delivery artifact: scaleprinter-complete-delivery-7359cbcf4065dba77b9a50a34d430285268b9578, artifact ID 16997856113, size 1,877,075 bytes. It contains:
+  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_ESP32-C3_7359cbcf.bin
+  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_ESP32_7359cbcf.bin
+  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_SOURCE_7359cbcf.zip
+  - manifest.json and SHA256SUMS
+- Compile-time resource profile: Classic ESP32 Flash 1,257,824 B (63%), global RAM 66,360 B (20%); ESP32-C3 Flash 1,357,623 B (69%), global RAM 56,760 B (17%). These are compile-time figures, not runtime heap measurements.
+- Acceptance blocker in CT: both successful compile jobs report six -Wmultichar and -Wtype-limits warnings in CT ct_transition_v0_1.ino lines 4459–4478. The empty-string comparisons use a multi-character '\\0' literal instead of '\0'. This makes the APPLICATION name empty check always false and optional-field checks always true; CT /status can display empty optional values incorrectly. The defect is in CT PR #18's renderer, not ScalePrinter. CT STATUS and integration guide now record it. Physical /status validation is not complete.
+- PR #13 and PR #14 are closed/unmerged. Their diffs touched only the metadata workflow, generator, and native tests; those changes have been reviewed and incorporated/refined in PR #12. The three fix/application-build-delivery-* branches remain untouched. No additional ScalePrinter PR was created.
+- PR #12 remains open and unmerged. Do not merge until the CT renderer defect is corrected and the final metadata display is validated. No merge is authorized by this status entry.
