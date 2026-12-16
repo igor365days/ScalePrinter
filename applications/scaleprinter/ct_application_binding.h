@@ -953,9 +953,9 @@ inline void appSettingsPage()
     HtmlStreamWriter html;
     htmlHeaderStream(html, "Настройка ScalePrinter");
     html += "<h1>Настройка</h1>";
-    html += "<section class='profile-card'><h2>Товары</h2><p>Загрузка и выбор базы товаров.</p><a class='button' href='/products'>Настройка товаров</a></section>";
-    html += "<section class='profile-card'><h2>Шаблоны этикеток</h2><p>Загрузка, создание и выбор шаблонов.</p><a class='button' href='/templates'>Настройка шаблонов</a></section>";
-    html += "<section class='profile-card'><h2>Профили весов</h2><p>Выбор весов и настройка режима работы.</p><a class='button' href='/scale-profiles'>Настройка профилей весов</a></section>";
+    html += "<section class='profile-card'><div class='profile-title'>Товары</div><p>Загрузка и выбор базы товаров.</p><a class='button' href='/products'>Настройка товаров</a></section>";
+    html += "<section class='profile-card'><div class='profile-title'>Шаблоны этикеток</div><p>Загрузка, создание и выбор шаблонов.</p><a class='button' href='/templates'>Настройка шаблонов</a></section>";
+    html += "<section class='profile-card'><div class='profile-title'>Профили весов</div><p>Выбор весов и настройка режима работы.</p><a class='button' href='/scale-profiles'>Настройка профилей весов</a></section>";
     html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
     htmlFooterStream(html);
     html.finish();

@@ -163,3 +163,11 @@ UI verification result (2026-12-16): CI integration build PASS for both targets.
 - Profile list cards use reduced padding (7px 9px) and a smaller horizontal gap to reduce vertical height.
 - Kept the APPLICATION worker / A/B Storage explanatory note: it describes asynchronous command execution in the application worker and the existing redundant A/B profile-storage mechanism; it is informational, not an additional action or setting.
 - Native UI regression assertions updated; native tests and integrated Classic ESP32 + ESP32-C3 builds required for this change.
+
+
+## Settings typography alignment — 2026-12-16
+
+- ScalePrinter settings cards («Товары», «Шаблоны этикеток», «Профили весов») now use COMMON's established compact `.profile-title` typography rather than browser-default `h2` sizing.
+- This follows the shared CT stylesheet `COMMON_UI_CSS`: `.profile-title` is 0.96em / 1.25 line-height; the larger page-level `h1` is 1.35em. CT also defines compact section headings for maintenance cards. No CT stylesheet or global styles were changed.
+- Native UI structure test guards all three settings headings against regression to default oversized `h2`.
+- Native tests and integrated Classic ESP32 + ESP32-C3 builds required for this change.

@@ -15,6 +15,15 @@ const settings = source.slice(settingsStart, settingsEnd);
 const profiles = source.slice(profilesStart, mainStart);
 const main = source.slice(mainStart, handlersStart);
 
+assert.ok(settings.includes("<div class='profile-title'>Товары</div>"),
+  "goods settings heading must use shared compact profile-title typography");
+assert.ok(settings.includes("<div class='profile-title'>Шаблоны этикеток</div>"),
+  "label-template settings heading must use shared compact typography");
+assert.ok(settings.includes("<div class='profile-title'>Профили весов</div>"),
+  "scale-profile settings heading must use shared compact typography");
+assert.doesNotMatch(settings, /<h2>/,
+  "settings cards must not use browser-default oversized H2 headings");
+
 assert.match(settings, /href='\/scale-profiles'/,
   "profile management must be reachable from Settings");
 assert.doesNotMatch(main, /href='\/scale-profiles'/,
