@@ -8,7 +8,7 @@ This is the operational handoff for the next development chat. Read this file an
 
 - Repository: igor365days/ScalePrinter.
 - Active branch: fix/request-mode-selection.
-- Current HEAD: 3add75dd4db0d9110558fec657350ce5cde432aa.
+- Latest tested application code/test HEAD: 3add75dd4db0d9110558fec657350ce5cde432aa. Documentation-only synchronization commits follow it; query GitHub for the live branch/PR HEAD before starting work.
 - PR #11: https://github.com/igor365days/ScalePrinter/pull/11 — open, not merged, base main.
 - ScalePrinter main: 2a73c89b85b8c5675a0852997a923ee7f5547a96.
 - CT main: 2e17a4e43e149bdbd663978d5d93ca68a837fd1b.
