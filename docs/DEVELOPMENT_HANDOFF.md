@@ -223,20 +223,22 @@ UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), stat
 
 Scope: this work is limited to adopting CT's generic compile-time APPLICATION identity contract. It does not reopen unrelated application/UI work or change scale protocols.
 
-- CT metadata contract is merged at exact CT commit 1405cfc1d135c4bfc281f1be7341e66b5e9f4db3; the integration workflow pins this immutable SHA. CT v1.0.0 at a3d1a04750645f57495f899e94c1abcf6bb525f2 predates the contract and is not valid evidence.
+- The generic CT metadata contract was introduced by CT PR #18 at 1405cfc1d135c4bfc281f1be7341e66b5e9f4db3.
+- Integration now pins CT fix commit b942f2505df76ecc499591857d2c7bb0a5cd2851 from CT PR #19. That commit corrects six CT /status empty-string comparisons and adds a regression check. CT PR #19 remains open/unmerged; after it merges, update the ScalePrinter pin to its merge commit and rerun integration before merging PR #12.
 - Application version comes from APPLICATION_VERSION in applications/scaleprinter/scaleprinter_application.h. The generator enforces all seven CT field limits in UTF-8 bytes, validates full 40-character SHAs, preserves empty optional values, and safely escapes C string literals. Native tests compile the generated header against CT-style defaults.
 - CT identity remains in CT_BUILD_*; APPLICATION identity remains in the seven CT_APP_BUILD_* macros. The staged CT build header is generated outside the source trees.
-- Integration workflow installs Arduino CLI and Espressif Arduino core 3.3.12, compiles both ESP32-C3 and Classic ESP32, and passes both target artifacts to a dependent package job.
-- The package job checks each target manifest against the same CT/Application SHAs, CI run, metadata and toolchain; rejects mixed-source builds and colliding BIN names; creates both OTA BINs, the exact CT + ScalePrinter source ZIP, manifest.json, and SHA256SUMS. Native tests independently recompute checksums, inspect ZIP contents and verify mismatch rejection.
-- Exact code/test SHA: 7359cbcf4065dba77b9a50a34d430285268b9578.
-- Native tests: PASS, run https://github.com/igor365days/ScalePrinter/actions/runs/49793717060.
-- Integrated firmware + complete package: PASS for Classic ESP32 and ESP32-C3, run https://github.com/igor365days/ScalePrinter/actions/runs/49793716937, using CT 1405cfc1d135c4bfc281f1be7341e66b5e9f4db3 and APPLICATION 7359cbcf4065dba77b9a50a34d430285268b9578.
-- Complete delivery artifact: scaleprinter-complete-delivery-7359cbcf4065dba77b9a50a34d430285268b9578, artifact ID 16997856113, size 1,877,075 bytes. It contains:
-  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_ESP32-C3_7359cbcf.bin
-  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_ESP32_7359cbcf.bin
-  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_SOURCE_7359cbcf.zip
+- Integration installs Arduino CLI and Espressif Arduino core 3.3.12, runs the CT empty-field regression script, compiles both ESP32-C3 and Classic ESP32, rejects CT renderer warnings, and passes both target artifacts to a dependent package job.
+- The package job checks both target manifests against the same CT/Application SHAs, CI run, metadata and toolchain; rejects mixed-source builds and colliding BIN names; creates both OTA BINs, the exact CT + ScalePrinter source ZIP, manifest.json, and SHA256SUMS. Native tests independently recompute checksums, inspect ZIP contents and verify mismatch rejection.
+- Exact ScalePrinter code/test SHA: dc49f398ec33b8f58892b03538fe9362e6c33605.
+- ScalePrinter native tests PASS: run https://github.com/igor365days/ScalePrinter/actions/runs/49795283665.
+- ScalePrinter integration and complete package PASS for Classic ESP32 and ESP32-C3: run https://github.com/igor365days/ScalePrinter/actions/runs/49795283629, using CT b942f2505df76ecc499591857d2c7bb0a5cd2851 and APPLICATION dc49f398ec33b8f58892b03538fe9362e6c33605.
+- CT PR #19 validation: native tests and standalone firmware for both boards PASS in run https://github.com/igor365days/CT/actions/runs/49795083848; CT + ScalePrinter integration for both boards PASS in run https://github.com/igor365days/CT/actions/runs/49795083807. Neither CT run contains the previous -Wmultichar or -Wtype-limits warnings.
+- Complete delivery artifact: scaleprinter-complete-delivery-dc49f398ec33b8f58892b03538fe9362e6c33605, artifact ID 16998720784, size 1,879,082 bytes. It contains:
+  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_ESP32-C3_dc49f398.bin
+  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_ESP32_dc49f398.bin
+  - CT-v1.0.0_ScalePrinter-v0.1.0-dev_SOURCE_dc49f398.zip
   - manifest.json and SHA256SUMS
 - Compile-time resource profile: Classic ESP32 Flash 1,257,824 B (63%), global RAM 66,360 B (20%); ESP32-C3 Flash 1,357,623 B (69%), global RAM 56,760 B (17%). These are compile-time figures, not runtime heap measurements.
-- Acceptance blocker in CT: both successful compile jobs report six -Wmultichar and -Wtype-limits warnings in CT ct_transition_v0_1.ino lines 4459–4478. The empty-string comparisons use a multi-character '\\0' literal instead of '\0'. This makes the APPLICATION name empty check always false and optional-field checks always true; CT /status can display empty optional values incorrectly. The defect is in CT PR #18's renderer, not ScalePrinter. CT STATUS and integration guide now record it. Physical /status validation is not complete.
+- Remaining limitation: physical verification of the corrected CT /status display has not been performed. CI compile is not hardware validation.
 - PR #13 and PR #14 are closed/unmerged. Their diffs touched only the metadata workflow, generator, and native tests; those changes have been reviewed and incorporated/refined in PR #12. The three fix/application-build-delivery-* branches remain untouched. No additional ScalePrinter PR was created.
-- PR #12 remains open and unmerged. Do not merge until the CT renderer defect is corrected and the final metadata display is validated. No merge is authorized by this status entry.
+- PR #12 remains open and unmerged. Do not merge until CT PR #19 is merged, the ScalePrinter CT pin is updated to the resulting merge SHA, exact-head CI passes again, and physical /status behavior is validated.
