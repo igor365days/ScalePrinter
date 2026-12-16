@@ -4,6 +4,8 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),os=require("nod
 const root=path.resolve(__dirname,"../.."),script=path.join(root,"tools/package_application_delivery.py"),tmp=fs.mkdtempSync(path.join(os.tmpdir(),"scaleprinter-package-"));
 const ct=path.join(tmp,"CT"),app=path.join(tmp,"APP"),art=path.join(tmp,"artifacts"),out=path.join(tmp,"out");
 try{
+ // The package helper is source-code scoped. README contents may legitimately
+ // change in a PR; its package test must not pin a historical documentation hash.
  for(const d of [ct,app,path.join(art,"esp32c3"),path.join(art,"classic-esp32")])fs.mkdirSync(d,{recursive:true});
  fs.writeFileSync(path.join(ct,"ct.ino"),"ct");fs.writeFileSync(path.join(app,"app.h"),"app");
  for(const t of ["esp32c3","classic-esp32"]){fs.writeFileSync(path.join(art,t,"firmware.bin"),Buffer.from(t));fs.writeFileSync(path.join(art,t,"resource-profile.txt"),"Sketch uses 100 bytes\nGlobal variables use 20 bytes\n");}
