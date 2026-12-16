@@ -267,7 +267,7 @@ jobs:
           arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings all \
             --output-dir "$BUILD_DIR" build-src/ct_transition_v0_1 2>&1 | tee "$OUT_DIR/compile.log"
           grep -E "Sketch uses|Global variables use|Maximum is" "$OUT_DIR/compile.log" > "$OUT_DIR/resource-profile.txt"
-          if grep -E '\\[-Wmultichar\\]|\\[-Wtype-limits\\]' "$OUT_DIR/compile.log"; then
+          if grep -E '\[-Wmultichar\]|\[-Wtype-limits\]' "$OUT_DIR/compile.log"; then
             echo "CT APPLICATION metadata status renderer emitted invalid empty-string comparison warnings" >&2
             exit 1
           fi
