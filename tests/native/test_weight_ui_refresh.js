@@ -141,23 +141,21 @@ async function execute(fetchImpl, triggerRequestTimeout = false) {
 });
 
 
-assert.match(source, /<h2>Выбранные весы<\\/h2>/,
+assert.ok(source.includes("<h2>Выбранные весы</h2>"),
   "selected scale details and editor must share one section");
-assert.doesNotMatch(source, /Изменить выбранный профиль/,
+assert.ok(!source.includes("Изменить выбранный профиль"),
   "separate selected profile editor heading must be removed");
-assert.match(source, /<label>Производитель<\\/label><input name='manufacturer'/,
+assert.ok(source.includes("<label>Производитель</label><input name='manufacturer'"),
   "manufacturer must be editable in the selected scale section");
-assert.match(source, /<label>Модель<\\/label><input name='model'/,
+assert.ok(source.includes("<label>Модель</label><input name='model'"),
   "model must be editable in the selected scale section");
-assert.match(source, /<label>Режим работы<\\/label><select id='profile-mode'/,
+assert.ok(source.includes("<label>Режим работы</label><select id='profile-mode'"),
   "transmission mode must be editable in the selected scale section");
-assert.match(source, /<input type='hidden' name='baud'/,
+assert.ok(source.includes("<input type='hidden' name='baud'"),
   "non-user-facing UART settings must be preserved in profile update payload");
-
-
-assert.doesNotMatch(source, /Диагностика последовательного интерфейса весов/,
+assert.ok(!source.includes("Диагностика последовательного интерфейса весов"),
   "the scale communication diagnostics block must be removed from the main page");
-assert.doesNotMatch(source, /Received bytes:|Decoded weights:|Invalid frames:|Recent bytes \(oldest first\)/,
+assert.ok(!/Received bytes:|Decoded weights:|Invalid frames:|Recent bytes \\(oldest first\\)/.test(source),
   "UART diagnostic counters and byte dump must not be rendered on the main page");
-assert.match(source, /id='live-weight'/,
+assert.ok(source.includes("id='live-weight'"),
   "the current weight display must remain on the main page");
