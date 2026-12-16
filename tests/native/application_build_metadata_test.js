@@ -15,5 +15,21 @@ try{
  assert.ok(h.includes('Scale\\\"Printer\\\\Path\\n\\t\\x01'));
  d.name="ScalePrinter";save();run(["--input",input,"--header",header,"--manifest",manifest]);assert.ok(fs.readFileSync(header,"utf8").includes('#define CT_APP_BUILD_PR ""'));
  for(const [field,limit] of [["name",64],["version",32],["commit",40],["branch",96],["pr",12],["run",16],["type",24]]){d[field]="x".repeat(limit+1);save();assert.match(run(["--input",input,"--header",header,"--manifest",manifest],2).stderr,new RegExp(field));}
+
+
+## Generated header compile fixture
+const compiler = cp.spawnSync("c++", ["--version"], {encoding:"utf8"});
+if (compiler.status === 0) {
+  const defaults = `#pragma once\n#define CT_APP_BUILD_NAME ""\n#define CT_APP_BUILD_VERSION ""\n#define CT_APP_BUILD_COMMIT ""\n#define CT_APP_BUILD_BRANCH ""\n#define CT_APP_BUILD_PR ""\n#define CT_APP_BUILD_RUN ""\n#define CT_APP_BUILD_TYPE "standalone"\n`;
+  const defaultsPath=path.join(dir,"ct_build_info_defaults.h");
+  const sourcePath=path.join(dir,"generated.cpp");
+  const binaryPath=path.join(dir,"generated");
+  fs.writeFileSync(defaultsPath,defaults);
+  fs.writeFileSync(sourcePath,'#include "ct_build_info.h"\nstatic_assert(sizeof(CT_APP_BUILD_NAME)>1,"name");\nstatic_assert(sizeof(CT_APP_BUILD_PR)==3,"PR");\nint main(){return 0;}\n');
+  const compile=cp.spawnSync("c++",["-std=c++11","-Wall","-Wextra","-Werror","-I",dir,sourcePath,"-o",binaryPath],{encoding:"utf8"});
+  assert.equal(compile.status,0,compile.stderr);
+  assert.equal(cp.spawnSync(binaryPath,[],{encoding:"utf8"}).status,0);
+}
+
  console.log("APPLICATION build metadata generator tests: PASS");
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
