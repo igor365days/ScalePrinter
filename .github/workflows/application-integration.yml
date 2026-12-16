@@ -38,6 +38,11 @@ jobs:
           - target: classic-esp32
             fqbn: esp32:esp32:esp32:PartitionScheme=min_spiffs
     steps:
+      - name: Check out ScalePrinter source and tests
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          path: scaleprinter-work
       - name: Check out CT platform
         uses: actions/checkout@v4
         with:
@@ -102,8 +107,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node tests/native/application_build_metadata_test.js
-          node tests/native/test_application_build_metadata_contract.js
+          (cd scaleprinter-work && node tests/native/application_build_metadata_test.js && node tests/native/test_application_build_metadata_contract.js)
       - name: Stage CT + ScalePrinter composition
         shell: bash
         run: |
@@ -111,6 +115,7 @@ jobs:
           SOURCE="external/CT/projects/ct_transition_v0_1"
           APP="external/ScalePrinter/applications/scaleprinter"
           DEST="build-src/ct_transition_v0_1"
+          SP_WORK="$GITHUB_WORKSPACE/scaleprinter-work"
           mkdir -p "$DEST"
           cp "$SOURCE/ct_transition_v0_1.ino" "$DEST/"
           cp "$SOURCE"/*.h "$DEST/"
