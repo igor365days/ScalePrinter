@@ -211,7 +211,7 @@ UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), stat
 ## Continuation — universal APPLICATION build metadata (2026-12-16)
 
 - Work is being implemented on the current PR #12 branch `ui/merge-selected-profile-editor` to preserve the approved UI baseline.
-- CT's generic compile-time contract is described in https://github.com/igor365days/CT/blob/feature/application-build-identification/docs/BUILD_METADATA.md. CT PR #18 is open at head `1fb46c7a5b935a9c7e62f2231f6fd38f86d1e6a5`; its CT native and both-target standalone CI passed (runs `49785506327` and `49785506360`). Until merged, integration must use that exact CT SHA (or another explicitly compatible immutable ref), not CT v1.0.0.
+- CT's generic compile-time contract is described in https://github.com/igor365days/CT/blob/feature/application-build-identification/docs/BUILD_METADATA.md. CT PR #18 merged as `1405cfc1d135c4bfc281f1be7341e66b5e9f4db3`; integration now pins that full merge SHA (or another explicitly compatible immutable ref), not CT v1.0.0.
 - Application version is sourced from `scaleprinter::APPLICATION_VERSION` in `applications/scaleprinter/scaleprinter_application.h`; do not duplicate it.
 - The integration workflow resolves and verifies exact CT and APPLICATION refs, generates the metadata header and per-target manifest only in build staging, includes all seven `CT_APP_BUILD_*` fields, and uploads the manifest with each target artifact. CT source and APPLICATION runtime behavior are unchanged.
 - Local compilation uses the unmodified CT defaults and does not require GitHub Actions, credentials, network, or the metadata generator.
