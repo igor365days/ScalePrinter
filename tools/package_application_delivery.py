@@ -50,6 +50,8 @@ def main() -> int:
 
     targets = []
     checksums: dict[str, str] = {}
+    metadata_macros = None
+    toolchain = None
     for key, (board, fqbn) in TARGETS.items():
         folder = args.artifacts_dir / key
         images = sorted(folder.glob("*.bin"))
@@ -59,8 +61,25 @@ def main() -> int:
         dest_image = output / source_image.name
         shutil.copy2(source_image, dest_image)
         resource_file = folder / "resource-profile.txt"
-        if not resource_file.is_file():
-            raise SystemExit(f"{key}: missing compile-time resource profile")
+        metadata_file = folder / "application-build-manifest.json"
+        if not resource_file.is_file() or not metadata_file.is_file():
+            raise SystemExit(f"{key}: missing resource profile or target build manifest")
+        target_manifest = json.loads(metadata_file.read_text(encoding="utf-8"))
+        if target_manifest["application"]["resolved_commit"] != args.app_sha:
+            raise SystemExit(f"{key}: APPLICATION SHA mismatch")
+        if target_manifest["ct"]["resolved_commit"] != args.ct_sha:
+            raise SystemExit(f"{key}: CT SHA mismatch")
+        if target_manifest["build"]["target"] != key or target_manifest["build"]["fqbn"] != fqbn:
+            raise SystemExit(f"{key}: target/FQBN mismatch")
+        if metadata_macros is None:
+            metadata_macros = target_manifest["ct_app_build"]
+            toolchain = {
+                "arduino_cli": target_manifest["build"]["arduino_cli_version"],
+                "esp32_core": target_manifest["build"]["arduino_esp32_core_version"],
+                "partition": target_manifest["build"]["partition"],
+            }
+        elif metadata_macros != target_manifest["ct_app_build"]:
+            raise SystemExit("target builds contain inconsistent APPLICATION metadata")
         targets.append({
             "target": key,
             "board": board,
@@ -89,16 +108,21 @@ APPLICATION requested ref: {args.app_ref}
 APPLICATION resolved SHA: {args.app_sha}
 
 Build profile:
-- Arduino CLI: 1.6.0 (workflow setup action; exact version is recorded in CI run)
-- Espressif Arduino core: 3.3.12
-- Partition: min_spiffs
+- Arduino CLI: {toolchain["arduino_cli"]}
+- Espressif Arduino core: {toolchain["esp32_core"]}
+- Partition: {toolchain["partition"]}
 - Targets: ESP32-C3 and Classic ESP32
 - Workflow: {args.run_url}
 
-The source trees are included under CT/ and ScalePrinter/. To reproduce, install Arduino CLI and Espressif core 3.3.12, stage CT/projects/ct_transition_v0_1 with ScalePrinter/applications/scaleprinter headers and binding, generate ct_app_build_metadata.h using ScalePrinter/tools/application_build_metadata.py, compose ct_build_info.h as in ScalePrinter/.github/workflows/application-integration.yml, and compile the two FQBNs listed above. The generated CI metadata values for this exact build are recorded in the adjacent manifest.json delivery artifact.
+The exact source trees are included under CT/ and ScalePrinter/. The adjacent manifest records the source pair, CI run, target FQBNs, artifact hashes and build metadata. Rebuild by installing the recorded toolchain, staging CT/projects/ct_transition_v0_1 with ScalePrinter/applications/scaleprinter headers and binding, generating ct_app_build_metadata.h with ScalePrinter/tools/application_build_metadata.py, composing ct_build_info.h as in ScalePrinter/.github/workflows/application-integration.yml, and compiling the two recorded FQBNs.
 """
     with zipfile.ZipFile(source_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         archive.writestr("BUILD_REPRODUCIBILITY.txt", build_readme)
+        archive.writestr("build-inputs.json", json.dumps({
+            "ct_app_build": metadata_macros,
+            "ct_sha": args.ct_sha,
+            "application_sha": args.app_sha,
+        }, ensure_ascii=False, indent=2) + "\n")
         add_tree(archive, args.ct_source, "CT")
         add_tree(archive, args.app_source, "ScalePrinter")
     checksums[source_zip.name] = sha256(source_zip)
@@ -131,11 +155,8 @@ The source trees are included under CT/ and ScalePrinter/. To reproduce, install
             "run_attempt": args.run_attempt,
             "run_url": args.run_url,
         },
-        "toolchain": {
-            "arduino_cli": "1.6.0",
-            "esp32_core": "3.3.12",
-            "partition": "min_spiffs",
-        },
+        "toolchain": toolchain,
+        "ct_app_build": metadata_macros,
         "targets": targets,
         "source_archive": {
             "filename": source_zip.name,
@@ -151,7 +172,6 @@ The source trees are included under CT/ and ScalePrinter/. To reproduce, install
         encoding="utf-8",
     )
 
-    # Re-read and independently recompute every published digest.
     for name, digest in checksums.items():
         if sha256(output / name) != digest:
             raise SystemExit(f"checksum verification failed: {name}")
