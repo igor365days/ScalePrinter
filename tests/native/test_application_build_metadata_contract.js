@@ -21,6 +21,7 @@ assert.ok(workflow.includes("scaleprinter-build-*"));
 assert.ok(workflow.includes("scaleprinter-complete-delivery-"));
 assert.ok(workflow.includes("package_application_delivery.py"));
 assert.ok(workflow.includes("CT APPLICATION metadata status renderer emitted invalid empty-string comparison warnings"),"rejects CT /status null-literal warnings");
+assert.ok(workflow.includes("tests/native/run_ct_application_build_info_tests.sh"),"runs CT empty-field regression on the pinned CT source");
 assert.ok(packageTool.includes("SHA256SUMS"));
 assert.ok(packageTool.includes("source_archive"));
 assert.ok(packageTool.includes("resolved_commit"));
