@@ -1,10 +1,11 @@
+
 name: ScalePrinter APPLICATION integration
 
 on:
   workflow_dispatch:
     inputs:
       ct_ref:
-        description: "CT ref containing CT_APP_BUILD_* contract; PR #18 head is the current default"
+        description: "CT ref with CT_APP_BUILD_* contract; default is the merged PR #18 commit"
         required: true
         default: "1405cfc1d135c4bfc281f1be7341e66b5e9f4db3"
         type: string
@@ -41,9 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: igor365days/CT
-          # PR #18 is merged; use its merge commit until a CT release/tag
-          # that contains the contract is selected explicitly.
-          ref: ${{ inputs.ct_ref || '1405cfc1d135c4bfc281f1be7341e66b5e9f4db3' }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ct_ref || '1405cfc1d135c4bfc281f1be7341e66b5e9f4db3' }}
           token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
       - name: Check out ScalePrinter APPLICATION
@@ -98,14 +97,13 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"
       - name: Run APPLICATION metadata generation and contract tests
         shell: bash
         run: |
           set -euo pipefail
           node tests/native/application_build_metadata_test.js
           node tests/native/test_application_build_metadata_contract.js
-
       - name: Stage CT + ScalePrinter composition
         shell: bash
         run: |
@@ -139,24 +137,36 @@ jobs:
           mkdir -p build/metadata
           export BUILD_TIME_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           python3 - <<'PY'
-          import json,os
+          import json, os
           from pathlib import Path
-          d={
-            "name":"ScalePrinter","version":os.environ["APP_VERSION"],
-            "commit":os.environ["APP_SHA"],"branch":os.environ["APP_BRANCH"],
-            "pr":os.environ["PR_NUMBER"],"run":os.environ["GITHUB_RUN_NUMBER"],
-            "type":os.environ["BUILD_TYPE"],"ct_commit":os.environ["CT_SHA"],
-            "ct_ref":os.environ["CT_REF"],
-            "ct_version":os.environ["CT_VERSION"],"target":os.environ["TARGET"],
-            "fqbn":os.environ["FQBN"],"run_id":os.environ["GITHUB_RUN_ID"],
-            "run_number":os.environ["GITHUB_RUN_NUMBER"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
-            "repository":os.environ["GITHUB_REPOSITORY"],
-            "run_url":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
-            "build_time_utc":os.environ["BUILD_TIME_UTC"]
+          data = {
+            "name": "ScalePrinter",
+            "version": os.environ["APP_VERSION"],
+            "commit": os.environ["APP_SHA"],
+            "branch": os.environ["APP_BRANCH"],
+            "pr": os.environ["PR_NUMBER"],
+            "run": os.environ["GITHUB_RUN_NUMBER"],
+            "type": os.environ["BUILD_TYPE"],
+            "ct_commit": os.environ["CT_SHA"],
+            "ct_ref": os.environ["CT_REF"],
+            "ct_version": os.environ["CT_VERSION"],
+            "target": os.environ["TARGET"],
+            "fqbn": os.environ["FQBN"],
+            "run_id": os.environ["GITHUB_RUN_ID"],
+            "run_number": os.environ["GITHUB_RUN_NUMBER"],
+            "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+            "repository": os.environ["GITHUB_REPOSITORY"],
+            "run_url": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
+            "build_time_utc": os.environ["BUILD_TIME_UTC"],
           }
-          Path("build/metadata/input.json").write_text(json.dumps(d,ensure_ascii=False),encoding="utf-8")
+          Path("build/metadata/input.json").write_text(
+            json.dumps(data, ensure_ascii=False), encoding="utf-8"
+          )
           PY
-          python3 tools/application_build_metadata.py --input build/metadata/input.json --header build-src/ct_transition_v0_1/ct_build_info.h --manifest build/metadata/application-build-manifest.json
+          python3 tools/application_build_metadata.py \
+            --input build/metadata/input.json \
+            --header build-src/ct_transition_v0_1/ct_build_info.h \
+            --manifest build/metadata/application-build-manifest.json
           {
             echo "## APPLICATION build metadata"
             echo "- CT SHA: $CT_SHA"
@@ -166,7 +176,7 @@ jobs:
             echo "- APPLICATION branch: $APP_BRANCH"
             echo "- APPLICATION PR: ${PR_NUMBER:-<empty>}"
             echo "- Build type: $BUILD_TYPE"
-            echo "- CI run number: $GITHUB_RUN_NUMBER"
+            echo "- CI run: $GITHUB_RUN_NUMBER (ID $GITHUB_RUN_ID)"
             echo "- Target: $TARGET ($FQBN)"
             echo "- Build time UTC: $BUILD_TIME_UTC"
             echo ""
@@ -192,16 +202,14 @@ jobs:
           retention-days: 14
       - name: Package exact CT + ScalePrinter source
         if: matrix.target == 'esp32c3'
-        env:
-          CT_SHA: ${{ steps.revisions.outputs.ct_sha }}
-          APP_SHA: ${{ steps.revisions.outputs.app_sha }}
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p build/source/CT build/source/ScalePrinter
           cp -a external/CT/. build/source/CT/
           cp -a external/ScalePrinter/. build/source/ScalePrinter/
           rm -rf build/source/CT/.git build/source/ScalePrinter/.git
-          (cd build/source && zip -qr "$GITHUB_WORKSPACE/build/scaleprinter-source-$APP_SHA.zip" CT ScalePrinter)
+          (cd build/source && zip -qr "$GITHUB_WORKSPACE/build/scaleprinter-source-${{ steps.revisions.outputs.app_sha }}.zip" CT ScalePrinter)
       - name: Upload exact CT + ScalePrinter source
         if: matrix.target == 'esp32c3'
         uses: actions/upload-artifact@v4
