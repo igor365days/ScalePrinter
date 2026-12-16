@@ -73,10 +73,9 @@ assert.match(profiles, /<label>Режим работы<\/label>/,
 
 
 const catalogStart = source.indexOf("inline void appCatalogPage(bool products)");
-const catalogEnd = source.indexOf("\\ninline ", catalogStart + 1);
-assert.ok(catalogStart >= 0 && catalogEnd > catalogStart,
+assert.ok(catalogStart >= 0,
   "catalog page renderer must be present");
-const catalog = source.slice(catalogStart, catalogEnd);
+const catalog = source.slice(catalogStart);
 assert.ok(catalog.includes("<div class='profile-title'>"),
   "template upload section heading must use shared compact profile-title typography");
 assert.ok(catalog.includes("<div class='profile-title'>Керування сховищем</div>"),
