@@ -33,3 +33,5 @@ jobs:
           node tests/native/test_weight_ui_refresh.js
           node tests/native/test_profile_request_button.js
           node tests/native/test_application_ui_structure.js
+          node tests/native/application_build_metadata_test.js
+          node tests/native/test_application_build_metadata_contract.js
