@@ -208,3 +208,13 @@ This record supersedes the earlier note above that the Classic ESP32 integration
 - User-facing development package was assembled from the exact-head OTA application images and source archive; manifest and SHA-256 checksums are included. This is a development/PR build, not a stable release.
 - Template page physical/browser verification remains pending. CI compilation and native UI assertions do not establish device rendering. Runtime heap/largest block/stack/CPU and deferred hardware checks remain unmeasured or pending as listed above.
 - Compile logs contain deprecated `volatile` increment warnings in CT and ScalePrinter; no warning-related code changes were made in this UI iteration.
+
+
+## Universal APPLICATION build metadata — 2026-12-16
+
+- ScalePrinter supplies the CT-owned `CT_APP_BUILD_*` contract from its integration staging workflow only; no CT source is modified and no APPLICATION-specific status page or runtime identification mechanism is added.
+- CT contract documentation: https://github.com/igor365days/CT/blob/feature/application-build-identification/docs/BUILD_METADATA.md. CT PR #18 remains open; integration is pinned by full CT SHA `1fb46c7a5b935a9c7e62f2231f6fd38f86d1e6a5`, not by CT v1.0.0.
+- APPLICATION version source: `scaleprinter::APPLICATION_VERSION` in `applications/scaleprinter/scaleprinter_application.h` (`0.1.0-dev`). Exact CT and APPLICATION SHAs are resolved and verified in the integration job.
+- The generator `tools/application_build_metadata.py` emits all seven macros and per-target `application-build-manifest.json` in build staging. It validates CT field lengths and full 40-character APPLICATION SHA and safely escapes C string literals. CI Step Summary records both full SHAs, refs, version, PR, run and target.
+- PR is empty outside PR events. Local compilation remains offline and uses CT's untouched defaults; no CI variables/API/network are required.
+- New native tests: `tests/native/application_build_metadata_test.js` and `tests/native/test_application_build_metadata_contract.js`, wired into the native workflow. CI/build verification is pending on the resulting exact head.
