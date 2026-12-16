@@ -217,3 +217,15 @@ UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), stat
 - Local compilation uses the unmodified CT defaults and does not require GitHub Actions, credentials, network, or the metadata generator.
 - Metadata generator tests cover all field limits, 40-character SHA format, C escaping (quote, slash, controls), empty PR, manifest-to-header field values, and standalone defaults. Tests are wired into native CI.
 - Continue by validating generated header composition against the CT source include contract, run the helper tests locally/native CI, inspect both-target integration results on the exact PR head, verify artifacts contain the per-target manifests, and update this handoff with final run IDs/SHAs. Physical display on `/status` remains a separate device verification.
+
+
+## CT → ScalePrinter build metadata integration — PR #12
+
+Scope: this work is limited to adopting CT's generic compile-time APPLICATION identity contract. It does not reopen unrelated application/UI work or change scale protocols.
+
+- CT contract is merged in CT main at exact commit `1405cfc1d135c4bfc281f1be7341e66b5e9f4db3`; this is the pinned integration dependency. CT v1.0.0 at `a3d1a04750645f57495f899e94c1abcf6bb525f2` predates the contract and is not valid integration evidence.
+- PR #12 remains the single delivery PR. The integration workflow stages CT and ScalePrinter at exact commits, generates the seven `CT_APP_BUILD_*` values, preserves CT identity in `CT_BUILD_*`, and compiles ESP32-C3 and Classic ESP32 with Espressif Arduino core 3.3.12.
+- Metadata generator enforces CT field limits in UTF-8 bytes, rejects invalid full SHAs and unsafe NUL values, and escapes C string literals. The CT version is read from the checked-out CT firmware source, not inferred from an exact tag.
+- A dependent package job collects both target artifacts and validates that their manifests share the same CT/Application commits, CI run, metadata fields and toolchain before producing the OTA BIN pair, source ZIP, manifest and SHA256SUMS.
+- Native metadata/packaging tests and exact-HEAD integration builds must pass before acceptance. Historical CI against CT `a3d1a047...` is not evidence for this contract. Physical display verification on CT `/status` remains separate from compile CI.
+- Latest task-specific code branch: `ui/merge-selected-profile-editor`; PR #12. Recheck live HEAD and CI before further changes. No merge is authorized by this status entry.
