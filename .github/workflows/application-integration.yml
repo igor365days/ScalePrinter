@@ -248,7 +248,7 @@ jobs:
           #undef CT_BUILD_BRANCH
           #define CT_BUILD_BRANCH ""
           #undef CT_BUILD_RUN
-          #define CT_BUILD_RUN "$GITHUB_RUN_NUMBER"
+          #define CT_BUILD_RUN "#$GITHUB_RUN_NUMBER"
           #undef CT_BUILD_STAGE
           #define CT_BUILD_STAGE "application-integration"
           EOF
