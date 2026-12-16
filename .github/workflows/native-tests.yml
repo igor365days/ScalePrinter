@@ -39,4 +39,6 @@ jobs:
           node tests/native/test_application_ui_structure.js
           node tests/native/application_build_metadata_test.js
           node tests/native/test_application_build_metadata_contract.js
+          node tests/native/application_build_metadata_test.js
+          node tests/native/test_application_build_metadata_contract.js
           node tests/native/test_package_application_delivery.js
