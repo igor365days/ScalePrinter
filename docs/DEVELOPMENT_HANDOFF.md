@@ -14,7 +14,7 @@ This is the operational handoff for the next development chat. Read this file an
 - CT main: 2e17a4e43e149bdbd663978d5d93ca68a837fd1b.
 - CT dependency: v1.0.0, SHA a3d1a04750645f57495f899e94c1abcf6bb525f2.
 - UI implementation native CI: PASS, run 49756162473 on `308f2b3b41cdef7087aedada634127326275f117`.
-- UI implementation integrated build: run 49756162463 for Classic ESP32 and ESP32-C3; check live result before reporting completion.
+- UI implementation integrated build: PASS for Classic ESP32 and ESP32-C3, run `49756162463` on code/test HEAD `308f2b3b41cdef7087aedada634127326275f117`.
 - Current phase: UI evolution iteration. The user has closed the current stabilization/physical-validation iteration for planning purposes; unresolved checks are deferred, not presumed passed. Not a stable release.
 
 Always recheck these values against GitHub before acting; this handoff is a snapshot, not a substitute for live verification.
@@ -131,4 +131,7 @@ Do not merge PR #11 or any other PR without explicit user approval. Do not publi
 
 ## 10. Immediate next task
 
-Finish verification of the UI redesign implementation on the current branch: confirm integrated CI run `49756162463` passes for Classic ESP32 and ESP32-C3, then record its outcome in STATUS and this handoff. Do not block this work on the deferred hardware backlog unless a concrete dependency or correctness risk requires it.
+UI redesign implementation and CI verification are complete. Native tests PASS (`49756162473`); integrated firmware compile PASS for Classic ESP32 and ESP32-C3 (`49756162463`). Development bundle was assembled from the exact CI artifacts. Physical UI verification remains pending. Do not block follow-on UI work on the deferred hardware backlog unless a concrete dependency or correctness risk requires it.
+
+
+UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), static RAM 66,360 B (20%); ESP32-C3 flash 1,360,869 B (69%), static RAM 56,760 B (17%).
