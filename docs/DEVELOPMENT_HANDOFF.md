@@ -208,7 +208,12 @@ Provide direct links to both `.bin` files and the source ZIP, plus the manifest/
 - The page now has one «Выбранные весы» form containing editable Manufacturer, Model and Mode fields; the separate editor section is removed.
 - Parser, baud, data bits, parity, stop bits, flow control and framing are retained as hidden payload fields. They are not exposed as editable controls and are preserved when visible fields are saved.
 - Native UI regression assertions cover the single section, removal of the old heading, the three editable fields and preservation of hidden UART configuration.
-- Branch: `ui/merge-selected-profile-editor`; CI and physical browser validation pending.
+- Final branch HEAD: `3670fce6ae7177c1a52be9a76656e860d14659eb`.
+- Native tests PASS: run `49760263319`.
+- Integrated CT + APPLICATION compile PASS for ESP32-C3 and Classic ESP32: run `49760263743`.
+- CI artifacts: Classic ESP32 `16980707078`; ESP32-C3 `16981215918`; expire 2026-12-30.
+- Compile resource profile: Classic ESP32 Flash 1,254,880 B (63%), global RAM 64,200 B (19%); ESP32-C3 Flash 1,354,643 B (68%), global RAM 54,592 B (16%).
+- Physical browser/device validation remains pending; compile success is not hardware validation.
 
 
-- Follow-up UI request (2026-12-16): remove the «Проверка связи с весами» block from the main page. Removed the serial-interface diagnostics paragraph, UART allocation/counters and recent-byte dump; retained current weight display, manual printing and REQUEST read control. Native regression assertions added; CI pending.
+- Follow-up UI request (2026-12-16): remove the «Проверка связи с весами» block from the main page. Removed the serial-interface diagnostics paragraph, UART allocation/counters and recent-byte dump; retained current weight display, manual printing and REQUEST read control. Native regression assertions added. Final native and both-board integration CI PASS as recorded above.

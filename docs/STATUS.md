@@ -172,7 +172,7 @@ The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HAN
 - Manufacturer, model and transmission mode are each shown once in that section and edited in place.
 - Removed the separate «Изменить выбранный профиль» form.
 - Parser and UART/framing values remain hidden in the update payload so saving visible fields does not reset profile configuration; no CT or storage contract changes.
-- Native UI regression assertions added. CI validation is pending on branch `ui/merge-selected-profile-editor`.
+- Native UI regression assertions added. Final CI PASS at APPLICATION SHA `3670fce6ae7177c1a52be9a76656e860d14659eb`: native tests run `49760263319`; integrated CT + APPLICATION compile for ESP32-C3 and Classic ESP32 run `49760263743`.
 
 
-- Removed the «Проверка связи с весами» / serial-interface diagnostics block from the main ScalePrinter page. Live weight display and REQUEST read action remain intact. Native regression assertions added; CI pending.
+- Removed the «Проверка связи с весами» / serial-interface diagnostics block from the main ScalePrinter page. Live weight display and REQUEST read action remain intact. Native regression assertions added. Final CI PASS at APPLICATION SHA `3670fce6ae7177c1a52be9a76656e860d14659eb`: native tests run `49760263319`; integrated CT + APPLICATION compile for ESP32-C3 and Classic ESP32 run `49760263743`.
