@@ -143,3 +143,13 @@ UI verification result (2026-12-16): CI integration build PASS for both targets.
 - Consolidated selected scale summary and editor into one «Выбранные весы» form with one editable row each for manufacturer, model and mode; hidden parser/UART/framing values remain preserved in the update payload.
 - Removed the separate «Проверка связи с весами» REQUEST diagnostics panel from `/scale-profiles`. The main page «Считать вес» control remains.
 - Corrected combined branch contains the approved UI baseline and these follow-up changes. Fresh CI required before replacement firmware delivery.
+
+
+## UI verification — 2026-12-16
+
+- Combined approved UI baseline and follow-up changes verified at APPLICATION SHA `3cd24532800c58a6267c991e70084a1048d527c0`.
+- Native tests PASS: workflow run `49767740796`.
+- Integrated CT + APPLICATION firmware compile PASS for Classic ESP32 and ESP32-C3: workflow run `49767740835`.
+- Exact source revisions: APPLICATION `3cd24532800c58a6267c991e70084a1048d527c0`; CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- CI artifacts: Classic ESP32 `16984695560`; ESP32-C3 `16983702473`; exact CT + APPLICATION source archive `16985060345` (expires 2026-12-30).
+- PR #12 remains open and unmerged. Physical UI/device validation remains outstanding; CI compile is not hardware validation.
