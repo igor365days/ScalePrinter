@@ -142,14 +142,15 @@ UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), stat
 - Combined branch now retains the approved four-section page and adds the requested profile-page changes.
 - The selected profile editor is merged into «Выбранные весы»; manufacturer, model and mode each appear once as editable controls. Hidden parser/UART/framing payload values are preserved.
 - Removed the «Проверка связи с весами» REQUEST diagnostics panel from `/scale-profiles`; the main page weight/read/print controls remain.
-- Fresh native tests and integrated Classic ESP32 + ESP32-C3 builds must pass before replacement firmware delivery.
+- Fresh native tests and integrated Classic ESP32 + ESP32-C3 builds PASS at the exact branch HEAD recorded in the final UI verification section.
 
 
 ## UI verification — 2026-12-16
 
-- Combined approved UI baseline and follow-up changes verified at APPLICATION SHA `3cd24532800c58a6267c991e70084a1048d527c0`.
-- Native tests PASS: workflow run `49767740796`.
-- Integrated CT + APPLICATION firmware compile PASS for Classic ESP32 and ESP32-C3: workflow run `49767740835`.
-- Exact source revisions: APPLICATION `3cd24532800c58a6267c991e70084a1048d527c0`; CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
-- CI artifacts: Classic ESP32 `16984695560`; ESP32-C3 `16983702473`; exact CT + APPLICATION source archive `16985060345` (expires 2026-12-30).
+- Combined approved UI baseline and follow-up changes verified at APPLICATION SHA `5ad53dc0567de4c3be1118f00cd71e16c04601b6`.
+- Native tests PASS: workflow run `49768713081`.
+- Integrated CT + APPLICATION firmware compile PASS for Classic ESP32 and ESP32-C3: workflow run `49768713058`.
+- Exact source revisions: APPLICATION `5ad53dc0567de4c3be1118f00cd71e16c04601b6`; CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+- CI artifacts: Classic ESP32 `16984168246`; ESP32-C3 `16984178246`; exact CT + APPLICATION source archive `16985280350` (expires 2026-12-30).
+- Resource profile: Classic ESP32 Flash 1,256,828 B (63%), global RAM 66,360 B (20%); ESP32-C3 Flash 1,356,627 B (69%), global RAM 56,760 B (17%).
 - PR #12 remains open and unmerged. Physical UI/device validation remains outstanding; CI compile is not hardware validation.
