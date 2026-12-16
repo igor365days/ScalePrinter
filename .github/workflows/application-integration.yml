@@ -62,6 +62,7 @@ jobs:
           [[ "$CT_SHA" =~ ^[0-9a-f]{40}$ && "$APP_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$(git -C external/CT rev-parse "$REQUESTED_CT_REF^{commit}")" == "$CT_SHA" ]]
           [[ "$(git -C external/ScalePrinter rev-parse "$REQUESTED_APP_REF^{commit}")" == "$APP_SHA" ]]
+          CT_REF_DISPLAY="$REQUESTED_CT_REF"
           CT_VERSION="$(git -C external/CT describe --tags --exact-match "$CT_SHA" 2>/dev/null || true)"
           CT_REF_DISPLAY="$REQUESTED_CT_REF"
           APP_VERSION="$(python3 - <<'PY'
