@@ -270,3 +270,8 @@ Validation completed on ScalePrinter head `5c8daeb4ec037fabc609b9b52794208ba0417
 - Firmware SHA256: ESP32-C3 `f9e5acc9aad2dfedc005102655b03fd79bd1fa5e47dde7ddc3e18ee32123e6f4`; Classic ESP32 `f8511b8fb09686a32e741a5aac05738a62d8ec8c2e39db43880442bfa2ee3858`. SOURCE ZIP SHA256 `a26b9d5c5b4ae1a73f06412fa18e1830d4e5d81e69b64be77725c34f9f7854b0`.
 - Final hardware check against this exact merged-CT firmware is still required on both boards. Earlier physical screenshots are valid for the same CT fix code before merge, but not this exact source provenance.
 - PR #12 remains open and unmerged; no ScalePrinter merge performed.
+
+
+## Final hardware acceptance — merged CT metadata integration — 2026-12-16
+
+User supplied post-installation `/status` screenshots for both ESP32-C3 and Classic ESP32 using the exact delivery from run #199. Both show CT commit `d761928fcf34a5f73fd15de9539a8760915d07f1`, APPLICATION commit `5c8daeb4ec037fabc609b9b52794208ba0417bce`, ScalePrinter v0.1.0-dev, branch `ui/merge-selected-profile-editor`, PR 12, CI build 199, build type `pull_request`. Both show COMMON `WEB_READY`, APPLICATION `RUNNING`, last error 0, queue overflows 0. Final physical validation PASS on both boards. CT metadata integration acceptance is complete. ScalePrinter PR #12 remains open and unmerged until separately authorized.
