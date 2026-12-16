@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Generate staged CT build identity and APPLICATION metadata."""
+"""Generate the CT APPLICATION metadata header and build-input manifest."""
 from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -8,92 +9,110 @@ import sys
 from pathlib import Path
 from typing import Any
 
-LIMITS = {"name": 64, "version": 32, "commit": 40, "branch": 96, "pr": 12, "run": 16, "type": 24}
-MACROS = {"name": "CT_APP_BUILD_NAME", "version": "CT_APP_BUILD_VERSION", "commit": "CT_APP_BUILD_COMMIT", "branch": "CT_APP_BUILD_BRANCH", "pr": "CT_APP_BUILD_PR", "run": "CT_APP_BUILD_RUN", "type": "CT_APP_BUILD_TYPE"}
-SLASH = chr(92)
+LIMITS = {"name": 64, "version": 32, "commit": 40, "branch": 96,
+          "pr": 12, "run": 16, "type": 24}
+MACROS = {"name": "CT_APP_BUILD_NAME", "version": "CT_APP_BUILD_VERSION",
+          "commit": "CT_APP_BUILD_COMMIT", "branch": "CT_APP_BUILD_BRANCH",
+          "pr": "CT_APP_BUILD_PR", "run": "CT_APP_BUILD_RUN",
+          "type": "CT_APP_BUILD_TYPE"}
 
 
 def c_string(value: str) -> str:
+    """Escape C string literals; fixed-width octal avoids hex-escape ambiguity."""
     out = ['"']
-    for ch in value:
-        n = ord(ch)
-        if ch == SLASH:
-            out.append(SLASH * 2)
-        elif ch == '"':
-            out.append(SLASH + '"')
-        elif ch == "\n":
-            out.append(SLASH + "n")
-        elif ch == "\r":
-            out.append(SLASH + "r")
-        elif ch == "\t":
-            out.append(SLASH + "t")
-        elif n < 0x20 or n == 0x7F:
-            out.append(SLASH + f"{n:03o}")
+    for char in value:
+        code = ord(char)
+        if char == "\\":
+            out.append("\\\\")
+        elif char == '"':
+            out.append('\\"')
+        elif code < 0x20 or code == 0x7F:
+            out.append(f"\\{code:03o}")
         else:
-            out.append(ch)
+            out.append(char)
     return "".join(out) + '"'
+
+
+def text_value(data: dict[str, Any], key: str) -> str:
+    raw = data.get(key, "")
+    if raw is None:
+        return ""
+    if not isinstance(raw, (str, int)):
+        raise ValueError(f"{key} must be a string or integer")
+    return str(raw)
 
 
 def validate(data: dict[str, Any]) -> dict[str, str]:
     values: dict[str, str] = {}
     for key, limit in LIMITS.items():
-        raw = data.get(key, "")
-        value = "" if raw is None else str(raw)
-        if len(value) > limit:
-            raise ValueError(f"{key} exceeds CT limit: {len(value)} > {limit} characters")
+        value = text_value(data, key)
+        try:
+            size = len(value.encode("utf-8"))
+        except UnicodeEncodeError as exc:
+            raise ValueError(f"{key} is not valid UTF-8") from exc
+        if size > limit:
+            raise ValueError(f"{key} exceeds CT limit: {size} UTF-8 bytes > {limit}")
         if "\x00" in value:
-            raise ValueError(f"{key} contains NUL")
+            raise ValueError(f"{key} contains NUL, invalid in a C string")
         values[key] = value
-    if values["commit"] and not re.fullmatch(r"[0-9a-fA-F]{40}", values["commit"]):
+
+    if not values["name"]:
+        raise ValueError("name is required")
+    if not values["version"]:
+        raise ValueError("version is required; use an explicit dev version if needed")
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", values["commit"]):
         raise ValueError("commit must be a full 40-character hexadecimal SHA")
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", text_value(data, "ct_commit")):
+        raise ValueError("ct_commit must be a full 40-character hexadecimal SHA")
     if values["pr"] and not re.fullmatch(r"[0-9]{1,12}", values["pr"]):
-        raise ValueError("pr must be a decimal PR number")
-    allowed = {"", "standalone", "integration", "pull_request", "release"}
-    if values["type"] not in allowed and not data.get("build_type_documentation"):
-        raise ValueError("custom build type requires documentation")
+        raise ValueError("pr must be a decimal Pull Request number or empty")
+    if values["type"] not in {"integration", "pull_request", "release"}:
+        raise ValueError("type must be integration, pull_request, or release")
+    required = ("app_repository_url", "ct_repository_url", "app_requested_ref",
+                "ct_requested_ref", "target", "fqbn", "arduino_cli_version",
+                "arduino_core_version", "partition")
+    for key in required:
+        if not text_value(data, key):
+            raise ValueError(f"{key} is required for provenance")
     return values
 
 
 def make_manifest(data: dict[str, Any], values: dict[str, str]) -> dict[str, Any]:
-    ct_sha = str(data.get("ct_commit", ""))
-    app_sha = values["commit"]
-    run_number = str(data.get("run_number", ""))
     return {
         "schema_version": 1,
         "application": {
-            "name": values["name"],
-            "version": values["version"],
-            "commit": app_sha,
-            "branch": values["branch"],
-            "pr": values["pr"],
+            "name": values["name"], "version": values["version"],
+            "repository_url": text_value(data, "app_repository_url"),
+            "requested_ref": text_value(data, "app_requested_ref"),
+            "resolved_commit": values["commit"],
+            "branch": values["branch"], "pull_request": values["pr"],
             "build_type": values["type"],
         },
-        "ci": {
-            "run_number": values["run"],
-            "run_id": str(data.get("run_id", "")),
-            "run_attempt": str(data.get("run_attempt", "")),
-            "repository": str(data.get("repository", "")),
-            "run_url": str(data.get("run_url", "")),
-        },
         "ct": {
-            "commit": ct_sha,
-            "ref": str(data.get("ct_ref", "")),
-            "version": str(data.get("ct_version", "")),
-            "identity_macros": {
-                "CT_BUILD_COMMIT": ct_sha[:7],
-                "CT_BUILD_BRANCH": "external",
-                "CT_BUILD_RUN": "#" + run_number,
-                "CT_BUILD_STAGE": "application-integration",
-            },
+            "repository_url": text_value(data, "ct_repository_url"),
+            "requested_ref": text_value(data, "ct_requested_ref"),
+            "resolved_commit": text_value(data, "ct_commit"),
+            "version": text_value(data, "ct_version"),
         },
-        "target": {
-            "name": str(data.get("target", "")),
-            "fqbn": str(data.get("fqbn", "")),
+        "ci": {
+            "provider": text_value(data, "ci_provider"),
+            "workflow": text_value(data, "workflow"),
+            "run_number": values["run"],
+            "run_id": text_value(data, "run_id"),
+            "run_attempt": text_value(data, "run_attempt"),
+            "repository": text_value(data, "repository"),
+            "run_url": text_value(data, "run_url"),
         },
-        "build_time_utc": str(data.get("build_time_utc", "")),
-        "ct_app_build": {
-            MACROS[key]: values[key] for key in MACROS
+        "build": {
+            "time_utc": text_value(data, "build_time_utc"),
+            "target": text_value(data, "target"),
+            "board": text_value(data, "board"),
+            "fqbn": text_value(data, "fqbn"),
+            "partition": text_value(data, "partition"),
+            "arduino_cli_version": text_value(data, "arduino_cli_version"),
+            "arduino_esp32_core_version": text_value(data, "arduino_core_version"),
         },
+        "ct_app_build": {MACROS[key]: value for key, value in values.items()},
     }
 
 
@@ -106,27 +125,12 @@ def main() -> int:
     try:
         data = json.loads(args.input.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
-            raise ValueError("input must be a JSON object")
+            raise ValueError("input JSON must be an object")
         values = validate(data)
-        ct_sha = str(data.get("ct_commit", ""))
-        ct_run = "#" + str(data.get("run_number", ""))
-        lines = [
-            "#pragma once",
-            '#include "ct_build_info_defaults.h"',
-            "#undef CT_BUILD_COMMIT",
-            f"#define CT_BUILD_COMMIT {c_string(ct_sha[:7])}",
-            "#undef CT_BUILD_BRANCH",
-            f"#define CT_BUILD_BRANCH {c_string('external')}",
-            "#undef CT_BUILD_RUN",
-            f"#define CT_BUILD_RUN {c_string(ct_run)}",
-            "#undef CT_BUILD_STAGE",
-            f"#define CT_BUILD_STAGE {c_string('application-integration')}",
-            "#undef CT_ENABLE_BLE",
-            "#define CT_ENABLE_BLE 0",
-        ]
-        for key, macro in MACROS.items():
-            lines.append(f"#undef {macro}")
-            lines.append(f"#define {macro} {c_string(values[key])}")
+        lines = ["#pragma once"]
+        for key in MACROS:
+            lines.append(f"#undef {MACROS[key]}")
+            lines.append(f"#define {MACROS[key]} {c_string(values[key])}")
         args.header.parent.mkdir(parents=True, exist_ok=True)
         args.header.write_text("\n".join(lines) + "\n", encoding="utf-8")
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
