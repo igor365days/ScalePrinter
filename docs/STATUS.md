@@ -243,3 +243,18 @@ Scope: this work is limited to adopting CT's generic compile-time APPLICATION id
 - Remaining limitation: physical verification of the corrected CT /status display has not been performed. CI compile is not hardware validation.
 - PR #13 and PR #14 are closed/unmerged. Their diffs touched only the metadata workflow, generator, and native tests; those changes have been reviewed and incorporated/refined in PR #12. The three fix/application-build-delivery-* branches remain untouched. No additional ScalePrinter PR was created.
 - PR #12 remains open and unmerged. Do not merge until CT PR #19 is merged, the ScalePrinter CT pin is updated to the resulting merge SHA, exact-head CI passes again, and physical /status behavior is validated.
+
+
+## Physical CT APPLICATION metadata verification — 2026-12-16
+
+User physically verified the CT-owned `/status` page on both supported controllers using the development build from the exact source pair below.
+
+- CT source: `b942f2505df76ecc499591857d2c7bb0a5cd2851` (CT PR #19 validated fix commit; PR #19 is still open/unmerged).
+- ScalePrinter APPLICATION source: `dc49f398ec33b8f58892b03538fe9362e6c33605`.
+- CI build: #194; APPLICATION PR #12; build type `pull_request`.
+- Both devices display CT v1.0.0, APPLICATION ScalePrinter v0.1.0-dev, the expected APPLICATION commit and branch, PR number and CI build.
+- Both devices report COMMON lifecycle `WEB_READY`, APPLICATION lifecycle `RUNNING`, APPLICATION last error `0`, and APPLICATION queue overflows `0`.
+- ESP32-C3 and Classic ESP32 screenshots were supplied by the user on 2026-12-16. This closes the physical verification item for the corrected CT /status metadata renderer on this exact build.
+- This result does not change the source pin: ScalePrinter remains pinned to the immutable CT fix commit until CT PR #19 is merged.
+- After CT PR #19 merges, update the pin to the exact CT merge SHA, rerun exact-head native/integration/package validation, and perform a final physical check on the resulting build before considering PR #12 merge.
+- PR #12 remains open and unmerged. No stable ScalePrinter release is implied.
