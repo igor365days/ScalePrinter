@@ -5,11 +5,9 @@ Updated: 2026-12-16. GitHub is authoritative. This is the operational starting p
 ## 1. Exact starting point
 
 - Repository: `igor365days/ScalePrinter`.
-- Main HEAD: `b74d085b4009f8033533b88ecb01b0d1fbe8545d` (documentation-only update).
-- Application code / post-merge CI baseline: `1265ee37ce2484663b6a39b1738cd4165aefdfdf`.
+- PR #12 application merge commit / post-merge CI baseline: `1265ee37ce2484663b6a39b1738cd4165aefdfdf`. Later `main` commits in this documentation sync are documentation-only; query GitHub for the live tip.
 - CT repository: `igor365days/CT`.
-- CT main HEAD: `ec47679b6a60f64919878ac17dd60ab8d6beb5d3` (documentation-only update).
-- CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`.
+- CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`. CT main has later STATUS-only documentation updates; query GitHub for the live tip.
 - ScalePrinter PR #12: merged at `1265ee37ce2484663b6a39b1738cd4165aefdfdf`.
 - CT PR #19: merged at `d761928fcf34a5f73fd15de9539a8760915d07f1`.
 - Open ScalePrinter PR #10: `feat/reproducible-build-delivery`, head `316b86d8e0f70750a2143a8d699cd4fcb01bb6dc`. GitHub reports `mergeable=false` against its recorded base snapshot. It is not part of main. Inspect the diff and refresh against current main before deciding whether to continue or close. Do not merge without explicit approval.
