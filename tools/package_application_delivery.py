@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import zipfile
 from datetime import datetime, timezone
@@ -45,8 +46,8 @@ def main() -> int:
     args = parser.parse_args()
     output = args.output_dir
     output.mkdir(parents=True, exist_ok=True)
-    if len(args.ct_sha) != 40 or len(args.app_sha) != 40:
-        raise SystemExit("both source revisions must be full 40-character SHAs")
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", args.ct_sha) or not re.fullmatch(r"[0-9a-fA-F]{40}", args.app_sha):
+        raise SystemExit("both source revisions must be full 40-character hexadecimal SHAs")
 
     targets = []
     checksums: dict[str, str] = {}
