@@ -191,3 +191,20 @@ UI verification result (2026-12-16): CI integration build PASS for both targets.
 - Implementation: `57566381271afac5243be16b5dffcf9733d6447a`; native UI regression test: `0f0defe2c8fb14dfce3c4e1d46405ccf959293b4` (PASS, run `49779198890`).
 - Integrated firmware CI on code/test HEAD `0f0defe2c8fb14dfce3c4e1d46405ccf959293b4`: ESP32-C3 build is running; Classic ESP32 package installation had a transient network reset while downloading Espressif toolchain packages and requires retry. Do not mark integrated verification complete until both targets pass.
 - PR #12 remains open and unmerged. Physical verification of the template page typography is still pending.
+
+
+## Final template UI CI verification — 2026-12-16
+
+This record supersedes the earlier note above that the Classic ESP32 integration retry was pending.
+
+- PR #12 branch `ui/merge-selected-profile-editor`; exact APPLICATION HEAD: `400d8fa8f95fc72227a13f788ae8b8d452e37edb`.
+- PR #12 remains open, unmerged, and targets `main` at `2a73c89b85b8c5675a0852997a923ee7f5547a96`.
+- The branch is 119 commits ahead of and 0 behind `main`; its final tree includes the previously approved PR #11 functionality and the four-section main-page UI baseline.
+- Native tests PASS: [run 49779619691](https://github.com/igor365days/ScalePrinter/actions/runs/49779619691).
+- CT v1.0.0 integration firmware compile PASS for Classic ESP32 and ESP32-C3: [run 49779619787](https://github.com/igor365days/ScalePrinter/actions/runs/49779619787). Both target jobs, compilation steps and artifact uploads succeeded.
+- Exact source pair: CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`; ScalePrinter APPLICATION `400d8fa8f95fc72227a13f788ae8b8d452e37edb`.
+- Compile-time resource profile: Classic ESP32 Flash 1,257,204 B (63%), global RAM 66,360 B (20%); ESP32-C3 Flash 1,356,991 B (69%), global RAM 56,760 B (17%).
+- Exact-head artifacts, all unexpired at verification: Classic ESP32 `16988877982`; ESP32-C3 `16990905164`; CT + APPLICATION source archive `16988887399`. Expiry: 2026-12-30.
+- User-facing development package was assembled from the exact-head OTA application images and source archive; manifest and SHA-256 checksums are included. This is a development/PR build, not a stable release.
+- Template page physical/browser verification remains pending. CI compilation and native UI assertions do not establish device rendering. Runtime heap/largest block/stack/CPU and deferred hardware checks remain unmeasured or pending as listed above.
+- Compile logs contain deprecated `volatile` increment warnings in CT and ScalePrinter; no warning-related code changes were made in this UI iteration.
