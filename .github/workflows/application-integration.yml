@@ -85,6 +85,7 @@ jobs:
           fi
           {
             echo "ct_sha=$CT_SHA"
+          echo "ct_ref=$CT_REF_DISPLAY"
             echo "app_sha=$APP_SHA"
             echo "ct_version=$CT_VERSION"
             echo "ct_ref=$CT_REF_DISPLAY"
