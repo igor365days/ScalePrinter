@@ -249,3 +249,10 @@ Scope: this work is limited to adopting CT's generic compile-time APPLICATION id
 The user supplied physical `/status` screenshots from both ESP32-C3 and Classic ESP32. Both show the expected CT v1.0.0 and ScalePrinter v0.1.0-dev metadata for CT commit `b942f2505df76ecc499591857d2c7bb0a5cd2851`, APPLICATION commit `dc49f398ec33b8f58892b03538fe9362e6c33605`, branch `ui/merge-selected-profile-editor`, PR 12, CI build 194, build type `pull_request`. Both report COMMON `WEB_READY`, APPLICATION `RUNNING`, last error 0, and queue overflows 0. Physical validation of the CT PR #19 renderer fix is therefore PASS on both supported boards for this exact build.
 
 Remaining sequence: merge CT PR #19 only with explicit user authorization; update the ScalePrinter CT pin to the exact resulting merge SHA; rerun native tests, both-target integration builds and complete package/checksum validation on the new exact head; then physically verify the resulting build. ScalePrinter PR #12 remains open/unmerged.
+
+
+## CT PR #19 merge and dependency update — 2026-12-16
+
+CT PR #19 is merged into CT main at exact merge SHA `d761928fcf34a5f73fd15de9539a8760915d07f1`. The ScalePrinter integration workflow was updated in commit `b97621fe05c3c0734f1baaa3eb5d89c1613a4c8c` to use that exact SHA as the workflow-dispatch default and PR fallback. The previously tested CT fix commit `b942f2505df76ecc499591857d2c7bb0a5cd2851` remains the provenance of the user's physical screenshots, not the new integration pin.
+
+Next: verify current PR head CI for native tests, both target integration builds and package job; inspect manifest/source archive/checksums. Then deliver the newly built firmware and obtain a final physical `/status` confirmation on both boards. PR #12 must remain open until those gates pass and separate approval to merge is given.
