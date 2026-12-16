@@ -39,10 +39,14 @@ assert.doesNotMatch(main, /Диагностика последовательно
 
 assert.ok(profiles.indexOf("Выбранные весы") < profiles.indexOf("Список профилей"),
   "selected profile summary must precede the profile list");
-assert.match(profiles, /html\.writeEscaped\(selected->manufacturer\)[\s\S]*?html\.writeEscaped\(selected->model\)/,
-  "selected manufacturer and model must be rendered together");
+assert.match(profiles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)[\s\S]*?html\.writeEscaped\(selected->manufacturer\)[\s\S]*?html\.writeEscaped\(selected->model\)/,
+  "selected manufacturer and model must share one two-column row");
 assert.ok(profiles.includes("<label>Режим работы</label><select id='profile-mode'"),
   "operating mode must be shown once as an editable field in the selected scale section");
+assert.ok(profiles.includes("<div class='profile-title' style='margin:8px 0 6px'>Список профилей</div>"),
+  "profile list heading must use the compact profile-title size");
+assert.ok(profiles.includes("style='padding:7px 9px'"),
+  "profile list cards must use compact vertical padding");
 assert.match(profiles, /profile-card selected/,
   "selected profile must have a visual highlight");
 assert.match(profiles, /aria-label='Выбран'/,

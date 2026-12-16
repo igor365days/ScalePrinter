@@ -1082,11 +1082,13 @@ inline void appScaleProfilesPage()
             html += "<form class='profile-card' id='profile-edit-form' data-profile-id='";
             html += static_cast<int>(selected->id);
             html += "'><div class='profile-title'>Выбранные весы</div>";
-            html += "<label>Производитель</label><input name='manufacturer' maxlength='15' required value='";
+            html += "<div style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px'>";
+            html += "<div><label>Производитель</label><input name='manufacturer' maxlength='15' required value='";
             html.writeEscaped(selected->manufacturer);
-            html += "'><label>Модель</label><input name='model' maxlength='23' required value='";
+            html += "'></div><div><label>Модель</label><input name='model' maxlength='23' required value='";
             html.writeEscaped(selected->model);
-            html += "'><label>Режим работы</label><select id='profile-mode' name='mode'>";
+            html += "'></div></div>";
+            html += "<label>Режим работы</label><select id='profile-mode' name='mode'>";
             html += "<option value='1'";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::STABLE) html += " selected";
             html += ">По стабилизации веса</option><option value='2'";
@@ -1111,16 +1113,16 @@ inline void appScaleProfilesPage()
             html += "<section class='profile-card'><div class='profile-title'>Выбранные весы</div><div class='warning'>Профиль не выбран.</div></section>";
         }
 
-        html += "<h2>Список профилей</h2>";
+        html += "<div class='profile-title' style='margin:8px 0 6px'>Список профилей</div>";
         for (uint8_t i = 0; i < profiles.count; ++i) {
             const scaleprinter::ScaleProfile& profile = profiles.profiles[i];
             char idText[8];
             snprintf(idText, sizeof(idText), "%u", static_cast<unsigned>(profile.id));
             const bool isSelected = profile.id == profiles.selectedId;
             html += isSelected
-                ? "<div class='profile-card selected' style='border:2px solid var(--accent,#2563eb);background:var(--surface,#f8fafc)'>"
-                : "<div class='profile-card'>";
-            html += "<div style='display:flex;align-items:center;gap:10px'>";
+                ? "<div class='profile-card selected' style='padding:7px 9px;border:2px solid var(--accent,#2563eb);background:var(--surface,#f8fafc)'>"
+                : "<div class='profile-card' style='padding:7px 9px'>";
+            html += "<div style='display:flex;align-items:center;gap:7px'>";
             if (isSelected) {
                 html += "<span aria-label='Выбран' style='font-weight:bold;min-width:24px;text-align:center'>✓</span>";
             } else {

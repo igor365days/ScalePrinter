@@ -154,3 +154,12 @@ UI verification result (2026-12-16): CI integration build PASS for both targets.
 - CI artifacts: Classic ESP32 `16984168246`; ESP32-C3 `16984178246`; exact CT + APPLICATION source archive `16985280350` (expires 2026-12-30).
 - Resource profile: Classic ESP32 Flash 1,256,828 B (63%), global RAM 66,360 B (20%); ESP32-C3 Flash 1,356,627 B (69%), global RAM 56,760 B (17%).
 - PR #12 remains open and unmerged. Physical UI/device validation remains outstanding; CI compile is not hardware validation.
+
+
+## Profile page compact layout — 2026-12-16
+
+- On `/scale-profiles`, manufacturer and model fields now share a two-column row; operating mode remains on its own row.
+- «Список профилей» uses the same compact `profile-title` typography as «Выбранные весы» instead of the larger H2 heading.
+- Profile list cards use reduced padding (7px 9px) and a smaller horizontal gap to reduce vertical height.
+- Kept the APPLICATION worker / A/B Storage explanatory note: it describes asynchronous command execution in the application worker and the existing redundant A/B profile-storage mechanism; it is informational, not an additional action or setting.
+- Native UI regression assertions updated; native tests and integrated Classic ESP32 + ESP32-C3 builds required for this change.
