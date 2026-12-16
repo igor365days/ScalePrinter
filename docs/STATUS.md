@@ -290,3 +290,16 @@ User physically verified the CT-owned `/status` page on both supported controlle
 - Compile-time resource profile: Classic ESP32 Flash 1,257,824 B (63%), global RAM 66,360 B (20%); ESP32-C3 Flash 1,357,623 B (69%), global RAM 56,760 B (17%).
 - Previous physical screenshots validated the renderer fix against CT fix commit `b942f250...`; final physical validation against the new CT merge SHA and APPLICATION head remains pending.
 - ScalePrinter PR #12 remains open and unmerged.
+
+
+## Final physical verification on merged CT build — 2026-12-16
+
+The user supplied fresh `/status` screenshots from ESP32-C3 and Classic ESP32 after installing the delivery built by ScalePrinter integration run #199.
+
+Both devices display:
+- CT v1.0.0 and exact CT commit `d761928fcf34a5f73fd15de9539a8760915d07f1`;
+- APPLICATION ScalePrinter v0.1.0-dev and exact APPLICATION commit `5c8daeb4ec037fabc609b9b52794208ba0417bce`;
+- branch `ui/merge-selected-profile-editor`, PR 12, CI build 199, build type `pull_request`;
+- COMMON lifecycle `WEB_READY`, APPLICATION lifecycle `RUNNING`, last error 0 and queue overflows 0.
+
+Physical verification of the final merged-CT delivery is PASS on both supported boards. This closes the CT metadata integration acceptance gate. ScalePrinter PR #12 remains open/unmerged pending explicit user authorization to merge.
