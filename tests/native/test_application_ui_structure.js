@@ -71,4 +71,17 @@ for (const field of ["baud", "data", "parity", "stop", "flow"]) {
 assert.match(profiles, /<label>Режим работы<\/label>/,
   "operating mode remains editable");
 
+
+const catalogStart = source.indexOf("inline void appCatalogPage(bool products)");
+const catalogEnd = source.indexOf("\\ninline ", catalogStart + 1);
+assert.ok(catalogStart >= 0 && catalogEnd > catalogStart,
+  "catalog page renderer must be present");
+const catalog = source.slice(catalogStart, catalogEnd);
+assert.ok(catalog.includes("<div class='profile-title'>"),
+  "template upload section heading must use shared compact profile-title typography");
+assert.ok(catalog.includes("<div class='profile-title'>Керування сховищем</div>"),
+  "template storage section heading must use shared compact profile-title typography");
+assert.doesNotMatch(catalog, /<h2>/,
+  "catalog/template section headings must not use browser-default oversized H2 headings");
+
 process.stdout.write("Application UI structure tests: PASS\n");
