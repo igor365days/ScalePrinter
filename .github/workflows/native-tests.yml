@@ -31,3 +31,5 @@ jobs:
           sh tests/native/run_scaleprinter_print_command_tests.sh
           sh tests/native/run_scaleprinter_printer_transport_tests.sh
           node tests/native/test_weight_ui_refresh.js
+          node tests/native/test_profile_request_button.js
+          node tests/native/test_application_ui_structure.js

@@ -23,6 +23,10 @@ assert.match(script, /requestState===5/,
   "manual request UI must report the request timeout state");
 assert.match(script, /requestState===6/,
   "manual request UI must report protocol errors");
+assert.match(script, /timeoutPhase===1/,
+  "manual request UI must distinguish missing ACK from missing response frame");
+assert.match(script, /rxBytes/,
+  "manual request UI must expose received-byte diagnostics after timeout");
 assert.match(source, /По стабилизации веса/,
   "profile editor must use a user-facing stabilization label");
 assert.match(source, /По запросу/,
@@ -31,10 +35,20 @@ assert.match(source, /input type='hidden' id='profile-framing' name='framing'/,
   "protocol framing must be hidden from ordinary profile editing");
 assert.doesNotMatch(source, /<label>Формат кадра<\/label><select name='framing'>/,
   "profile editor must not expose the protocol framing selector");
-assert.match(source, /requestOption.disabled=parser.value!=='0'/,
-  "request mode must be unavailable for non-PR-II parsers");
-assert.match(source, /framing.value=mode.value==='2'\?'3':\(parser.value==='0'\?'1':'2'\)/,
-  "profile editor must automatically select a compatible frame format");
+assert.match(source, /<input type='hidden' name='parser' value='/,
+  "parser must be retained internally without a visible selector");
+assert.doesNotMatch(source, /<label>Parser[^<]*<\/label><select name='parser'>/,
+  "profile editor must not expose parser selection");
+assert.doesNotMatch(source, /Parser:|Framing:/,
+  "profile cards must not reveal internal parser or framing fields");
+assert.doesNotMatch(source, /Формат обмена/,
+  "profile editor must not mention internal frame-format concepts");
+assert.match(source, /function updateAutomaticSettings\(\)/,
+  "mode changes must resolve internal protocol settings automatically");
+assert.match(source, /if\(mode.value==='2'\)\{parser.value='0';framing.value='3';\}/,
+  "request mode must force the internal PR-II configuration");
+assert.match(source, /framing.value=parser.value==='0'\?'1':'2'/,
+  "stable mode must derive framing from the profile's internal parser");
 
 async function execute(fetchImpl, triggerRequestTimeout = false) {
   const elements = {
@@ -141,21 +155,23 @@ async function execute(fetchImpl, triggerRequestTimeout = false) {
 });
 
 
-assert.ok(source.includes("<h2>Выбранные весы</h2>"),
+assert.ok(source.includes("Выбранные весы и режим работы"),
+  "the approved four-section main application layout must be preserved");
+assert.ok(source.includes("Параметры ввода веса и печать"),
+  "the approved weight and printing section must remain");
+assert.ok(source.includes("<div class='profile-title'>Выбранные весы</div>"),
   "selected scale details and editor must share one section");
 assert.ok(!source.includes("Изменить выбранный профиль"),
   "separate selected profile editor heading must be removed");
 assert.ok(source.includes("<label>Производитель</label><input name='manufacturer'"),
-  "manufacturer must be editable in the selected scale section");
+  "manufacturer must be editable in selected scale section");
 assert.ok(source.includes("<label>Модель</label><input name='model'"),
-  "model must be editable in the selected scale section");
+  "model must be editable in selected scale section");
 assert.ok(source.includes("<label>Режим работы</label><select id='profile-mode'"),
-  "transmission mode must be editable in the selected scale section");
+  "mode must be editable in selected scale section");
 assert.ok(source.includes("<input type='hidden' name='baud'"),
-  "non-user-facing UART settings must be preserved in profile update payload");
-assert.ok(!source.includes("Диагностика последовательного интерфейса весов"),
-  "the scale communication diagnostics block must be removed from the main page");
-assert.ok(!/Received bytes:|Decoded weights:|Invalid frames:|Recent bytes \\(oldest first\\)/.test(source),
-  "UART diagnostic counters and byte dump must not be rendered on the main page");
-assert.ok(source.includes("id='live-weight'"),
-  "the current weight display must remain on the main page");
+  "UART settings must remain preserved in profile update payload");
+assert.ok(!source.includes("Проверка связи с весами"),
+  "the scale communication diagnostics panel must be removed from profiles page");
+assert.ok(!source.includes("profile-scale-read-button"),
+  "the removed diagnostics panel must not leave an unused read button");

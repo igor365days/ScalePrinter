@@ -123,3 +123,43 @@ jobs:
           path: build/${{ matrix.target }}/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Package exact CT + ScalePrinter source
+        if: matrix.target == 'esp32c3'
+        env:
+          CT_SHA: ${{ steps.revisions.outputs.ct_sha }}
+          APP_SHA: ${{ steps.revisions.outputs.app_sha }}
+          RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_DIR="build/source"
+          mkdir -p "$SOURCE_DIR/CT" "$SOURCE_DIR/ScalePrinter"
+          cp -a external/CT/. "$SOURCE_DIR/CT/"
+          cp -a external/ScalePrinter/. "$SOURCE_DIR/ScalePrinter/"
+          rm -rf "$SOURCE_DIR/CT/.git" "$SOURCE_DIR/ScalePrinter/.git"
+          cat > "$SOURCE_DIR/manifest.json" <<EOF
+          {
+            "ct_sha": "$CT_SHA",
+            "scaleprinter_application_sha": "$APP_SHA",
+            "ct_version": "1.0.0",
+            "scaleprinter_application_version": "0.1.0-dev",
+            "arduino_esp32_core": "3.3.12",
+            "partition_scheme": "min_spiffs",
+            "targets": {
+              "classic_esp32": "esp32:esp32:esp32:PartitionScheme=min_spiffs",
+              "esp32_c3": "esp32:esp32:esp32c3:PartitionScheme=min_spiffs"
+            },
+            "integration_workflow_run_id": "$RUN_ID"
+          }
+          EOF
+          (cd "$SOURCE_DIR" && zip -qr "$GITHUB_WORKSPACE/build/scaleprinter-source-$APP_SHA.zip" CT ScalePrinter manifest.json)
+
+      - name: Upload exact CT + ScalePrinter source archive
+        if: matrix.target == 'esp32c3'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scaleprinter-source-ct-${{ steps.revisions.outputs.ct_sha }}-app-${{ steps.revisions.outputs.app_sha }}
+          path: build/scaleprinter-source-${{ steps.revisions.outputs.app_sha }}.zip
+          if-no-files-found: error
+          retention-days: 14

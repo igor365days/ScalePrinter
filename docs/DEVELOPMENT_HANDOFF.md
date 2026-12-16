@@ -1,219 +1,145 @@
-# ScalePrinter — DEVELOPMENT HANDOFF
+# ScalePrinter — development handoff
 
-Updated: 2026-12-14. GitHub is authoritative; this document is a continuation aid, not a substitute for checking GitHub.
+Updated: 2026-12-16. GitHub is authoritative.
 
-## A. Project context
+This is the operational handoff for the next development chat. Read this file and docs/STATUS.md first. Do not restart completed investigations or treat historical notes as current state.
 
-ScalePrinter is an APPLICATION in the ecosystem:
+## 1. Exact starting point
 
-`ESP32 hardware → CT (COMMON) → ScalePrinter APPLICATION`
+- Repository: igor365days/ScalePrinter.
+- Active branch: fix/request-mode-selection.
+- Latest UI implementation code/test HEAD: 308f2b3b41cdef7087aedada634127326275f117. Documentation-only synchronization commits follow the tested code HEAD; query GitHub for the live branch/PR HEAD before starting work.
+- PR #11: https://github.com/igor365days/ScalePrinter/pull/11 — open, not merged, base main.
+- ScalePrinter main: 2a73c89b85b8c5675a0852997a923ee7f5547a96.
+- CT main: 2e17a4e43e149bdbd663978d5d93ca68a837fd1b.
+- CT dependency: v1.0.0, SHA a3d1a04750645f57495f899e94c1abcf6bb525f2.
+- UI implementation native CI: PASS, run 49756162473 on `308f2b3b41cdef7087aedada634127326275f117`.
+- UI implementation integrated build: PASS for Classic ESP32 and ESP32-C3, run `49756162463` on code/test HEAD `308f2b3b41cdef7087aedada634127326275f117`.
+- Current phase: UI evolution iteration. The user has closed the current stabilization/physical-validation iteration for planning purposes; unresolved checks are deferred, not presumed passed. Not a stable release.
 
-CT owns controller lifecycle, networking/Wi-Fi, HTTP/auth, physical UART/GPIO, generic TCP, storage, OTA and system diagnostics. ScalePrinter owns scale profiles/protocol interpretation, product catalog/import, label templates, print commands/ZPL, HPRT application behavior and application UI/routes. The current composition supports one selected APPLICATION; do not build a multi-app dispatcher.
+Always recheck these values against GitHub before acting; this handoff is a snapshot, not a substitute for live verification.
 
-Key references:
-- [ScalePrinter README](../README.md)
-- [Current project STATUS](STATUS.md)
-- [RS operating contract](SCALE_RS_OPERATING_MODES.md)
-- [CT README](https://github.com/igor365days/CT/blob/main/README.md)
-- [CT STATUS](https://github.com/igor365days/CT/blob/main/docs/STATUS.md)
-- [CT release policy](https://github.com/igor365days/CT/blob/main/docs/RELEASING.md)
+## 2. Architecture — mandatory boundary
 
-## B. Current GitHub state (checked 2026-12-14)
+Hardware → CT (COMMON) → APPLICATION.
 
-Repositories:
-- ScalePrinter `main`: `168acd2f640ce86c2edde604a679861f81f68158`.
-- CT `main`: `2e17a4e43e149bdbd663978d5d93ca68a837fd1b`.
-- Integration CT dependency: release `v1.0.0`, exact SHA `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+CT/COMMON is one platform layer. CT owns generic controller lifecycle, configuration/storage, networking, HTTP/authentication, UART/GPIO, generic TCP, OTA, diagnostics and public application APIs.
 
-ScalePrinter stacked PR chain (all open, none merged):
-1. [PR #4](https://github.com/igor365days/ScalePrinter/pull/4), branch `chore/align-scalepinter-with-ct-platform`, base `main`, head `d2813ea...`.
-2. [PR #5](https://github.com/igor365days/ScalePrinter/pull/5), branch `fix/weight-ui-refresh`, base PR #4, head `a7830e4...`, Draft.
-3. [PR #6](https://github.com/igor365days/ScalePrinter/pull/6), branch `docs/scale-rs-operating-modes`, base PR #5, head `473f982...`.
-4. [PR #7](https://github.com/igor365days/ScalePrinter/pull/7), branch `fix/prii-request-zero-reading`, base PR #6, Draft.
+ScalePrinter owns scale profiles/protocols, catalog/import, label templates, print commands/ZPL, HPRT application behavior and application UI.
 
-PR #7 code/test head: `ac9a7739a11e26b2e8657fdac38cda0ec0436487`. Documentation commits on the same branch: STATUS refresh `44f2c3eb21dac279bbe332c11fbab1c0e866802a`, handoff addition `e594af77c50cbf7b22a34c7c80aa08bcbc0f061d`, CI/artifact STATUS refresh `eb603f88eeb1e03a3ac9fcf0c14428157f9c7850`, PR-head clarification `e94c5cfc7dc06db16734dd4b0a4110d0ec0dda6b`, and live-PR-state clarification `fae5382b1795c38766226315f579652ce29e4842`. These are documentation-only commits after the code/test head. Always query the live branch HEAD before continuing. ScalePrinter Issue #3 is open. CT Issues #5 (release follow-up record) and #8 (standalone APPLICATION lifecycle follow-up) are open; they are not blockers for ScalePrinter integration with CT v1.0.0.
+Use existing CT public APIs. Do not copy CT implementation into ScalePrinter. One selected APPLICATION is supported in the current runtime; do not add a dispatcher.
 
-## C. Completed work and verification
+## 3. Implemented behavior — do not rebuild
 
-Implemented on the PR chain:
-- CT v1.0.0 immutable SHA pin and APPLICATION-owned integration workflow for ESP32-C3 and Classic ESP32.
-- Browser weight page no-store behavior and 5-second AbortController deadline while preserving the existing 1-second retry cycle.
-- Two allowed scale modes only: `STABLE` and PR-II `REQUEST`; legacy `CONTINUOUS` enum value remains reserved but is rejected.
-- Existing PR-II request sequence preserved: `0x05` → wait ACK `0x06` → `0x11` → receive/parse 15-byte response.
-- A valid 15-byte response may contain a real zero reading. No packet, malformed frame or timeout must not synthesize a new reading.
-- Automatic printing remains limited to stable nonzero measurements.
-- Native tests now include request progression, zero/nonzero response, timeout and millis wraparound, malformed frame, and retry re-arm after TIMEOUT/ERROR.
+- Profile editor exposes operating mode, not internal parser/framing configuration.
+- REQUEST selects PR-II parser and PR-II 15-byte framing automatically; backend enforces the same normalization.
+- REQUEST profile persistence is implemented; user confirmed persistence after reboot on Classic ESP32 and ESP32-C3.
+- After supported profile save, UART reacquisition is attempted even if UART was previously unavailable. Failure returns FAULTED / ERROR_UART_ACQUIRE and fails the action.
+- Profile-page «Считать вес» has a dedicated asynchronous handler and waits for the result instead of immediately reloading.
+- REQUEST trace is bounded and uses existing diagnostics endpoint/UI; no extra task/timer/endpoint.
+- Native and two-target integration CI pass on current branch HEAD.
 
-Verification:
-- Native tests on code/test head `ac9a7739...`: PASS, [run 49276726984](https://github.com/igor365days/ScalePrinter/actions/runs/49276726984).
-- Integration run for that head: **PASS** on ESP32-C3 and Classic ESP32, [run 49276727016](https://github.com/igor365days/ScalePrinter/actions/runs/49276727016).
-- Previous code head `2987121c...` had native PASS [49271328516](https://github.com/igor365days/ScalePrinter/actions/runs/49271328516) and integration PASS for both targets [49271328422](https://github.com/igor365days/ScalePrinter/actions/runs/49271328422).
+Do not reopen the earlier persistence investigation unless new physical evidence contradicts the above.
 
-Firmware files were extracted from exact-head artifacts of run 49276727016 for code head `ac9a7739a11e26b2e8657fdac38cda0ec0436487`. These are development/PR artifacts, not stable releases. The package contains app-only and merged 4 MiB images, bootloader and partition components for both targets, resource profiles and SHA-256 checksums. Artifact IDs: C3 `16744939368`; Classic `16745351504`; expiration 2026-12-28.
+## 4. CAS PR-II protocol — preserve exactly
 
-## D. Unfinished work, defects and limits
+REQUEST:
+1. Send 0x05.
+2. Wait for ACK 0x06.
+3. Only after ACK, send 0x11.
+4. Receive exactly 15 bytes: 01 02 [S/U] [7 ASCII weight chars] 6B 67 [XX] 03 04.
+5. Treat XX as uninterpreted.
 
-- Physical CAS PR-II REQUEST-mode validation: not yet performed/confirmed. Required cases: nonzero response, actual zero response if the scale sends it, no response/timeout, and second manual request after TIMEOUT/ERROR.
-- Physical browser live-weight refresh check: pending.
-- Physical HPRT HD600 test: pending.
-- Full scale profiles/catalog/import/template/backup/rollback/reboot recovery checklist: pending.
-- Integrated runtime heap, minimum free heap, largest free block, stack high-water and CPU: not measured.
-- CI compile/native tests do not establish physical hardware behavior.
-- Existing compiler warnings: deprecated volatile increments (four in CT, two in ScalePrinter); not fixed in this scope.
-- ScalePrinter main STATUS was stale. Updated STATUS and this handoff are currently on the PR #7 branch, not yet on main. CT STATUS also needs a small main-SHA refresh to reflect CT main `2e17a4e...`.
+Parser accepts valid zero and negative values, including -0.001. No response, timeout or malformed frame must not create a new reading or synthetic zero. Retry after COMPLETE/TIMEOUT/ERROR is supported. Auto-print only stable nonzero readings.
 
-Hardware/protocol facts not to change without reproducible evidence:
-- CAS PR-II + ESP32-C3 SuperMini + MAX3232: MAX3232 TXD→GPIO4 (UART RX), RXD→GPIO3 (UART TX), 9600 baud, 8N1, no flow control.
-- In PR-II STABLE mode, zero→stable nonzero sends; nonzero→nonzero and nonzero→zero may send nothing; subsequent zero→nonzero sends again. No packet is not zero/removal.
-- HPRT HD600 uses TCP port 9100/ZPL-II and three separate sessions: PRODUCT_NAME.ZPL, close; WORKING.ZPL, close; call forms FN1–FN6, close. Preserve UTF-8→CP1251, geometry and FN mapping.
+Modes are STABLE and REQUEST only. CONTINUOUS remains a reserved compatibility enum and is rejected.
 
-## E. Next actions
+Confirmed wiring for ESP32-C3 SuperMini + MAX3232: MAX3232 TXD → GPIO4 (UART RX); RXD → GPIO3 (UART TX); 9600 baud, 8N1, no flow control. Preserve unless controlled evidence proves otherwise.
 
-1. Recheck current PR #7 head and finish CI run 49276727016. If both integration jobs succeed, download artifacts for the exact current code head, extract firmware images, verify file sizes and SHA-256, and update STATUS/HANDOFF with artifact IDs and expiry.
-2. Update PR #7 description to include retry tests and final CI results.
-3. Review request UI action lifecycle and verify reissue after TIMEOUT/ERROR at application level; extend native tests only if a real gap is found.
-4. Physically test PR-II REQUEST mode and browser refresh; record exact setup and observed outcomes.
-5. Execute catalog/template/import/recovery tests and physical HPRT test.
-6. Measure integrated runtime resources on both targets.
-7. After the stacked PR chain is reviewed and merged with explicit user approval, define/publish a versioned ScalePrinter firmware release with exact CT/Application SHAs, metadata and checksums. Do not tag an unmerged stacked branch.
+STABLE is known-good and must not be changed as part of REQUEST-only work.
 
-## F. Rules for continuation
+## 5. UI redesign — implementation
 
-New chat procedure:
-1. Read this file first.
-2. Read ScalePrinter `docs/STATUS.md` and CT `docs/STATUS.md`.
-3. Query GitHub for current main/branch SHAs, PRs, Issues, CI and artifacts.
-4. Compare GitHub state with this handoff; GitHub wins. Update docs if they diverge.
-5. Continue from the first unfinished item above; do not repeat completed research.
+The previous stabilization/physical-validation iteration is closed by the user for planning purposes. This does not mean every known issue was fixed or every physical test passed.
 
-Do not:
-- merge any PR without explicit user approval;
-- rewrite main history;
-- duplicate CT mechanisms in ScalePrinter;
-- change verified scale/printer command sequences, UART settings, parsers, print rules, ZPL geometry or storage formats without evidence;
-- add unnecessary tasks, timers, polling, dynamic buffers or dependencies;
-- conflate native tests, firmware compile, integration CI, runtime measurement and physical validation.
+### Main APPLICATION page
 
-Before ending a substantial iteration, save code/docs/tests to GitHub, refresh STATUS and this handoff, record exact commits and CI runs, state limitations, and leave a concrete next action.
+Implemented: the main page now renders exactly four content sections, in order: selected scales/operating mode, template, product, and weight-input/printing. The profile-management link was removed from the main page and added to Settings.
 
+### Scale profiles page
 
-## Continuation update — manual PR-II request UI (2026-12-14)
+- Implemented: selected profile summary first, manufacturer/model on one row, operating mode shown separately.
+- UART/port settings are no longer visible/editable in the ScalePrinter profile editor. Current serial values remain hidden in the update payload so editing profile identity/mode does not rewrite or discard existing profile fields; CT owns physical UART configuration.
+- Profile list omits ID and baud-rate lines, selection is marked on the left, deletion is on the right, and the selected row is highlighted.
+- Added native UI structure regression coverage and enabled it in `.github/workflows/native-tests.yml`.
 
-- User identified that the main `/application` page had no visible request control although the PR-II REQUEST state machine and `scale-read` APPLICATION action already existed.
-- Added a button on the current-weight card only when the selected profile mode is REQUEST. It submits the existing `scale-read` action, then reads `/application/weight-status` until COMPLETE/TIMEOUT/ERROR; terminal UI messages are explicit and the button is re-enabled for retry.
-- Weight-status JSON now exposes request mode and state. State values follow `ScaleRequestState`: IDLE=0, WAIT_ACK=1, SEND_REQUEST=2, WAIT_FRAME=3, COMPLETE=4, TIMEOUT=5, ERROR=6.
-- Polling is browser-side and bounded to 12 seconds for the explicit user request; no controller task/timer, protocol change, CT change, or additional dependency.
-- Changed `applications/scaleprinter/ct_application_binding.h` and `tests/native/test_weight_ui_refresh.js` on PR #7 branch. UI regression assertions cover button presence, action wiring, TIMEOUT and ERROR handling.
-- Latest code commit: see live PR #7 head. CI and hardware tests must be rechecked; physical CAS PR-II REQUEST test remains pending.
+Preserve existing storage and selection behavior, CT boundary, protocols and resource constraints. Inspect actual implementation before choosing markup/layout details.
 
+### Deferred follow-up backlog
 
-## Continuation update — CI and firmware after request button (2026-12-14)
+1. Classic ESP32 STABLE ↔ REQUEST switching without reboot after UART reacquisition changes.
+2. Explicit physical REQUEST exchange on ESP32-C3.
+3. Physical verification of profile-page «Считать вес» result and print behavior.
+4. Browser live-weight refresh on hardware.
+5. Full scale/profile/catalog/import/template/recovery regression.
+6. Physical HPRT HD600 printing.
+7. Integrated runtime heap/minimum/largest block/stack high-water/CPU measurements on both targets.
 
-- Live PR #7 head is `97c063cd2287a2a072de76f57a2fd911017b487c`, branch `fix/prii-request-zero-reading`, base PR #6 branch `docs/scale-rs-operating-modes`. PR remains open/Draft/unmerged.
-- Native tests PASS: run `49285882701`.
-- CT v1.0.0 + ScalePrinter integration PASS on ESP32-C3 and Classic ESP32: run `49285882695`.
-- Exact-head artifacts: C3 `16749988425`, Classic ESP32 `16751251906`, expire 2026-12-28. Source pair: APPLICATION `97c063cd2287a2a072de76f57a2fd911017b487c`, CT `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
-- Compile-time resource profile: C3 Flash 1,355,737 B (68%), Static RAM 54,608 B (16%); Classic Flash 1,256,000 B (63%), Static RAM 64,216 B (19%). Runtime heap/largest block/stack/CPU remain unmeasured.
-- Local firmware package `/mnt/data/ScalePrinter-firmware-PR7-97c063cd.zip`, SHA-256 `3ae77493e90f978b34099e906974fcc527cfe2c1114dbb264535f98162e5e99b`; includes app-only and merged 4 MiB images, bootloader, partition tables, compile logs, resource profiles and SHA256SUMS. Development build only, not a stable release.
-- Current next work: inspect and improve the application-level request UI test coverage if warranted; physical PR-II REQUEST validation remains required. Then physical live-weight refresh, HPRT HD600, full application recovery checklist and runtime resource measurements.
+Confirmed by user: STABLE and REQUEST work on Classic ESP32; REQUEST profile selection persists after reboot on both boards. Deferred items are not to be described as passed/fixed.
 
+## 6. Resource and implementation constraints
 
-## Continuation update — profile editor usability follow-up (2026-12-14)
+Minimize Flash, Static RAM, Heap/largest free block, stack, CPU, temporary buffers, background activity, network use and storage writes. Prefer bounded buffers and existing CT services.
 
-The user tested PR-II REQUEST configuration and correctly identified the previous editor as non-user-friendly: it exposed an internal framing selector and allowed an invalid mode/framing combination. The previous «Операция не выполнена» message did not explain the cause.
+Avoid new polling, tasks, timers, libraries, dynamic allocations or storage writes without a measured need. Assess total CT + APPLICATION cost. Earlier stack-pressure mitigation moved the 1,376-byte profile scratch buffer to bounded static storage; do not casually move it back to the 4 KB APPLICATION worker stack.
 
-Changes on `fix/profile-editor-auto-framing` (stacked on `fix/prii-request-zero-reading`, PR #7):
-- Mode labels are now «По стабилизации веса» and «По запросу».
-- Frame format is no longer a user-facing selector; it is submitted as a hidden field.
-- Changing mode selects compatible framing automatically: PR-II REQUEST → PR-II 15-byte; PR-II STABLE → CRLF three lines; non-PR-II stable → CRLF line.
-- REQUEST option is disabled for non-PR-II parsers; switching parser away from PR-II falls back to STABLE.
-- Native UI regression assertions added. Workflow PR base filters include PR #7 branch so native and both-target integration CI can run on the follow-up PR.
-- CI has not yet been observed for this new branch. Do not claim the change validated until native and integration runs pass.
-- No CT code, public API, UART sequence, parser behavior, storage format, task, timer, polling or dependency changed.
+Do not change NVS keys, storage format, CT API, UART sequence, scale protocol, HPRT session sequence or verified label geometry without evidence and a controlled regression.
 
-Next: open/review PR #8 against PR #7 branch, verify native and ESP32-C3/Classic ESP32 integration CI, then continue with physical PR-II REQUEST tests. Do not merge without explicit approval.
+## 7. Required engineering loop
 
+For each logically complete iteration:
 
-## Profile editor UX follow-up — CI completed (2026-12-14)
+1. Verify live repository HEAD, PR base/head/state and exact-SHA CI.
+2. Read only the relevant implementation, tests and CT contract.
+3. Implement the complete bounded change with native regression coverage.
+4. Run native tests.
+5. Run CT integration compilation for Classic ESP32 and ESP32-C3.
+6. Inspect CI results on the exact tested SHA.
+7. Update STATUS and this handoff when actual project state changes.
+8. Commit logical changes. Keep work on the appropriate branch; do not rewrite main history.
 
-Final source HEAD: `e9162446a78dc5468a30314138b9e50955a9f2ef`, branch `fix/profile-editor-auto-framing`, stacked PR #8 on PR #7.
+Clearly distinguish native test result, firmware compile/integration result, runtime measurements and physical hardware result. Compilation is not physical validation.
 
-CI:
-- Native tests PASS: run `49291242181` (#50).
-- Integrated CT v1.0.0 firmware compile PASS for ESP32-C3 and Classic ESP32: run `49291242318` (#26).
-- Initial integration run #25 failed at C++ compilation due to a quote in an inline JS selector; changed selector to unquoted attribute value and reran. Final run #26 passes both targets.
+## 8. Firmware delivery contract
 
-Resource profiles:
-- ESP32-C3 Flash 1,356,379 B (68%); Static RAM 54,608 B (16%).
-- Classic ESP32 Flash 1,256,640 B (63%); Static RAM 64,216 B (19%).
-- Artifacts: ESP32-C3 `16752499559`, Classic ESP32 `16753803078`, expire 2026-12-28.
-- CT SHA: `a3d1a04750645f57495f899e94c1abcf6bb525f2`.
+Every complete user-facing delivery requires:
+- Classic ESP32 OTA application .bin;
+- ESP32-C3 OTA application .bin;
+- complete source ZIP for the exact CT + ScalePrinter source pair;
+- manifest with versions, full SHAs, board configs, toolchain, CI run, reproducible build instructions, filenames, sizes and SHA-256;
+- independently verified checksums.
 
-Next:
-1. If needed, retrieve the matching firmware artifacts from run #26; they are development artifacts, not a stable release.
-2. User should validate the profile page: PR-II REQUEST selection, automatic 15-byte framing, save and reload persistence, STABLE selection, and mode change behavior. Confirm visible format selector is absent.
-3. Perform physical CAS PR-II REQUEST tests (valid nonzero, actual zero if transmitted, no response/timeout, retry after timeout/error).
-4. Measure runtime heap/minimum/largest free block/stack high-water/CPU on both targets.
-5. Physical HPRT HD600 testing remains outstanding.
+Canonical filenames:
+CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_<BOARD>_<BUILD_ID>.bin
+CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_SOURCE_<BUILD_ID>.zip
 
-Do not merge PR #8 or any stacked PR without explicit user approval. Firmware compilation is not hardware validation.
+BIN files must be OTA application images, not merged/full-flash images. Do not deliver expired, stale, incomplete or source-mismatched artifacts as current. Clearly label PR builds as development. A successful compile does not make a stable release.
+
+## 9. Approval boundary
+
+Do not merge PR #11 or any other PR without explicit user approval. Do not publish a stable ScalePrinter tag/release without explicit approval. Normal branch commits, tests, documentation synchronization and CI verification do not require repeated permission.
+
+## 10. Immediate next task
+
+UI redesign implementation and CI verification are complete. Native tests PASS (`49756162473`); integrated firmware compile PASS for Classic ESP32 and ESP32-C3 (`49756162463`). Development bundle was assembled from the exact CI artifacts. Physical UI verification remains pending. Do not block follow-on UI work on the deferred hardware backlog unless a concrete dependency or correctness risk requires it.
 
 
-## Firmware delivery contract
+UI CI resource profile (2026-12-16): Classic ESP32 flash 1,261,068 B (64%), static RAM 66,360 B (20%); ESP32-C3 flash 1,360,869 B (69%), static RAM 56,760 B (17%).
 
-This is the mandatory user-facing delivery format for every completed firmware build. Do not substitute GitHub links, build logs, merged flash images, or loose source files for this package.
+## UI follow-up correction — 2026-12-16
 
-### Required files
-
-1. OTA application firmware for Classic ESP32:
-   `CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_CLASSIC_ESP32_<BUILD_ID>.bin`
-2. OTA application firmware for ESP32-C3:
-   `CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_ESP32_C3_<BUILD_ID>.bin`
-3. Complete source archive:
-   `CT-v<CT_VERSION>_ScalePrinter-v<APP_VERSION>_SOURCE_<BUILD_ID>.zip`
-
-The source archive must contain the exact CT and ScalePrinter APPLICATION source revisions used for both binaries. Include required build configuration and project build files so the package can be rebuilt.
-
-### Required manifest and verification
-
-Include a manifest (for example, `manifest.json`) with:
-- CT version and full Git SHA;
-- ScalePrinter APPLICATION version and full Git SHA;
-- target board and build configuration for each firmware image;
-- toolchain version;
-- successful CI workflow/run URL and run identifier;
-- reproducible build instructions;
-- filename, size and SHA-256 for every delivered artifact.
-
-Generate SHA-256 checksums for all files and independently verify them before delivery. Confirm that both binaries and the source ZIP refer to the same CT/APPLICATION source pair and build identity.
-
-### Artifact rules
-
-- Deliver OTA application images only as the two firmware `.bin` files. A merged/full-flash image is not an OTA application image and must not be presented as one.
-- Keep one explicitly named binary per target.
-- Do not use expired CI artifacts or artifacts from a different commit as current output.
-- Do not claim a complete delivery if either board image, the source archive, manifest, or checksum verification is missing. Report the missing item and why it is unavailable.
-- Mark PR/development builds as development artifacts. A stable release additionally requires the project's release/versioning process and must not be implied by a successful compile alone.
-- Firmware compilation does not prove physical hardware operation; report physical validation separately.
-
-### Final response checklist
-
-Provide direct links to both `.bin` files and the source ZIP, plus the manifest/checksum file. State the exact CT and APPLICATION SHAs, CI run, target boards, and whether the package is development or stable release. Report any unperformed runtime or physical tests.
-
-
-
-## Continuation update — selected scale editor consolidation (2026-12-16)
-
-- User requested combining the «Выбранные весы» summary with the separate «Изменить выбранный профиль» editor to eliminate duplicate parameter rows.
-- The page now has one «Выбранные весы» form containing editable Manufacturer, Model and Mode fields; the separate editor section is removed.
-- Parser, baud, data bits, parity, stop bits, flow control and framing are retained as hidden payload fields. They are not exposed as editable controls and are preserved when visible fields are saved.
-- Native UI regression assertions cover the single section, removal of the old heading, the three editable fields and preservation of hidden UART configuration.
-- Final branch HEAD: `3670fce6ae7177c1a52be9a76656e860d14659eb`.
-- Native tests PASS: run `49760263319`.
-- Integrated CT + APPLICATION compile PASS for ESP32-C3 and Classic ESP32: run `49760263743`.
-- CI artifacts: Classic ESP32 `16980707078`; ESP32-C3 `16981215918`; expire 2026-12-30.
-- Compile resource profile: Classic ESP32 Flash 1,254,880 B (63%), global RAM 64,200 B (19%); ESP32-C3 Flash 1,354,643 B (68%), global RAM 54,592 B (16%).
-- Physical browser/device validation remains pending; compile success is not hardware validation.
-
-
-- Follow-up UI request (2026-12-16): remove the «Проверка связи с весами» block from the main page. Removed the serial-interface diagnostics paragraph, UART allocation/counters and recent-byte dump; retained current weight display, manual printing and REQUEST read control. Native regression assertions added. Final native and both-board integration CI PASS as recorded above.
+- Root cause: PR #12 was based on `main`, while the approved four-section main page existed only on open PR #11 branch `fix/request-mode-selection`. The earlier PR #12 firmware therefore reverted the main-page layout.
+- Combined branch now retains the approved four-section page and adds the requested profile-page changes.
+- The selected profile editor is merged into «Выбранные весы»; manufacturer, model and mode each appear once as editable controls. Hidden parser/UART/framing payload values are preserved.
+- Removed the «Проверка связи с весами» REQUEST diagnostics panel from `/scale-profiles`; the main page weight/read/print controls remain.
+- Fresh native tests and integrated Classic ESP32 + ESP32-C3 builds must pass before replacement firmware delivery.
