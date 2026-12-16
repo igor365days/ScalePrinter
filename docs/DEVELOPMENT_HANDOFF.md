@@ -200,3 +200,12 @@ Generate SHA-256 checksums for all files and independently verify them before de
 
 Provide direct links to both `.bin` files and the source ZIP, plus the manifest/checksum file. State the exact CT and APPLICATION SHAs, CI run, target boards, and whether the package is development or stable release. Report any unperformed runtime or physical tests.
 
+
+
+## Continuation update — selected scale editor consolidation (2026-12-16)
+
+- User requested combining the «Выбранные весы» summary with the separate «Изменить выбранный профиль» editor to eliminate duplicate parameter rows.
+- The page now has one «Выбранные весы» form containing editable Manufacturer, Model and Mode fields; the separate editor section is removed.
+- Parser, baud, data bits, parity, stop bits, flow control and framing are retained as hidden payload fields. They are not exposed as editable controls and are preserved when visible fields are saved.
+- Native UI regression assertions cover the single section, removal of the old heading, the three editable fields and preservation of hidden UART configuration.
+- Branch: `ui/merge-selected-profile-editor`; CI and physical browser validation pending.

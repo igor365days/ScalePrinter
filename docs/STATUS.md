@@ -164,3 +164,12 @@ Rules:
 - Development/PR artifacts must be clearly distinguished from a versioned stable release.
 
 The detailed operational handoff and packaging checklist are in [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md#firmware-delivery-contract).
+
+
+## Selected scale editor consolidation — 2026-12-16
+
+- Consolidated the selected-scale summary and profile editor into one «Выбранные весы» form at the top of `/scale-profiles`.
+- Manufacturer, model and transmission mode are each shown once in that section and edited in place.
+- Removed the separate «Изменить выбранный профиль» form.
+- Parser and UART/framing values remain hidden in the update payload so saving visible fields does not reset profile configuration; no CT or storage contract changes.
+- Native UI regression assertions added. CI validation is pending on branch `ui/merge-selected-profile-editor`.

@@ -1138,7 +1138,6 @@ inline void appScaleProfilesPage()
         }
         html += "</select><button type='submit'>Добавить профиль</button></form>";
 
-        const scaleprinter::ScaleProfile* selected = scaleprinter::getSelectedScaleProfile();
         if (selected != nullptr && selected->mode.defined &&
             selected->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST) {
             html += "<button type='button' data-profile-action='scale-read' data-profile-payload=''>Считать вес</button>";
