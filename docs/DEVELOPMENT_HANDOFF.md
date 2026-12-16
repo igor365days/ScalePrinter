@@ -8,13 +8,13 @@ This is the operational handoff for the next development chat. Read this file an
 
 - Repository: igor365days/ScalePrinter.
 - Active branch: fix/request-mode-selection.
-- Latest tested application code/test HEAD: 3add75dd4db0d9110558fec657350ce5cde432aa. Documentation-only synchronization commits follow the tested code HEAD; query GitHub for the live branch/PR HEAD before starting work.
+- Latest UI implementation code/test HEAD: 308f2b3b41cdef7087aedada634127326275f117. Documentation-only synchronization commits follow the tested code HEAD; query GitHub for the live branch/PR HEAD before starting work.
 - PR #11: https://github.com/igor365days/ScalePrinter/pull/11 — open, not merged, base main.
 - ScalePrinter main: 2a73c89b85b8c5675a0852997a923ee7f5547a96.
 - CT main: 2e17a4e43e149bdbd663978d5d93ca68a837fd1b.
 - CT dependency: v1.0.0, SHA a3d1a04750645f57495f899e94c1abcf6bb525f2.
-- Exact ScalePrinter HEAD native CI: PASS, run 49545609606.
-- Exact ScalePrinter HEAD integrated build: PASS for Classic ESP32 and ESP32-C3, run 49545609591.
+- UI implementation native CI: PASS, run 49756162473 on `308f2b3b41cdef7087aedada634127326275f117`.
+- UI implementation integrated build: run 49756162463 for Classic ESP32 and ESP32-C3; check live result before reporting completion.
 - Current phase: UI evolution iteration. The user has closed the current stabilization/physical-validation iteration for planning purposes; unresolved checks are deferred, not presumed passed. Not a stable release.
 
 Always recheck these values against GitHub before acting; this handoff is a snapshot, not a substitute for live verification.
@@ -58,28 +58,20 @@ Confirmed wiring for ESP32-C3 SuperMini + MAX3232: MAX3232 TXD → GPIO4 (UART R
 
 STABLE is known-good and must not be changed as part of REQUEST-only work.
 
-## 5. Current iteration — UI redesign
+## 5. UI redesign — implementation
 
 The previous stabilization/physical-validation iteration is closed by the user for planning purposes. This does not mean every known issue was fixed or every physical test passed.
 
 ### Main APPLICATION page
 
-Retain only these sections, in order:
-1. Selected scales and operating mode (current «Профиль весов» content).
-2. Template (current «Шаблон этикетки» content).
-3. Product (current «Товар» content).
-4. Weight input parameters and printing (current «Текущий вес» content).
-
-Remove other content from the main page. Move «Профили весов» into «Настройки».
+Implemented: the main page now renders exactly four content sections, in order: selected scales/operating mode, template, product, and weight-input/printing. The profile-management link was removed from the main page and added to Settings.
 
 ### Scale profiles page
 
-- Place selected scales/profile summary at the top.
-- Manufacturer and model on one row; operating mode below/alongside as appropriate.
-- Remove UART/port configuration fields from ScalePrinter; CT owns these settings.
-- In the profile list, remove ID and baud-rate details.
-- Selected marker on the left, delete action on the right, and visual highlighting for the selected item.
-- Keep the remaining profile-management controls/content below the selected-profile summary.
+- Implemented: selected profile summary first, manufacturer/model on one row, operating mode shown separately.
+- UART/port settings are no longer visible/editable in the ScalePrinter profile editor. Current serial values remain hidden in the update payload so editing profile identity/mode does not rewrite or discard existing profile fields; CT owns physical UART configuration.
+- Profile list omits ID and baud-rate lines, selection is marked on the left, deletion is on the right, and the selected row is highlighted.
+- Added native UI structure regression coverage and enabled it in `.github/workflows/native-tests.yml`.
 
 Preserve existing storage and selection behavior, CT boundary, protocols and resource constraints. Inspect actual implementation before choosing markup/layout details.
 
@@ -139,4 +131,4 @@ Do not merge PR #11 or any other PR without explicit user approval. Do not publi
 
 ## 10. Immediate next task
 
-Start the UI redesign described in section 5. First inspect the current main-page and profile-page routes/components, plus the Settings navigation, then implement the full logically connected UI change with native regression tests and CT integration builds for both targets. Do not block this work on the deferred hardware backlog unless a concrete dependency or correctness risk requires it.
+Finish verification of the UI redesign implementation on the current branch: confirm integrated CI run `49756162463` passes for Classic ESP32 and ESP32-C3, then record its outcome in STATUS and this handoff. Do not block this work on the deferred hardware backlog unless a concrete dependency or correctness risk requires it.
