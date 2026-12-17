@@ -1,13 +1,14 @@
 # ScalePrinter — development handoff
 
-Updated: 2026-12-16. GitHub is authoritative. This is the operational starting point for the next development iteration. Read this file and `docs/STATUS.md`; STATUS contains the full project record.
+Updated: 2026-12-17. GitHub is authoritative. This is the operational starting point for the next development iteration. Read this file and `docs/STATUS.md`; STATUS contains the full project record.
 
 ## 1. Exact starting point
 
 - Repository: `igor365days/ScalePrinter`.
 - PR #12 application merge commit / post-merge CI baseline: `1265ee37ce2484663b6a39b1738cd4165aefdfdf`. Later `main` commits in this documentation sync are documentation-only; query GitHub for the live tip.
 - CT repository: `igor365days/CT`.
-- CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`. CT main has later STATUS-only documentation updates; query GitHub for the live tip.
+- Current CT main HEAD: `12d2b48de9e5bb0f5a0dbc01ea1cea5c0e0f90dc`; stable CT v1.1.0 is published. The earlier CT APPLICATION metadata/status fix is at `d761928fcf34a5f73fd15de9539a8760915d07f1`.
+- The integration workflow default CT pin remains `d761928fcf34a5f73fd15de9539a8760915d07f1` pending validation against current CT main. Do not change it before the new two-board integration package passes.
 - ScalePrinter PR #12: merged at `1265ee37ce2484663b6a39b1738cd4165aefdfdf`.
 - CT PR #19: merged at `d761928fcf34a5f73fd15de9539a8760915d07f1`.
 - ScalePrinter PR #10: CLOSED without merge on 2026-12-17 — https://github.com/igor365days/ScalePrinter/pull/10. Its older delivery-workflow implementation was superseded by the implementation already present on `main`; the PR was closed with an explanatory comment. No PR #10 code was merged. The standardized delivery requirement remains active in `docs/BUILD_ARTIFACT_DELIVERY.md` and is implemented by the current integration workflow plus `tools/package_application_delivery.py`.
@@ -15,14 +16,15 @@ Updated: 2026-12-16. GitHub is authoritative. This is the operational starting p
 
 ## 2. Latest validation and physical acceptance
 
-All CI results below are for exact ScalePrinter main SHA `1265ee37ce2484663b6a39b1738cd4165aefdfdf`.
+CI evidence below is for exact ScalePrinter code SHA `1265ee37ce2484663b6a39b1738cd4165aefdfdf`. Current ScalePrinter main is `0dddb223e6b51a5d1b1f02991de5ef115bb50bec`; commits after the tested code baseline are documentation-only. Current CT main is `12d2b48de9e5bb0f5a0dbc01ea1cea5c0e0f90dc`.
 
 - Native tests PASS: run #225 — https://github.com/igor365days/ScalePrinter/actions/runs/49809835427.
 - Integration PASS: run #200 — https://github.com/igor365days/ScalePrinter/actions/runs/49809835483.
 - Integration jobs: Classic ESP32 PASS, ESP32-C3 PASS, complete delivery package PASS.
 - Complete main delivery artifact ID `17007130282`; expires 2026-12-30. Verify manifest/checksums before use; do not use after expiry.
 - Physical /status verification PASS on both boards for CT `d761928fcf34a5f73fd15de9539a8760915d07f1` and APPLICATION `5c8daeb4ec037fabc609b9b52794208ba0417bce`, CI build #199. Both screenshots show correct identities, COMMON `WEB_READY`, APPLICATION `RUNNING`, last error 0 and queue overflows 0.
-- User confirmed the tested settings/profile UI and template typography. This does not validate scale exchange, live refresh or printer operation.
+- On 2026-12-17 the user explicitly confirmed that all previously listed ScalePrinter functional and hardware checks have been physically performed and passed: both operating modes and persistence on both boards, scale exchange/retries/error handling, weight reading/display/live refresh, manual read action, automatic printing, catalog/import/templates, HPRT HD600 physical printing, and application operation on both boards. Settings/profile UI and template typography are also accepted. Treat these as closed; do not repeat them as backlog.
+- This is user-reported physical acceptance. A per-test exact firmware/source SHA matrix and numeric runtime resource measurements are not recorded. Do not invent those details.
 
 ## 3. Architecture — mandatory boundary
 
@@ -72,19 +74,14 @@ Confirmed ESP32-C3 SuperMini + MAX3232 wiring: MAX3232 TXD → GPIO4 (UART RX); 
 
 Do not infer new visual requirements. Inspect current implementation and native assertions before changing UI.
 
-## 7. Deferred physical and runtime backlog
+## 7. Physical verification status and remaining evidence gaps
 
-Not confirmed complete:
+The functional hardware backlog listed in earlier handoffs is closed by the user's explicit confirmation dated 2026-12-17. No further routine physical regression is currently queued. Reopen hardware testing only when a code/CT change affects the relevant path or a reproducible defect appears.
 
-1. Classic ESP32 STABLE ↔ REQUEST switching without reboot after UART reacquisition changes.
-2. Full physical REQUEST exchange on ESP32-C3, including ACK/command/response and retry after timeout/error.
-3. Profile-page «Считать вес» result and expected print behavior on hardware.
-4. Browser live-weight refresh on hardware.
-5. Full scale/profile/catalog/import/template/recovery regression.
-6. Physical HPRT HD600 printing.
-7. Integrated runtime free/minimum heap, largest free block, APPLICATION stack high-water and CPU measurements on both boards.
+Evidence gaps are documentary, not claims of failed operation:
 
-Recommended first hardware task: ESP32-C3 full REQUEST exchange. Do not change code until a reproducible defect is observed.
+- The repository does not contain a per-test firmware/source SHA matrix for every physical check.
+- Numeric integrated free/minimum heap, largest free block, APPLICATION stack high-water and CPU readings are not recorded here. If a future resource comparison is needed, obtain and record actual values; do not infer them from compile-time Flash/Static RAM or general hardware acceptance.
 
 ## 8. Resource and implementation constraints
 
@@ -131,4 +128,7 @@ BIN files must be OTA application images, not merged/full-flash. Do not deliver 
 
 - Do not merge any PR without explicit user approval.
 - Do not publish a stable ScalePrinter tag/release without explicit user approval.
-- Next: physically validate the complete ESP32-C3 REQUEST exchange, then test Classic ESP32 STABLE ↔ REQUEST switching without reboot. Record observations and fix only confirmed defects.
+- Next task: rebuild current ScalePrinter main against current CT main `12d2b48de9e5bb0f5a0dbc01ea1cea5c0e0f90dc` (CT v1.1.0).
+- Before dispatch, compare current CT source/build contract with the pinned revision `d761928fcf34a5f73fd15de9539a8760915d07f1`. Current CT main is 52 commits ahead; the change set includes CI/release workflows, delivery tooling/tests/docs, STATUS and a one-line main-sketch change. Read current `docs/APPLICATION_BUILD_INTEGRATION.md` and verify staged-source compatibility.
+- Dispatch the existing integration workflow with the exact CT SHA above. Do not silently change the workflow default pin. Verify both board builds, OTA binaries, common exact-source ZIP, manifest and SHA-256 checksums. If successful, then update the default pin and synchronize STATUS/handoff.
+- The existing ScalePrinter physical functional baseline is user-confirmed complete. Repeat physical tests only if the new CT revision changes relevant runtime behavior or a defect is found.
