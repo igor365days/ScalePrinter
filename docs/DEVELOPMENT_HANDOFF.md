@@ -10,7 +10,7 @@ Updated: 2026-12-16. GitHub is authoritative. This is the operational starting p
 - CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`. CT main has later STATUS-only documentation updates; query GitHub for the live tip.
 - ScalePrinter PR #12: merged at `1265ee37ce2484663b6a39b1738cd4165aefdfdf`.
 - CT PR #19: merged at `d761928fcf34a5f73fd15de9539a8760915d07f1`.
-- Open ScalePrinter PR #10: `feat/reproducible-build-delivery`, head `316b86d8e0f70750a2143a8d699cd4fcb01bb6dc`. GitHub reports `mergeable=false` against its recorded base snapshot. It is not part of main. Inspect the diff and refresh against current main before deciding whether to continue or close. Do not merge without explicit approval.
+- Open ScalePrinter PR #10: `feat/reproducible-build-delivery`, head `316b86d8e0f70750a2143a8d699cd4fcb01bb6dc`. Its purpose is to automate the standard CT + APPLICATION delivery format: OTA BINs for both boards, one exact-source ZIP, manifest, SHA256SUMS, diagnostics and a complete CI artifact. It is **not** the STABLE ↔ REQUEST switching test. PR #10 is stacked on the former PR #8 branch; GitHub reports `mergeable=false` against its recorded base snapshot. It is not in main. Reconcile it against current main before deciding whether to retain or close; do not merge without explicit approval.
 - Application version: `0.1.0-dev`; no stable ScalePrinter release/tag exists.
 
 ## 2. Latest validation and physical acceptance
@@ -109,6 +109,8 @@ Do not change NVS keys, storage format, CT API, UART sequence, scale protocol, H
 Clearly distinguish native tests, firmware compilation, runtime measurements and physical observations. Compilation is not physical validation.
 
 ## 10. Firmware delivery contract
+
+The canonical detailed policy is `docs/BUILD_ARTIFACT_DELIVERY.md`. PR #10 is the automation work for this contract, not a scale-mode switching task. Until that automation is merged and verified on `main`, enforce the same package format manually for every user handoff.
 
 Every complete user-facing delivery requires:
 - Classic ESP32 OTA application BIN;
