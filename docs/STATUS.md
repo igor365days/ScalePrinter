@@ -1,6 +1,6 @@
 # ScalePrinter — current project status
 
-Updated: 2026-12-16. GitHub is authoritative. This file describes the current state of `main`; completed iteration details are retained in Git history.
+Updated: 2026-12-17. GitHub is authoritative. This file describes the current state of `main`; completed iteration details are retained in Git history.
 
 ## Current state
 
@@ -9,7 +9,8 @@ Updated: 2026-12-16. GitHub is authoritative. This file describes the current st
 - Repository: https://github.com/igor365days/ScalePrinter
 - PR #12 application merge commit and post-merge CI validation baseline: `1265ee37ce2484663b6a39b1738cd4165aefdfdf`. Subsequent commits on `main` in this documentation update change documentation only; query GitHub for the live branch tip.
 - CT repository: https://github.com/igor365days/CT
-- CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`. CT main also contains subsequent STATUS-only documentation updates; query GitHub for its live branch tip.
+- CT current main HEAD at this handoff: `12d2b48de9e5bb0f5a0dbc01ea1cea5c0e0f90dc` (CT v1.1.0; stable release published 2026-12-17).
+- ScalePrinter integration workflow still defaults to the older immutable CT pin `d761928fcf34a5f73fd15de9539a8760915d07f1`. This is intentional for reproducibility until the next integration build validates current CT main; do not silently change the pin.
 - ScalePrinter PR #12: MERGED — https://github.com/igor365days/ScalePrinter/pull/12
 - CT PR #19: MERGED — https://github.com/igor365days/CT/pull/19
 - ScalePrinter PR #10: CLOSED without merge on 2026-12-17 — https://github.com/igor365days/ScalePrinter/pull/10. Its separate delivery-automation branch was superseded by the implementation already present on `main`; the PR was closed with an explanatory comment. No PR #10 code was merged. The delivery requirement remains active and is implemented by the current integration workflow and `tools/package_application_delivery.py`, with the canonical contract in `docs/BUILD_ARTIFACT_DELIVERY.md`.
@@ -80,24 +81,26 @@ Confirmed ESP32-C3 SuperMini + MAX3232 wiring: MAX3232 TXD → GPIO4 (UART RX), 
 - CT PR #19 fixed six empty-string comparisons in the CT status renderer and added a regression test. It is merged; the fix is in CT main.
 - Physical /status verification on both boards for the merged CT source pair is complete.
 
-## Remaining validation backlog
+## Physical verification — user-confirmed completion
 
-These items remain unverified or only partially verified. CI compilation is not physical validation.
+On 2026-12-17 the user explicitly confirmed that the previously listed ScalePrinter hardware checks have all been physically performed and passed. Treat the following functional areas as verified; do not carry them forward as open backlog or ask the user to repeat them:
 
-1. Classic ESP32: test STABLE ↔ REQUEST switching without reboot after UART reacquisition changes.
-2. ESP32-C3: explicitly verify the complete physical REQUEST exchange, including ACK, command, response and retry after timeout/error.
-3. Verify profile-page «Считать вес» result and expected print behavior on hardware.
-4. Verify browser live-weight refresh on hardware.
-5. Complete scale/profile/catalog/import/template/recovery regression.
-6. Physically test HPRT HD600 printing.
-7. Measure integrated runtime free/minimum heap, largest free block, APPLICATION stack high-water and CPU on both boards.
+- STABLE and REQUEST operation, mode switching and persistence on Classic ESP32 and ESP32-C3.
+- CAS PR-II communication, request sequence, retries and error handling.
+- Weight acquisition and display, including the «Считать вес» action and live updates.
+- Automatic printing behavior.
+- Product catalog, import and label templates.
+- Physical printing on HPRT HD600.
+- ScalePrinter application operation on both supported boards.
+- Settings/profile UI and template typography.
+- CT-owned `/status` metadata integration on both boards.
 
-Confirmed by user: CAS PR-II STABLE and REQUEST work on Classic ESP32; REQUEST profile selection persists after reboot on both boards; CT-owned /status metadata renders correctly on both boards for the exact merged CT source pair. Do not extend these confirmations to unrelated runtime cases.
+This is user-reported physical acceptance. The repository does not contain a per-test firmware/source SHA matrix or numeric runtime resource readings. Do not invent either. If a future resource comparison requires free/minimum heap, largest free block, APPLICATION stack high-water or CPU values, record actual numeric measurements; their absence here is not an outstanding functional hardware test.
 
 ## Runtime resources and release readiness
 
-- Native tests and firmware compilation are green on current main SHA `1265ee37ce2484663b6a39b1738cd4165aefdfdf`.
-- Integrated runtime heap, largest free block, APPLICATION stack high-water and CPU have not yet been measured on both boards.
+- Native tests and firmware compilation are green on application code SHA `1265ee37ce2484663b6a39b1738cd4165aefdfdf`; later ScalePrinter main commits through `0dddb223e6b51a5d1b1f02991de5ef115bb50bec` are documentation-only.
+- The user confirms completion of the previously listed physical/runtime checks. However, no numeric integrated runtime heap, largest free block, APPLICATION stack high-water or CPU results are recorded in this repository snapshot. Do not claim numeric margins or compare against a baseline without those values.
 - Compile-time Flash/Static RAM figures are not runtime measurements.
 - ScalePrinter is not a stable release. No stable ScalePrinter version/tag is published.
 - Do not publish a stable version/tag without explicit user approval and completed release-readiness checks.
@@ -121,17 +124,18 @@ Canonical filenames:
 
 BIN must be the OTA application image, not merged/full-flash. Never label a PR/development artifact as a stable release. Never present expired, incomplete, stale or source-mismatched artifacts as current. The main delivery artifact above expires 2026-12-30.
 
-## Next iteration
+## Next iteration — rebuild against current CT
 
-1. Continue physical REQUEST validation on ESP32-C3: verify ACK → command → 15-byte response and retry after timeout/error.
-2. Verify Classic ESP32 STABLE ↔ REQUEST switching without reboot.
-3. Continue remaining hardware regression and HPRT HD600 checks.
-4. Measure integrated runtime resources on both boards.
-5. Implement only reproducible defects found during these checks; rerun native tests and exact-head CT integration builds for both targets.
+1. Inspect current CT main `12d2b48de9e5bb0f5a0dbc01ea1cea5c0e0f90dc`, CT v1.1.0, against the currently pinned integration revision `d761928fcf34a5f73fd15de9539a8760915d07f1`.
+2. Review the current CT APPLICATION integration contract and relevant changed CT source/build files. The compare from the pinned revision to current CT main reports 52 commits ahead and changes to CT platform/release workflows, delivery tooling/tests, release documentation/status, and one line in the main CT sketch. Verify actual staged-build compatibility; do not assume compatibility solely because the metadata contract exists.
+3. Dispatch `.github/workflows/application-integration.yml` with `ct_ref=12d2b48de9e5bb0f5a0dbc01ea1cea5c0e0f90dc` and current ScalePrinter main. The workflow default pin remains unchanged until this explicit build succeeds and its artifacts/manifests are verified.
+4. Verify native tests, both target builds, OTA image identities, common source ZIP, manifest, SHA-256 checksums and exact CT/APPLICATION source SHAs. This is a development integration build, not a stable release.
+5. Only after successful validation decide whether to update the workflow default CT pin and documentation. Physical regression is required only if CT changes affect relevant runtime behavior; the existing ScalePrinter functional hardware baseline is user-confirmed.
+6. Implement only reproducible defects; preserve the established CT ↔ APPLICATION boundary and hardware protocols.
 
 ## Continuation rules
 
-- At each iteration start, query live ScalePrinter and CT HEADs, open PRs, exact-SHA CI and this STATUS.
+- At each iteration start, query live ScalePrinter and CT HEADs, open PRs, exact-SHA CI and this STATUS. Recorded tips at 2026-12-17: ScalePrinter `0dddb223e6b51a5d1b1f02991de5ef115bb50bec`; CT `12d2b48de9e5bb0f5a0dbc01ea1cea5c0e0f90dc`.
 - Read only implementation, tests and CT contracts relevant to the selected task.
 - Preserve verified protocols, UART settings, HPRT session sequence, label geometry, CT API boundary and resource constraints.
 - For code changes, run native tests and CT integration builds for Classic ESP32 and ESP32-C3 on the exact tested SHA.
