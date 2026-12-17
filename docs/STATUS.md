@@ -12,7 +12,7 @@ Updated: 2026-12-16. GitHub is authoritative. This file describes the current st
 - CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`. CT main also contains subsequent STATUS-only documentation updates; query GitHub for its live branch tip.
 - ScalePrinter PR #12: MERGED — https://github.com/igor365days/ScalePrinter/pull/12
 - CT PR #19: MERGED — https://github.com/igor365days/CT/pull/19
-- Open ScalePrinter PR #10: `feat/reproducible-build-delivery`, head `316b86d8e0f70750a2143a8d699cd4fcb01bb6dc`. Purpose: automate the standard integration-build delivery contract (separate OTA BINs for both boards, exact CT + APPLICATION source ZIP, manifest, SHA256SUMS, diagnostics and one complete CI artifact). It is a build/delivery workflow task, **not** the STABLE ↔ REQUEST switching test. PR #10 is stacked on the former PR #8 branch and GitHub reports `mergeable=false` against its recorded base snapshot. It is not part of main; review/rebase against current main before deciding whether to continue or close. Do not merge without explicit approval.
+- ScalePrinter PR #10: CLOSED without merge on 2026-12-17 — https://github.com/igor365days/ScalePrinter/pull/10. Its separate delivery-automation branch was superseded by the implementation already present on `main`; the PR was closed with an explanatory comment. No PR #10 code was merged. The delivery requirement remains active and is implemented by the current integration workflow and `tools/package_application_delivery.py`, with the canonical contract in `docs/BUILD_ARTIFACT_DELIVERY.md`.
 - Current application version: `0.1.0-dev`. No stable ScalePrinter tag/release is published.
 
 ## Latest main validation
@@ -91,7 +91,6 @@ These items remain unverified or only partially verified. CI compilation is not 
 5. Complete scale/profile/catalog/import/template/recovery regression.
 6. Physically test HPRT HD600 printing.
 7. Measure integrated runtime free/minimum heap, largest free block, APPLICATION stack high-water and CPU on both boards.
-8. Review open PR #10 against current main; decide whether to rebase and retain or close it. Do not merge without explicit approval.
 
 Confirmed by user: CAS PR-II STABLE and REQUEST work on Classic ESP32; REQUEST profile selection persists after reboot on both boards; CT-owned /status metadata renders correctly on both boards for the exact merged CT source pair. Do not extend these confirmations to unrelated runtime cases.
 
@@ -105,7 +104,7 @@ Confirmed by user: CAS PR-II STABLE and REQUEST work on Classic ESP32; REQUEST p
 
 ## Firmware delivery contract
 
-The canonical policy is `docs/BUILD_ARTIFACT_DELIVERY.md`. PR #10 is intended to automate this policy in the integration workflow; until its changes are merged and verified on `main`, do not assume that every main-branch build already provides the complete standardized package. For every user handoff, follow the policy manually and verify the actual files.
+The canonical policy is `docs/BUILD_ARTIFACT_DELIVERY.md`. The current `main` integration workflow and `tools/package_application_delivery.py` implement the standardized two-target delivery package. PR #10 was closed without merge on 2026-12-17 because its older workflow implementation was superseded; its delivery requirements remain in force. For every user handoff, verify the actual generated files against this policy.
 
 Every complete user-facing delivery must contain:
 1. OTA application BIN for Classic ESP32.
@@ -124,12 +123,11 @@ BIN must be the OTA application image, not merged/full-flash. Never label a PR/d
 
 ## Next iteration
 
-1. Review PR #10 against current main and resolve its disposition without merging it.
-2. Start physical REQUEST validation on ESP32-C3: verify ACK → command → 15-byte response and retry after timeout/error.
-3. Verify Classic ESP32 STABLE ↔ REQUEST switching without reboot.
-4. Continue remaining hardware regression and HPRT HD600 checks.
-5. Measure integrated runtime resources on both boards.
-6. Implement only reproducible defects found during these checks; rerun native tests and exact-head CT integration builds for both targets.
+1. Continue physical REQUEST validation on ESP32-C3: verify ACK → command → 15-byte response and retry after timeout/error.
+2. Verify Classic ESP32 STABLE ↔ REQUEST switching without reboot.
+3. Continue remaining hardware regression and HPRT HD600 checks.
+4. Measure integrated runtime resources on both boards.
+5. Implement only reproducible defects found during these checks; rerun native tests and exact-head CT integration builds for both targets.
 
 ## Continuation rules
 
