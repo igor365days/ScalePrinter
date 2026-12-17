@@ -12,7 +12,7 @@ Updated: 2026-12-16. GitHub is authoritative. This file describes the current st
 - CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`. CT main also contains subsequent STATUS-only documentation updates; query GitHub for its live branch tip.
 - ScalePrinter PR #12: MERGED — https://github.com/igor365days/ScalePrinter/pull/12
 - CT PR #19: MERGED — https://github.com/igor365days/CT/pull/19
-- Only open ScalePrinter PR identified: PR #10, `feat/reproducible-build-delivery`, head `316b86d8e0f70750a2143a8d699cd4fcb01bb6dc`. GitHub reports `mergeable=false` against its recorded base snapshot. It is not part of main. Review/rebase against current main before deciding whether to continue or close; do not merge without explicit approval.
+- Open ScalePrinter PR #10: `feat/reproducible-build-delivery`, head `316b86d8e0f70750a2143a8d699cd4fcb01bb6dc`. Purpose: automate the standard integration-build delivery contract (separate OTA BINs for both boards, exact CT + APPLICATION source ZIP, manifest, SHA256SUMS, diagnostics and one complete CI artifact). It is a build/delivery workflow task, **not** the STABLE ↔ REQUEST switching test. PR #10 is stacked on the former PR #8 branch and GitHub reports `mergeable=false` against its recorded base snapshot. It is not part of main; review/rebase against current main before deciding whether to continue or close. Do not merge without explicit approval.
 - Current application version: `0.1.0-dev`. No stable ScalePrinter tag/release is published.
 
 ## Latest main validation
@@ -104,6 +104,8 @@ Confirmed by user: CAS PR-II STABLE and REQUEST work on Classic ESP32; REQUEST p
 - Do not publish a stable version/tag without explicit user approval and completed release-readiness checks.
 
 ## Firmware delivery contract
+
+The canonical policy is `docs/BUILD_ARTIFACT_DELIVERY.md`. PR #10 is intended to automate this policy in the integration workflow; until its changes are merged and verified on `main`, do not assume that every main-branch build already provides the complete standardized package. For every user handoff, follow the policy manually and verify the actual files.
 
 Every complete user-facing delivery must contain:
 1. OTA application BIN for Classic ESP32.
