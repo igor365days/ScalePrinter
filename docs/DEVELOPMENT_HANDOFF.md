@@ -10,7 +10,7 @@ Updated: 2026-12-16. GitHub is authoritative. This is the operational starting p
 - CT PR #19 code merge commit: `d761928fcf34a5f73fd15de9539a8760915d07f1`. CT main has later STATUS-only documentation updates; query GitHub for the live tip.
 - ScalePrinter PR #12: merged at `1265ee37ce2484663b6a39b1738cd4165aefdfdf`.
 - CT PR #19: merged at `d761928fcf34a5f73fd15de9539a8760915d07f1`.
-- Open ScalePrinter PR #10: `feat/reproducible-build-delivery`, head `316b86d8e0f70750a2143a8d699cd4fcb01bb6dc`. Its purpose is to automate the standard CT + APPLICATION delivery format: OTA BINs for both boards, one exact-source ZIP, manifest, SHA256SUMS, diagnostics and a complete CI artifact. It is **not** the STABLE ↔ REQUEST switching test. PR #10 is stacked on the former PR #8 branch; GitHub reports `mergeable=false` against its recorded base snapshot. It is not in main. Reconcile it against current main before deciding whether to retain or close; do not merge without explicit approval.
+- ScalePrinter PR #10: CLOSED without merge on 2026-12-17 — https://github.com/igor365days/ScalePrinter/pull/10. Its older delivery-workflow implementation was superseded by the implementation already present on `main`; the PR was closed with an explanatory comment. No PR #10 code was merged. The standardized delivery requirement remains active in `docs/BUILD_ARTIFACT_DELIVERY.md` and is implemented by the current integration workflow plus `tools/package_application_delivery.py`.
 - Application version: `0.1.0-dev`; no stable ScalePrinter release/tag exists.
 
 ## 2. Latest validation and physical acceptance
@@ -110,7 +110,7 @@ Clearly distinguish native tests, firmware compilation, runtime measurements and
 
 ## 10. Firmware delivery contract
 
-The canonical detailed policy is `docs/BUILD_ARTIFACT_DELIVERY.md`. PR #10 is the automation work for this contract, not a scale-mode switching task. Until that automation is merged and verified on `main`, enforce the same package format manually for every user handoff.
+The canonical detailed policy is `docs/BUILD_ARTIFACT_DELIVERY.md`. The current `main` integration workflow and `tools/package_application_delivery.py` implement this contract. PR #10 was closed without merge on 2026-12-17 because its older implementation was superseded; the delivery requirement itself remains mandatory for every user handoff.
 
 Every complete user-facing delivery requires:
 - Classic ESP32 OTA application BIN;
@@ -131,5 +131,4 @@ BIN files must be OTA application images, not merged/full-flash. Do not deliver 
 
 - Do not merge any PR without explicit user approval.
 - Do not publish a stable ScalePrinter tag/release without explicit user approval.
-- PR #10 remains open and not mergeable against its recorded base. Review/reconcile it against current main before deciding whether to retain or close it. Do not merge without approval.
 - Next: physically validate the complete ESP32-C3 REQUEST exchange, then test Classic ESP32 STABLE ↔ REQUEST switching without reboot. Record observations and fix only confirmed defects.
