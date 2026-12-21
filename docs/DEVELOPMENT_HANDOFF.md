@@ -144,3 +144,6 @@ BIN files must be OTA application images, not merged/full-flash. Do not deliver 
 - Dependency gate: the current ScalePrinter integration pin `d761928fcf34a5f73fd15de9539a8760915d07f1` does not provide the localization API/generator. The validated CT localization candidate is `ef6a211db682dfa9d0b61961cea861279f370471`, implementation PR #43 and validation-only PR #44. Both are unmerged; recheck exact live PR head and CI before use. Do not change the existing default CT pin yet.
 - Next application task: read the two localization guides, perform a read-only inventory of all ScalePrinter user-facing strings, then add the catalog and plan grouped migration. Do not change scale protocols, storage, printing behavior, or other business logic as part of localization.
 - This documentation-only checkpoint does not claim that ScalePrinter localization has been implemented or validated.
+
+
+Documentation PR: [#15](https://github.com/igor365days/ScalePrinter/pull/15), branch `docs/localization-adoption-guide`, head `e7b4602f696926ac0c83832607c0bf6d2f58be0f`, Draft/open, unmerged. No application source or CI workflow was changed.
