@@ -132,3 +132,15 @@ BIN files must be OTA application images, not merged/full-flash. Do not deliver 
 - Before dispatch, compare current CT source/build contract with the pinned revision `d761928fcf34a5f73fd15de9539a8760915d07f1`. Current CT main is 52 commits ahead; the change set includes CI/release workflows, delivery tooling/tests/docs, STATUS and a one-line main-sketch change. Read current `docs/APPLICATION_BUILD_INTEGRATION.md` and verify staged-source compatibility.
 - Dispatch the existing integration workflow with the exact CT SHA above. Do not silently change the workflow default pin. Verify both board builds, OTA binaries, common exact-source ZIP, manifest and SHA-256 checksums. If successful, then update the default pin and synchronize STATUS/handoff.
 - The existing ScalePrinter physical functional baseline is user-confirmed complete. Repeat physical tests only if the new CT revision changes relevant runtime behavior or a defect is found.
+
+
+## APPLICATION localization — adopted CT ecosystem standard
+
+- Normative ecosystem contract: https://github.com/igor365days/CT/blob/docs/application-localization-standard/docs/APPLICATION_LOCALIZATION.md
+- ScalePrinter-specific implementation instructions: [APPLICATION_LOCALIZATION.md](APPLICATION_LOCALIZATION.md).
+- Application namespace: `scaleprinter`; catalog path: `localization/scaleprinter.json`; normal locale set: `en,uk,ru`.
+- CT owns active locale selection, persistence and localization runtime. ScalePrinter owns only its catalog and application-specific messages. Do not add a parallel language selector, locale setting, NVS key, or translation engine.
+- Current integration workflow does not yet run the CT catalog generator. The required staging change is described in the application localization guide.
+- Dependency gate: the current ScalePrinter integration pin `d761928fcf34a5f73fd15de9539a8760915d07f1` does not provide the localization API/generator. The validated CT localization candidate is `ef6a211db682dfa9d0b61961cea861279f370471`, implementation PR #43 and validation-only PR #44. Both are unmerged; recheck exact live PR head and CI before use. Do not change the existing default CT pin yet.
+- Next application task: read the two localization guides, perform a read-only inventory of all ScalePrinter user-facing strings, then add the catalog and plan grouped migration. Do not change scale protocols, storage, printing behavior, or other business logic as part of localization.
+- This documentation-only checkpoint does not claim that ScalePrinter localization has been implemented or validated.
