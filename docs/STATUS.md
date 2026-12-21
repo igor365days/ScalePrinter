@@ -152,3 +152,6 @@ BIN must be the OTA application image, not merged/full-flash. Never label a PR/d
 - The existing ScalePrinter integration workflow does not yet invoke the CT catalog generator; workflow staging must be extended when the compatible CT dependency is selected.
 - Dependency gate: CT localization candidate `ef6a211db682dfa9d0b61961cea861279f370471` is tracked by PR #43 and validation-only PR #44. Both remain unmerged. The current integration CT pin remains unchanged.
 - No application source, runtime behavior, catalog or firmware workflow was changed in this documentation checkpoint. Localization implementation and physical locale verification remain pending.
+
+
+Documentation PR: [#15](https://github.com/igor365days/ScalePrinter/pull/15), branch `docs/localization-adoption-guide`, head `e7b4602f696926ac0c83832607c0bf6d2f58be0f`, Draft/open, unmerged. No workflow runs were associated with this documentation-only head when checked.
