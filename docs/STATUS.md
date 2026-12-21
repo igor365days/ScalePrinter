@@ -147,11 +147,11 @@ BIN must be the OTA application image, not merged/full-flash. Never label a PR/d
 ## APPLICATION localization — standard adopted, implementation pending
 
 - Added `docs/APPLICATION_LOCALIZATION.md` with the ScalePrinter implementation sequence and acceptance criteria.
-- Adopted the CT-wide normative contract: https://github.com/igor365days/CT/blob/docs/application-localization-standard/docs/APPLICATION_LOCALIZATION.md.
+- Adopted the CT-wide normative contract: https://github.com/igor365days/CT/blob/main/docs/APPLICATION_LOCALIZATION.md.
 - Planned catalog: `localization/scaleprinter.json`, namespace `scaleprinter`, locales `en,uk,ru`. CT remains the sole owner of active locale selection and persistence.
 - The existing ScalePrinter integration workflow does not yet invoke the CT catalog generator; workflow staging must be extended when the compatible CT dependency is selected.
-- Dependency gate: CT localization candidate `ef6a211db682dfa9d0b61961cea861279f370471` is tracked by PR #43 and validation-only PR #44. Both remain unmerged. The current integration CT pin remains unchanged.
-- No application source, runtime behavior, catalog or firmware workflow was changed in this documentation checkpoint. Localization implementation and physical locale verification remain pending.
+- Dependency gate: CT localization candidate `ef6a211db682dfa9d0b61961cea861279f370471` is tracked by PR #43 and validation-only PR #44. Both remain open/unmerged. The current integration CT pin remains unchanged; the public header and generator have been inspected at the exact candidate SHA.
+- The documentation PRs are merged: CT #47 at `3aa42f5c2bd458ff2005b03a567119c84bda846f`; ScalePrinter #15 at `da5bb5d2966cf7fe8513b4cfe8d916f20f46b6ff`. Localization implementation branch `feat/application-localization` is active from ScalePrinter main `da5bb5d2966cf7fe8513b4cfe8d916f20f46b6ff`. A read-only source inventory is recorded in `docs/LOCALIZATION_INVENTORY.md`. No application runtime or workflow changes have been made yet; catalog creation, grouped migration and physical locale verification remain pending.
 
 
-Documentation PR: [#15](https://github.com/igor365days/ScalePrinter/pull/15), branch `docs/localization-adoption-guide`, head `e7b4602f696926ac0c83832607c0bf6d2f58be0f`, Draft/open, unmerged. No workflow runs were associated with this documentation-only head when checked.
+Localization implementation is proceeding in feature branch `feat/application-localization`; no merge or stable release has been performed.
