@@ -124,3 +124,10 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Native test suite passed on source SHA `3d3963bf17be4aa676125483285237fc166940c2` (workflow run #237).
 - Corrected integration workflow shell line continuations and added the required generated JavaScript catalog resource alongside the C++ header. Both outputs are staged into the CT sketch build directory.
 - Latest source SHA with workflow corrections: `67351971f81a881470428a36bdbaa96e1e17fae6`. Re-run of the two-board integration matrix is in progress; no downloadable firmware has been verified yet.
+
+
+## Firmware integration CI — latest checkpoint
+
+- Native tests PASS on `a51c871fffb316de7ead9d41bf1aa4c42d88211d` (run #239).
+- Integration workflow generation and staging corrected: both `ct_localization_generated.h` and `ct_localization_generated.js` are generated; outputs are copied to workspace `build-src/ct_transition_v0_1`, the actual staged sketch directory.
+- Integration run #213 is currently installing Espressif Arduino core 3.3.12 for ESP32-C3 and Classic ESP32. Firmware compile/package not yet completed.
