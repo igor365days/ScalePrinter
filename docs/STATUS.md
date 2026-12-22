@@ -182,3 +182,12 @@ Localization implementation is proceeding in feature branch `feat/application-lo
 - Native catalog test now checks source coverage for direct `commonLocalizationTranslate("...")` calls. The test has not yet been executed in this environment.
 - Remaining untranslated UI includes template-builder browser validation/progress, catalog upload/list and clear-storage browser messages, main-page weight/read/print asynchronous messages, and print diagnostics. These are the next migration groups.
 - Feature branch HEAD at this checkpoint: `3e92bde424b37ffced855a9c810837f8e640a7ca`. No push-triggered CI run was returned; native tests, both target builds and physical APPLICATION locale checks remain unverified.
+
+## APPLICATION localization progress — 2026-12-22 (browser catalog and builder feedback)
+
+- Migrated the template-builder browser validation, preview preparation, JSON generation and upload progress/error messages to CT `commonTranslateKey()`.
+- Migrated browser-side catalog upload validation/progress, catalog loading/selection/empty states, product detail toggles and template-storage clear confirmation/status messages.
+- Added 55 catalog entries for the new browser UI states; catalog now contains 136 en/uk/ru keys.
+- Added native source coverage for browser `tr('group.key')` calls in addition to C++ literal-key calls. Static validation currently finds 70 C++ translation calls and 51 distinct browser translation keys; no missing catalog keys or locale placeholder mismatches.
+- Exact source checkpoint: `00dab766e70221f8b53507ec1f06bfadfe9a1aea` (test regex correction); subsequent docs commits may advance HEAD. No native test execution or integration CI run is confirmed. Main-page async weight/print feedback and printer diagnostic strings remain untranslated.
+- The browser catalog page still contains some hardcoded explanatory/error reason text in upload failure-stage mapping and metadata labels; continue the remaining migration without changing API/protocol values or dynamic product/template data.
