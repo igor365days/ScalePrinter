@@ -3,6 +3,7 @@
 #include <string.h>
 #include <strings.h>
 
+#include "ct_localization.h"
 #include "scaleprinter_application.h"
 #include "scale_profile_editor.h"
 #include "scaleprinter_printer_transport.h"
@@ -951,12 +952,12 @@ inline void appSettingsPage()
 {
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, "Настройка ScalePrinter");
-    html += "<h1>Настройка</h1>";
-    html += "<section class='profile-card'><div class='profile-title'>Товары</div><p>Загрузка и выбор базы товаров.</p><a class='button' href='/products'>Настройка товаров</a></section>";
-    html += "<section class='profile-card'><div class='profile-title'>Шаблоны этикеток</div><p>Загрузка, создание и выбор шаблонов.</p><a class='button' href='/templates'>Настройка шаблонов</a></section>";
-    html += "<section class='profile-card'><div class='profile-title'>Профили весов</div><p>Выбор весов и настройка режима работы.</p><a class='button' href='/scale-profiles'>Настройка профилей весов</a></section>";
-    html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
+    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.page.settings"));
+    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.settings")); html += "</h1>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.products")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.products_help")); html += "</p><a class='button' href='/products'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.products_action")); html += "</a></section>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.templates")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.templates_help")); html += "</p><a class='button' href='/templates'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.templates_action")); html += "</a></section>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.profiles")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.profiles_help")); html += "</p><a class='button' href='/scale-profiles'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.profiles_action")); html += "</a></section>";
+    html += "<p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
     htmlFooterStream(html);
     html.finish();
 }
