@@ -72,3 +72,12 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Native catalog test now verifies that every direct literal-key `commonLocalizationTranslate()` call in `ct_application_binding.h` exists in the catalog.
 - Browser-side builder validation/status text remains untranslated, as do dynamic messages on catalog pages and main weight/print UI. Print diagnostic messages remain outstanding.
 - Exact checkpoint HEAD: `3e92bde424b37ffced855a9c810837f8e640a7ca`; no CI run or test execution is claimed.
+
+## Migration checkpoint — 2026-12-22 (browser catalog and builder feedback)
+
+- Template-builder browser feedback now uses CT translation API for file validation, duplicate detection, preview preparation/limits, field validation, JSON generation and upload progress/errors.
+- Product/template catalog browser UI now translates upload validation/progress, selection feedback, empty states, product detail toggles, catalog loading errors and template-storage clear flow.
+- Catalog has 136 en/uk/ru entries. Static source scan: 70 C++ literal-key translation calls and 51 distinct browser translation keys, zero missing keys; placeholder parity across all locales passes a static scan.
+- Native catalog test now checks both C++ and browser translation-key source coverage. Test execution remains unconfirmed.
+- Remaining: main-page weight polling/read/print feedback, printer diagnostic strings, plus residual catalog upload failure-stage explanations and fixed metadata labels. Preserve filenames, user-entered names, product/template values, protocol tokens and API fields.
+- Exact code/test checkpoint before docs: `00dab766e70221f8b53507ec1f06bfadfe9a1aea`. CI and physical locale verification remain pending.
