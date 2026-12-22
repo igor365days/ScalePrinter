@@ -859,12 +859,12 @@ inline void appCatalogPage(bool products)
         html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_title")); html += "</div><button id='template-clear' type='button' class='danger'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_clear")); html += "</button><p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_clear_help")); html += "</p></section>";
     html += "<div id='catalog-list'></div><p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
     html += "<style>.catalog-card{display:flex;gap:10px;padding:7px 9px;margin:5px 0;border:1px solid #d8dee8;border-radius:7px;background:#fff;cursor:pointer}.catalog-card.selected{border:2px solid #64748b;background:#f1f5f9}.catalog-card.current{border-color:#16a34a}.catalog-current{display:inline-flex;flex:0 0 auto;align-self:center;align-items:center;justify-content:center;width:max-content;min-width:0;margin:0;padding:3px 7px;border-radius:12px;background:#dcfce7;color:#166534;font-size:.8em;line-height:1.2;text-align:center;white-space:nowrap;box-sizing:border-box}.catalog-card img{width:88px;height:66px;object-fit:contain;background:#f8fafc}.catalog-meta{font-size:.86em;color:#5b6472}.product-details{white-space:pre-wrap;overflow-wrap:anywhere}.product-extra{margin-top:5px}.product-extra[hidden]{display:none}.product-details-toggle{margin-top:5px;padding:3px 9px;font-size:.82em;cursor:pointer}</style>";
-    html += "<script>(function(){const products=";
+    html += "<script>(function(){const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};const products=";
     html += products ? "true" : "false";
-    html += ";const form=document.getElementById('catalog-upload-form'),input=document.getElementById('catalog-files'),status=document.getElementById('upload-status');if(!form)return;form.addEventListener('submit',async e=>{e.preventDefault();const files=Array.from(input.files||[]);if(!files.length)return;const ext=f=>{const n=f.name.toLowerCase(),p=n.lastIndexOf('.');return p<0?'':n.slice(p);};if(products&&(files.length!==1||ext(files[0])!=='.json')){status.textContent='Выберите один файл каталога товаров в формате JSON';return;}if(!products&&files.some(f=>!['.json','.zpl','.png','.jpg','.jpeg','.svg'].includes(ext(f)))){status.textContent='Недопустимый тип файла. Разрешены JSON, ZPL и изображения';return;}if(!products&&files.filter(f=>ext(f)==='.json').length>1){status.textContent='Выберите только один JSON-файл каталога шаблонов';return;}form.querySelector('button').disabled=true;try{for(let i=0;i<files.length;i++){const file=files[i];status.textContent='Загрузка '+(i+1)+'/'+files.length+': '+file.name;const data=new FormData();data.append('file',file,file.name);const uploadPath=products?'/application/products-upload':'/application/templates-upload';const response=await fetch(uploadPath+'?size='+file.size,{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||!result.ok){const stage=Number(result.stage||0),reason=({1:'авторизация',2:'размер файла',31:'неверный запрос START (имя, размер или тип каталога)',32:'канал COMMON → APPLICATION занят предыдущей операцией',33:'APPLICATION не принял запрос за 10 секунд',34:'APPLICATION отклонил запрос START',41:'APPLICATION: параметры START не прошли проверку',42:'APPLICATION: каталог должен иметь расширение .json',43:'APPLICATION: неподдерживаемый тип файла',44:'APPLICATION: не удалось создать папку шаблонов',45:'APPLICATION: не удалось удалить старый временный файл каталога',46:'APPLICATION: LittleFS не открыл новый временный файл для записи'})[stage]||({3:'ошибка передачи START',4:'ошибка записи данных',5:'ошибка завершения или проверки каталога',6:'передача прервана'})[stage]||('этап '+stage);throw Error('Не удалось загрузить '+file.name+' (HTTP '+response.status+', '+reason+')');} }status.textContent='Загрузка завершена. Проверяю каталог...';location.reload();}catch(error){status.textContent='Ошибка: '+error.message;}finally{form.querySelector('button').disabled=false;}});})();</script>";
+    html += ";const form=document.getElementById('catalog-upload-form'),input=document.getElementById('catalog-files'),status=document.getElementById('upload-status');if(!form)return;form.addEventListener('submit',async e=>{e.preventDefault();const files=Array.from(input.files||[]);if(!files.length)return;const ext=f=>{const n=f.name.toLowerCase(),p=n.lastIndexOf('.');return p<0?'':n.slice(p);};if(products&&(files.length!==1||ext(files[0])!=='.json')){status.textContent=tr('catalog.upload_invalid_products');return;}if(!products&&files.some(f=>!['.json','.zpl','.png','.jpg','.jpeg','.svg'].includes(ext(f)))){status.textContent=tr('catalog.upload_invalid_type');return;}if(!products&&files.filter(f=>ext(f)==='.json').length>1){status.textContent=tr('catalog.upload_one_json');return;}form.querySelector('button').disabled=true;try{for(let i=0;i<files.length;i++){const file=files[i];status.textContent='Загрузка '+(i+1)+'/'+files.length+': '+file.name;const data=new FormData();data.append('file',file,file.name);const uploadPath=products?'/application/products-upload':'/application/templates-upload';const response=await fetch(uploadPath+'?size='+file.size,{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||!result.ok){const stage=Number(result.stage||0),reason=({1:'авторизация',2:'размер файла',31:'неверный запрос START (имя, размер или тип каталога)',32:'канал COMMON → APPLICATION занят предыдущей операцией',33:'APPLICATION не принял запрос за 10 секунд',34:'APPLICATION отклонил запрос START',41:'APPLICATION: параметры START не прошли проверку',42:'APPLICATION: каталог должен иметь расширение .json',43:'APPLICATION: неподдерживаемый тип файла',44:'APPLICATION: не удалось создать папку шаблонов',45:'APPLICATION: не удалось удалить старый временный файл каталога',46:'APPLICATION: LittleFS не открыл новый временный файл для записи'})[stage]||({3:'ошибка передачи START',4:'ошибка записи данных',5:'ошибка завершения или проверки каталога',6:'передача прервана'})[stage]||('этап '+stage);throw Error('Не удалось загрузить '+file.name+' (HTTP '+response.status+', '+reason+')');} }status.textContent=tr('catalog.upload_done_check');location.reload();}catch(error){status.textContent=tr('catalog.upload_error_prefix',{error:error.message});}finally{form.querySelector('button').disabled=false;}});})();</script>";
     if (!products)
-        html += "<script>(function(){const button=document.getElementById('template-clear'),status=document.getElementById('catalog-status');if(!button)return;button.addEventListener('click',async()=>{if(!confirm('Полностью очистить хранилище шаблонов? Будут удалены все записи, ZPL-файлы и изображения.'))return;button.disabled=true;status.textContent='Очистка хранилища шаблонов...';try{const p=new URLSearchParams({action:'template-clear',payload:''});const r=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p});const a=await r.json();if(!r.ok||!a.ok)throw Error('Команда отклонена');for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),v=await q.json();if(v.completed){if(!v.ok)throw Error('Не удалось полностью очистить хранилище');location.reload();return;}}throw Error('Истекло время ожидания');}catch(e){status.textContent='Ошибка очистки: '+e.message;button.disabled=false;}});})();</script>";
-    html += "<script>(async()=>{const products=";
+        html += "<script>(function(){const button=document.getElementById('template-clear'),status=document.getElementById('catalog-status');if(!button)return;button.addEventListener('click',async()=>{if(!confirm(tr('catalog.clear_confirm')))return;button.disabled=true;status.textContent=tr('catalog.clearing');try{const p=new URLSearchParams({action:'template-clear',payload:''});const r=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p});const a=await r.json();if(!r.ok||!a.ok)throw Error(tr('catalog.command_rejected'));for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),v=await q.json();if(v.completed){if(!v.ok)throw Error(tr('catalog.clear_failed'));location.reload();return;}}throw Error(tr('catalog.timeout'));}catch(e){status.textContent=tr('catalog.clear_error',{error:e.message});button.disabled=false;}});})();</script>";
+    html += "<script>(async()=>{const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};const products=";
     html += products ? "true" : "false";
     html += R"HTML(;
 const kind=products?'product':'template',list=document.getElementById('catalog-list'),status=document.getElementById('catalog-status');
@@ -875,50 +875,50 @@ async function requestProductCatalog(){
  let offset=0,total=0;const chunks=[];
  while(offset===0||offset<total){
   const response=await fetch('/application/catalog-item?kind=product-json&offset='+offset,{cache:'no-store'});
-  if(!response.ok)throw Error('HTTP '+response.status+' при чтении каталога');
+  if(!response.ok)throw Error(tr('catalog.http_read_error',{status:response.status}));
   const bytes=new Uint8Array(await response.arrayBuffer());
-  if(bytes.length<5)throw Error('Некорректный блок каталога');
+  if(bytes.length<5)throw Error(tr('catalog.invalid_chunk'));
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),nextTotal=view.getUint32(0,true),chunk=bytes.subarray(4);
-  if(!nextTotal||nextTotal>20480||!chunk.length||(total&&total!==nextTotal))throw Error('Нарушена целостность каталога');
+  if(!nextTotal||nextTotal>20480||!chunk.length||(total&&total!==nextTotal))throw Error(tr('catalog.integrity'));
   total=nextTotal;chunks.push(chunk);offset+=chunk.length;
   if(offset>total)throw Error('Размер каталога превышает объявленный');
  }
- if(offset!==total)throw Error('Получен не весь каталог');
+ if(offset!==total)throw Error(tr('catalog.incomplete'));
  const joined=new Uint8Array(total);let at=0;for(const chunk of chunks){joined.set(chunk,at);at+=chunk.length;}
  const root=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(joined));
  const records=Array.isArray(root)?root:root&&Array.isArray(root.products)?root.products:null;
- if(!records)throw Error('В JSON не найден массив товаров');
+ if(!records)throw Error(tr('catalog.no_products_array'));
  return records;
 }
 async function choose(card){
- status.textContent='Выбор...';
+ status.textContent=tr('catalog.select');
  const p=new URLSearchParams({action:products?'product-select':'template-select',payload:card.dataset.id});
  try{
   const r=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p}),a=await r.json();
-  if(!a.ok){status.textContent='Команда отклонена';return;}
-  for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),s=await q.json();if(s.completed){if(s.ok)location.href='/application';else status.textContent='Не удалось выбрать запись';return;}}
-  status.textContent='Истекло время ожидания';
- }catch(e){status.textContent='Ошибка соединения: '+e.message;}
+  if(!a.ok){status.textContent=tr('catalog.command_rejected');return;}
+  for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),s=await q.json();if(s.completed){if(s.ok)location.href='/application';else status.textContent=tr('catalog.select_failed');return;}}
+  status.textContent=tr('catalog.timeout');
+ }catch(e){status.textContent=tr('catalog.connection_error',{error:e.message});}
 }
 function addProduct(product){
  const card=document.createElement('div');card.className='catalog-card';card.dataset.id=String(product.id||'');
- if(!card.dataset.id)throw Error('У товара отсутствует ID');
- if(currentId&&card.dataset.id===currentId){card.classList.add('current');const badge=document.createElement('span');badge.className='catalog-current';badge.textContent='Выбран';card.append(badge);}
+ if(!card.dataset.id)throw Error(tr('catalog.missing_product_id'));
+ if(currentId&&card.dataset.id===currentId){card.classList.add('current');const badge=document.createElement('span');badge.className='catalog-current';badge.textContent=tr('catalog.selected_badge');card.append(badge);}
  const body=document.createElement('div'),title=document.createElement('b'),details=document.createElement('div');
- title.textContent=String(product.name||'Без названия');details.className='catalog-meta';
- const meta=[];if(product.productCode!==undefined)meta.push('Код товара: '+product.productCode);if(product.pricePerKg!==undefined&&product.pricePerKg!==null&&product.pricePerKg!=='')meta.push('Цена/кг: '+product.pricePerKg);
+ title.textContent=String(product.name||tr('catalog.unnamed_product'));details.className='catalog-meta';
+ const meta=[];if(product.productCode!==undefined)meta.push(tr('catalog.product_code',{code:product.productCode}));if(product.pricePerKg!==undefined&&product.pricePerKg!==null&&product.pricePerKg!=='')meta.push(tr('catalog.price_kg',{price:product.pricePerKg}));
  details.textContent='ID: '+card.dataset.id+(meta.length?' · '+meta.join(' · '):'');
  body.append(title,details);
  const extra=document.createElement('div');extra.className='product-extra';extra.hidden=true;
  for(const [key,value] of Object.entries(product)){
   if(key==='id'||key==='name'||key==='productCode'||key==='pricePerKg')continue;
   const row=document.createElement('div');row.className='catalog-meta product-details';
-  const rendered=value===null?'не задан':(typeof value==='object'?JSON.stringify(value):String(value));
-  row.textContent=(key==='composition'?'Состав':key)+': '+rendered;extra.append(row);
+  const rendered=value===null?tr('catalog.unset'):(typeof value==='object'?JSON.stringify(value):String(value));
+  row.textContent=(key==='composition'?tr('catalog.composition'):key)+': '+rendered;extra.append(row);
  }
  if(extra.childNodes.length){
-  const toggle=document.createElement('button');toggle.type='button';toggle.className='product-details-toggle';toggle.textContent='Показать остальные данные';
-  toggle.addEventListener('click',event=>{event.stopPropagation();extra.hidden=!extra.hidden;toggle.textContent=extra.hidden?'Показать остальные данные':'Свернуть данные';});
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='product-details-toggle';toggle.textContent=tr('catalog.show_details');
+  toggle.addEventListener('click',event=>{event.stopPropagation();extra.hidden=!extra.hidden;toggle.textContent=extra.hidden?tr('catalog.show_details'):tr('catalog.hide_details');});
   body.append(toggle,extra);
  }
  card.append(body);card.addEventListener('click',()=>{if(selected)selected.classList.remove('selected');selected=card;card.classList.add('selected');});
@@ -935,13 +935,13 @@ try{
    const b=new Uint8Array(await r.arrayBuffer()),card=document.createElement('div');card.className='catalog-card';
    const id=field(b,0,64),name=field(b,64,256),meta=field(b,320,256),v=new DataView(b.buffer,b.byteOffset,b.byteLength),file=field(b,584,64),preview=field(b,648,64);
    card.dataset.id=id;if(currentId&&id===currentId){card.classList.add('current');const badge=document.createElement('span');badge.className='catalog-current';badge.textContent='Выбран';card.append(badge);}
-   if(preview){const img=document.createElement('img');img.loading='lazy';img.alt='Предпросмотр '+name;img.src='/application/preview?name='+encodeURIComponent(preview);card.append(img);}
-   const body=document.createElement('div'),title=document.createElement('b'),details=document.createElement('div');title.textContent=name;details.className='catalog-meta';details.textContent=meta+' · '+v.getInt32(576,true)+' × '+v.getInt32(580,true)+' мм · ZPL: '+file+(preview?' · Эскиз: '+preview:' · Эскиз не задан');body.append(title,details);card.append(body);
+   if(preview){const img=document.createElement('img');img.loading='lazy';img.alt=tr('catalog.preview_alt',{name:name});img.src='/application/preview?name='+encodeURIComponent(preview);card.append(img);}
+   const body=document.createElement('div'),title=document.createElement('b'),details=document.createElement('div');title.textContent=name;details.className='catalog-meta';details.textContent=meta+' · '+v.getInt32(576,true)+' × '+v.getInt32(580,true)+' мм · ZPL: '+file+(preview?' · Эскиз: '+preview:' · '+tr('catalog.preview_missing));body.append(title,details);card.append(body);
    card.addEventListener('click',()=>{if(selected)selected.classList.remove('selected');selected=card;card.classList.add('selected');});card.addEventListener('dblclick',()=>choose(card));list.append(card);
   }
  }
- status.textContent=list.children.length?'Записей: '+list.children.length:(products?'База товаров пуста. Выберите JSON-файл каталога выше.':'Каталог шаблонов пуст или недоступен.');
-}catch(e){status.textContent='Ошибка чтения каталога: '+e.message;}
+ status.textContent=list.children.length?tr('catalog.records_count',{count:list.children.length}):(products?tr('catalog.products_empty'):tr('catalog.templates_empty'));
+}catch(e){status.textContent=tr('catalog.read_error',{error:e.message});}
 })();</script>)HTML";
     htmlFooterStream(html);
     html.finish();
@@ -977,14 +977,15 @@ inline void appTemplateBuilderPage()
     html += "<style>#builder-table{width:100%;border-collapse:collapse}#builder-table th,#builder-table td{padding:6px;border-bottom:1px solid #d8dee8;text-align:left}#builder-table input{min-width:85px;max-width:150px}#builder-table .file-name{overflow-wrap:anywhere;min-width:120px}</style>";
     html += R"HTML(<script>
 (function(){
+ const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};
  const input=document.getElementById('builder-files'),body=document.querySelector('#builder-table tbody');
  const output=document.getElementById('builder-output'),status=document.getElementById('builder-status');
  const make=document.getElementById('builder-json'),upload=document.getElementById('builder-upload'),rows=[];
  function field(value,type){const td=document.createElement('td'),el=document.createElement('input');el.type=type||'text';el.value=value||'';td.append(el);return {td,el};}
  function addRow(file){
-  if(rows.length>=10){status.textContent='Допускается не более 10 шаблонов';return;}
-  if(!file.name.toLowerCase().endsWith('.zpl')){status.textContent='Пропущен файл не с расширением .zpl: '+file.name;return;}
-  if(rows.some(r=>r.file.name.toLowerCase()===file.name.toLowerCase())){status.textContent='Файл с таким именем уже добавлен: '+file.name;return;}
+  if(rows.length>=10){status.textContent=tr('builder.max_templates');return;}
+  if(!file.name.toLowerCase().endsWith('.zpl')){status.textContent=tr('builder.invalid_zpl',{file:file.name});return;}
+  if(rows.some(r=>r.file.name.toLowerCase()===file.name.toLowerCase())){status.textContent=tr('builder.duplicate_file',{file:file.name});return;}
   const tr=document.createElement('tr'),base=file.name.replace(/\.zpl$/i,'');
   const fileTd=document.createElement('td');fileTd.className='file-name';fileTd.textContent=file.name;tr.append(fileTd);
   const id=field('tpl_'+Date.now().toString(36)+'_'+(rows.length+1));tr.append(id.td);
@@ -998,15 +999,15 @@ inline void appTemplateBuilderPage()
   preview.addEventListener('change',async()=>{
    const selected=preview.files[0];row.previewFile=null;output.value='';upload.disabled=true;
    if(!selected){status.textContent='';return;}
-   row.previewBusy=true;make.disabled=true;status.textContent='Подготовка preview: '+selected.name;
+   row.previewBusy=true;make.disabled=true;status.textContent=tr('builder.preview_prepare',{file:selected.name});
    try{
     if(/\.svg$/i.test(selected.name)){
-     if(selected.size>32768)throw Error('SVG preview должен быть не больше 32 КБ');
+     if(selected.size>32768)throw Error(tr('builder.preview_svg_limit'));
      row.previewFile=selected;
     }else{
      const bitmap=await createImageBitmap(selected);
      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-     if(!ctx)throw Error('Не удалось подготовить изображение preview');
+     if(!ctx)throw Error(tr('builder.preview_prepare_failed'));
      let scale=Math.min(1,320/Math.max(bitmap.width,bitmap.height)),quality=0.72,blob=null;
      for(let attempt=0;attempt<8;attempt++){
       canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
@@ -1017,11 +1018,11 @@ inline void appTemplateBuilderPage()
       blob=null;
      }
      bitmap.close();
-     if(!blob||blob.size>32768)throw Error('Не удалось уменьшить preview до 32 КБ');
+     if(!blob||blob.size>32768)throw Error(tr('builder.preview_reduce_failed'));
      const jpgName=selected.name.replace(/\.(png|jpe?g)$/i,'.jpg');
      row.previewFile=new File([blob],jpgName,{type:'image/jpeg'});
     }
-    status.textContent='Preview подготовлен: '+row.previewFile.name+' ('+row.previewFile.size+' байт)';
+    status.textContent=tr('builder.preview_ready',{file:row.previewFile.name,bytes:row.previewFile.size});
    }catch(e){row.previewFile=null;status.textContent=e.message;}
    finally{row.previewBusy=false;make.disabled=false;}
   });
@@ -1030,21 +1031,21 @@ inline void appTemplateBuilderPage()
  }
  input.addEventListener('change',()=>{Array.from(input.files||[]).forEach(addRow);input.value='';});
  function build(){
-  if(!rows.length)throw Error('Сначала добавьте ZPL-файлы');
+  if(!rows.length)throw Error(tr('builder.add_files_first'));
   const ids=new Set(),templates=[];
   for(const r of rows){
    const id=r.id.value.trim(),name=r.name.value.trim(),w=Number(r.width.value),h=Number(r.height.value);
-   if(!id||id.length>=64)throw Error('ID должен содержать от 1 до 63 символов');
-   if(ids.has(id))throw Error('ID шаблонов должны быть уникальными: '+id);ids.add(id);
-   if(!name||name.length>=256)throw Error('Название пустое или слишком длинное');
-   if(!Number.isInteger(w)||w<1||w>999||!Number.isInteger(h)||h<1||h>999)throw Error('Для «'+name+'» задайте ширину и высоту целыми числами от 1 до 999 мм');
-   if(r.previewBusy)throw Error('Дождитесь завершения подготовки preview');
+   if(!id||id.length>=64)throw Error(tr('builder.id_length'));
+   if(ids.has(id))throw Error(tr('builder.ids_unique',{id:id}));ids.add(id);
+   if(!name||name.length>=256)throw Error(tr('builder.name_length'));
+   if(!Number.isInteger(w)||w<1||w>999||!Number.isInteger(h)||h<1||h>999)throw Error(tr('builder.dimensions',{name:name}));
+   if(r.previewBusy)throw Error(tr('builder.preview_wait'));
    const p=r.previewFile;
    templates.push({id,name,description:r.description.value,width:w,height:h,file:r.file.name,preview:p?p.name:''});
   }
   return {templates};
  }
- make.addEventListener('click',()=>{try{output.value=JSON.stringify(build(),null,2);upload.disabled=false;status.textContent='JSON сформирован. Проверьте его перед загрузкой.';}catch(e){output.value='';upload.disabled=true;status.textContent=e.message;}});
+ make.addEventListener('click',()=>{try{output.value=JSON.stringify(build(),null,2);upload.disabled=false;status.textContent=tr('builder.json_ready');}catch(e){output.value='';upload.disabled=true;status.textContent=e.message;}});
  async function send(file){
   const data=new FormData();data.append('file',file,file.name);
   const response=await fetch('/application/templates-upload?size='+file.size,{method:'POST',body:data,cache:'no-store'});
@@ -1058,8 +1059,8 @@ inline void appTemplateBuilderPage()
    const json=new Blob([output.value],{type:'application/json'}),jsonFile=new File([json],'templates.json',{type:'application/json'});
    const assets=[];rows.forEach(r=>{assets.push(r.file);if(r.previewFile)assets.push(r.previewFile);});
    const files=[jsonFile,...assets];
-   for(let i=0;i<files.length;i++){status.textContent='Загрузка '+(i+1)+'/'+files.length+': '+files[i].name;await send(files[i]);}
-   status.textContent='Файлы переданы. Контроллер проверит и сохранит каталог.';location.href='/templates';
+   for(let i=0;i<files.length;i++){status.textContent=tr('builder.uploading',{index:i+1,total:files.length,file:files[i].name});await send(files[i]);}
+   status.textContent=tr('builder.upload_sent');location.href='/templates';
   }catch(e){status.textContent=e.message;upload.disabled=false;make.disabled=false;}
  });
 })();
