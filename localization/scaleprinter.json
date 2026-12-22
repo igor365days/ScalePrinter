@@ -341,6 +341,36 @@
       "en": "Changes are processed by the APPLICATION worker and saved through A/B Storage.",
       "uk": "Зміни обробляються APPLICATION worker і зберігаються через A/B Storage.",
       "ru": "Изменения обрабатываются APPLICATION worker и сохраняются через A/B Storage."
+    },
+    "scaleprinter.settings.products_help": {
+      "en": "Upload and select the product catalog.",
+      "uk": "Завантаження та вибір каталогу товарів.",
+      "ru": "Загрузка и выбор базы товаров."
+    },
+    "scaleprinter.settings.products_action": {
+      "en": "Manage products",
+      "uk": "Налаштування товарів",
+      "ru": "Настройка товаров"
+    },
+    "scaleprinter.settings.templates_help": {
+      "en": "Upload, create and select label templates.",
+      "uk": "Завантаження, створення та вибір шаблонів.",
+      "ru": "Загрузка, создание и выбор шаблонов."
+    },
+    "scaleprinter.settings.templates_action": {
+      "en": "Manage templates",
+      "uk": "Налаштування шаблонів",
+      "ru": "Настройка шаблонов"
+    },
+    "scaleprinter.settings.profiles_help": {
+      "en": "Select scales and configure the operating mode.",
+      "uk": "Вибір ваг і налаштування режиму роботи.",
+      "ru": "Выбор весов и настройка режима работы."
+    },
+    "scaleprinter.settings.profiles_action": {
+      "en": "Manage scale profiles",
+      "uk": "Налаштування профілів ваг",
+      "ru": "Настройка профилей весов."
     }
   }
 }
