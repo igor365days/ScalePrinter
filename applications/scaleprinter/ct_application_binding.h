@@ -838,26 +838,26 @@ inline void appCatalogPage(bool products)
 {
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, products ? "Products" : "Templates");
+    htmlHeaderStream(html, commonLocalizationTranslate(products ? "scaleprinter.page.products" : "scaleprinter.page.templates"));
     html += "<h1>";
-    html += products ? "Товары" : "Шаблоны этикеток";
-    html += "</h1><p class='page-intro'>Нажмите карточку для выделения. Двойное нажатие — выбрать.</p>";
+    html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.page.products" : "scaleprinter.page.templates"));
+    html += "</h1><p class='page-intro'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.select_hint")); html += "</p>";
     html += "<section class='profile-card'><div class='profile-title'>";
-    html += products ? "Загрузка базы товаров" : "Загрузка шаблонов этикеток";
-    if (!products) html += "<p><a class='button' href='/templates/builder'>Сформировать шаблон</a></p>";
+    html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload_title" : "scaleprinter.template.upload_title"));
+    if (!products) { html += "<p><a class='button' href='/templates/builder'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.create")); html += "</a></p>"; }
     html += "</div><p class='profile-meta'>";
     html += products
-        ? "Выберите файл каталога товаров в формате JSON. Имя файла может быть любым."
-        : "Выберите каталог шаблонов в формате JSON и связанные файлы ZPL/изображений. Имена файлов могут быть любыми.";
+        ? commonLocalizationTranslate("scaleprinter.product.upload_help")
+         : commonLocalizationTranslate("scaleprinter.template.upload_help");
     html += "</p><form id='catalog-upload-form'><input id='catalog-files' type='file' ";
     html += products ? "accept='.json,application/json' " : "multiple accept='.json,.zpl,.png,.jpg,.jpeg,.svg' ";
-    html += "required><button type='submit'>Загрузить ";
-    html += products ? "базу товаров" : "выбранные файлы";
+    html += "required><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload" : "scaleprinter.template.upload")); html += " ";
+    
     html += "</button></form><div id='upload-status' class='info' aria-live='polite'></div></section>";
-    html += "<div id='catalog-status' class='info'>Загрузка каталога...</div>";
+    html += "<div id='catalog-status' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.loading")); html += "</div>";
     if (!products)
-        html += "<section class='profile-card'><div class='profile-title'>Керування сховищем</div><button id='template-clear' type='button' class='danger'>Полностью очистить хранилище шаблонов</button><p class='profile-meta'>Удалит все шаблоны, связанные файлы ZPL и изображения, а также сбросит выбранный шаблон.</p></section>";
-    html += "<div id='catalog-list'></div><p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
+        html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_title")); html += "</div><button id='template-clear' type='button' class='danger'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_clear")); html += "</button><p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_clear_help")); html += "</p></section>";
+    html += "<div id='catalog-list'></div><p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
     html += "<style>.catalog-card{display:flex;gap:10px;padding:7px 9px;margin:5px 0;border:1px solid #d8dee8;border-radius:7px;background:#fff;cursor:pointer}.catalog-card.selected{border:2px solid #64748b;background:#f1f5f9}.catalog-card.current{border-color:#16a34a}.catalog-current{display:inline-flex;flex:0 0 auto;align-self:center;align-items:center;justify-content:center;width:max-content;min-width:0;margin:0;padding:3px 7px;border-radius:12px;background:#dcfce7;color:#166534;font-size:.8em;line-height:1.2;text-align:center;white-space:nowrap;box-sizing:border-box}.catalog-card img{width:88px;height:66px;object-fit:contain;background:#f8fafc}.catalog-meta{font-size:.86em;color:#5b6472}.product-details{white-space:pre-wrap;overflow-wrap:anywhere}.product-extra{margin-top:5px}.product-extra[hidden]{display:none}.product-details-toggle{margin-top:5px;padding:3px 9px;font-size:.82em;cursor:pointer}</style>";
     html += "<script>(function(){const products=";
     html += products ? "true" : "false";
