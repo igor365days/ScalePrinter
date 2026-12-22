@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the ScalePrinter source localization catalog without generated files."""
+"""Validate ScalePrinter catalog schema, uniqueness, namespace and placeholders."""
 from __future__ import annotations
 
 import json
@@ -9,14 +9,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "localization" / "scaleprinter.json"
-KEY_RE = re.compile(r"^scaleprinter(?:\\.[a-z][a-z0-9_]*)+$")
-PLACEHOLDER_RE = re.compile(r"\\{([a-zA-Z_][a-zA-Z0-9_]*)\\}")
+KEY_RE = re.compile(r"^scaleprinter(?:\.[a-z][a-z0-9_]*)+$")
+PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON property: {key}")
+        result[key] = value
+    return result
 
 
 class ScalePrinterLocalizationCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        cls.data = json.loads(
+            CATALOG.read_text(encoding="utf-8"),
+            object_pairs_hook=unique_object,
+        )
 
     def test_schema_and_locale_contract(self):
         self.assertEqual(self.data.get("schema_version"), 1)
@@ -29,7 +40,8 @@ class ScalePrinterLocalizationCatalogTests(unittest.TestCase):
         messages = self.data["messages"]
         self.assertEqual(len(messages), len(set(messages)))
         for key in messages:
-            self.assertRegex(key, KEY_RE)
+            with self.subTest(key=key):
+                self.assertRegex(key, KEY_RE)
 
     def test_all_locales_are_nonempty_and_placeholders_match(self):
         for key, translations in self.data["messages"].items():
