@@ -386,6 +386,31 @@
       "en": "This removes all templates, related ZPL files and images, and resets the selected template.",
       "uk": "Буде видалено всі шаблони, пов’язані файли ZPL і зображення, а також скинуто вибраний шаблон.",
       "ru": "Будут удалены все шаблоны, связанные файлы ZPL и изображения, а также сброшен выбранный шаблон."
+    },
+    "scaleprinter.template.builder.title": {
+      "en": "Template builder",
+      "uk": "Конструктор шаблонів",
+      "ru": "Конструктор шаблонов"
+    },
+    "scaleprinter.template.builder.intro": {
+      "en": "Add ZPL files. Set dimensions in millimetres for each label. JSON is generated in the browser. PNG/JPEG images are automatically reduced to JPEG up to 32 KB to fit the controller file system.",
+      "uk": "Додайте файли ZPL. Для кожної етикетки вкажіть розміри в міліметрах. JSON буде сформовано у браузері. PNG/JPEG автоматично зменшуються до JPEG розміром не більше 32 КБ, щоб поміститися у файлову систему контролера.",
+      "ru": "Добавьте файлы ZPL. Для каждой этикетки укажите размеры в миллиметрах. JSON будет сформирован в браузере. PNG/JPEG автоматически уменьшаются до JPEG размером не более 32 КБ, чтобы поместиться в файловую систему контроллера."
+    },
+    "scaleprinter.template.builder.files": {
+      "en": "ZPL files (multiple selection allowed)",
+      "uk": "Файли ZPL (можна вибрати кілька)",
+      "ru": "Файлы ZPL (можно выбрать несколько)"
+    },
+    "scaleprinter.template.builder.limit": {
+      "en": "Maximum 10 templates.",
+      "uk": "Максимум 10 шаблонів.",
+      "ru": "Максимум 10 шаблонов."
+    },
+    "scaleprinter.navigation.back_templates": {
+      "en": "Back to templates",
+      "uk": "Назад до шаблонів",
+      "ru": "Назад к шаблонам"
     }
   }
 }
