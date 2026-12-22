@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "localization" / "scaleprinter.json"
 BINDING = ROOT / "applications" / "scaleprinter" / "ct_application_binding.h"
 TRANSLATION_CALL_RE = re.compile(r'commonLocalizationTranslate\("([^"]+)"\)')
-BROWSER_TRANSLATION_CALL_RE = re.compile(r"\\btr\\(['\"]([a-z][a-z0-9_.]+)['\"]")
+BROWSER_TRANSLATION_CALL_RE = re.compile(r"\btr\(['\"]([a-z][a-z0-9_.]+)['\"]")
 KEY_RE = re.compile(r"^scaleprinter(?:\.[a-z][a-z0-9_]*)+$")
 PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
 
