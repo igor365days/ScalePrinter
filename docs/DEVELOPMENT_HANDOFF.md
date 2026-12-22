@@ -167,3 +167,11 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Catalog has 76 en/uk/ru keys. Static scan: 60 C++ translation calls in `ct_application_binding.h`, zero missing catalog keys.
 - Browser-side dynamic text in catalog upload/list logic, template storage actions, main weight polling and print-result handling remains untranslated. Template builder and print diagnostic transport messages also remain.
 - No CI run was returned for the exact source commit. Run native tests and both CT integration targets after the next coherent migration batch; do not infer build success from static key matching.
+
+## Localization continuation — 2026-12-22 (template builder shell)
+
+- Feature branch `feat/application-localization`, checkpoint HEAD `3e92bde424b37ffced855a9c810837f8e640a7ca`.
+- Template-builder server-rendered shell labels and explanatory text now use CT `commonLocalizationTranslate()`; HTML output is escaped. Five catalog entries were added, reusing existing action/output keys where available.
+- Catalog has 81 en/uk/ru keys. Native test adds coverage for direct literal-key C++ translation calls in `ct_application_binding.h`; execution is pending.
+- Remaining work is predominantly browser-side dynamic UI: builder validation/progress, catalog upload/list/clear-storage statuses, main-page weight/read/print messages, plus print diagnostics.
+- No native test, integration build or physical APPLICATION locale verification has yet been confirmed for this branch checkpoint. Do not merge or publish a release without explicit approval.
