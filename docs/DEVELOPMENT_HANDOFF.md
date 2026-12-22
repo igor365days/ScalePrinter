@@ -201,3 +201,12 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Catalog now contains 230 en/uk/ru messages. Static scan: 70 distinct C++ translation keys and 136 distinct browser keys; no missing entries. Placeholder parity is clean across all catalog messages.
 - Audited `scaleprinter_application.h`, product import, catalog repository, profile editor and print-command builder: no additional Russian user-facing UI literals found. Russian print-command labels remain unchanged because they are generated label content; transport diagnostic strings remain developer/serial diagnostics, while browser print diagnostics are localized.
 - Validation is still static only. Native tests, exact-SHA CT integration builds for Classic ESP32 and ESP32-C3, and physical UI locale verification remain unconfirmed.
+
+
+## Next handoff — source coverage and validation
+
+- Latest localization test change broadens coverage from the main binding header to every ScalePrinter application source file (`.h/.hpp/.c/.cpp/.ino/.js`).
+- Validate the updated native test and full native suite on the exact branch HEAD.
+- Then trigger CT integration CI for Classic ESP32 and ESP32-C3 using the pinned CT revision, and record exact SHA/results.
+- Do not claim physical locale acceptance until the user checks en/uk/ru on both boards.
+- Feature branch remains unmerged; do not merge or publish without explicit approval.
