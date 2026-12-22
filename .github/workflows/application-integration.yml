@@ -167,10 +167,10 @@ jobs:
         working-directory: external/CT
         run: |
           set -euo pipefail
-          python3 tools/localization/build_catalogs.py \\
-            --catalog localization/ct.json \\
-            --catalog ../ScalePrinter/localization/scaleprinter.json \\
-            --locales en,uk,ru \\
+          python3 tools/localization/build_catalogs.py \
+            --catalog localization/ct.json \
+            --catalog ../ScalePrinter/localization/scaleprinter.json \
+            --locales en,uk,ru \
             --output-cpp projects/ct_transition_v0_1/ct_localization_generated.h
           cp projects/ct_transition_v0_1/ct_localization_generated.h ../ScalePrinter/build-src/ct_transition_v0_1/ct_localization_generated.h
 
