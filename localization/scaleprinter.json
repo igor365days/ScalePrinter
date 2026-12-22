@@ -143,7 +143,7 @@
       "ru": "Нажмите карточку, чтобы выделить её. Двойное нажатие — выбрать."
     },
     "scaleprinter.weight.waiting": {
-      "en": "Waiting for scale reading",
+      "en": "Waiting for a scale reading",
       "uk": "Очікування показання ваг",
       "ru": "Ожидание показания весов"
     },
@@ -686,6 +686,226 @@
       "en": "Error: {error}",
       "uk": "Помилка: {error}",
       "ru": "Ошибка: {error}"
+    },
+    "scaleprinter.weight.session_expired": {
+      "en": "Session expired. Sign in again.",
+      "uk": "Сеанс завершився. Увійдіть до системи повторно.",
+      "ru": "Сессия истекла. Войдите в систему повторно."
+    },
+    "scaleprinter.weight.http_error": {
+      "en": "HTTP error: {status}",
+      "uk": "Помилка HTTP: {status}",
+      "ru": "Ошибка HTTP: {status}"
+    },
+    "scaleprinter.weight.invalid_json": {
+      "en": "Controller response is not JSON; check authentication.",
+      "uk": "Відповідь контролера не є JSON; перевірте авторизацію.",
+      "ru": "Ответ контроллера не является JSON; проверьте авторизацию."
+    },
+    "scaleprinter.weight.invalid_weight_state": {
+      "en": "The controller returned an invalid scale state.",
+      "uk": "Контролер повернув некоректний стан ваг.",
+      "ru": "Контроллер вернул некорректное состояние весов."
+    },
+    "scaleprinter.weight.request_ack_timeout": {
+      "en": "No ACK from scale. RX: {bytes} bytes, last: 0x{byte}",
+      "uk": "Немає ACK від ваг. RX: {bytes} байт, останній: 0x{byte}",
+      "ru": "Нет ACK от весов. RX: {bytes} байт, последний: 0x{byte}"
+    },
+    "scaleprinter.weight.request_frame_timeout": {
+      "en": "Scale acknowledged the request, but no response frame arrived. RX: {bytes} bytes, last: 0x{byte}",
+      "uk": "Ваги підтвердили запит, але кадр відповіді не надійшов. RX: {bytes} байт, останній: 0x{byte}",
+      "ru": "Весы подтвердили запрос, но ответный кадр не поступил. RX: {bytes} байт, последний: 0x{byte}"
+    },
+    "scaleprinter.weight.request_exchange_error": {
+      "en": "Scale communication error. RX: {bytes} bytes, last: 0x{byte}",
+      "uk": "Помилка обміну з вагами. RX: {bytes} байт, останній: 0x{byte}",
+      "ru": "Ошибка обмена с весами. RX: {bytes} байт, последний: 0x{byte}"
+    },
+    "scaleprinter.weight.request_ack_timeout_short": {
+      "en": "No ACK from scale",
+      "uk": "Немає ACK від ваг",
+      "ru": "Нет ACK от весов"
+    },
+    "scaleprinter.weight.request_frame_timeout_short": {
+      "en": "Scale acknowledged the request, but no response frame arrived",
+      "uk": "Ваги підтвердили запит, але кадр відповіді не надійшов",
+      "ru": "Весы подтвердили запрос, но ответный кадр не поступил"
+    },
+    "scaleprinter.weight.uart_unavailable": {
+      "en": "Scale UART is unavailable",
+      "uk": "UART ваг недоступний",
+      "ru": "UART весов недоступен"
+    },
+    "scaleprinter.weight.stable": {
+      "en": "Stable reading",
+      "uk": "Стабільне показання",
+      "ru": "Стабильное показание"
+    },
+    "scaleprinter.weight.unstable": {
+      "en": "Reading received; value is unstable",
+      "uk": "Показання отримано, але воно нестабільне",
+      "ru": "Вес получен, показание нестабильно"
+    },
+    "scaleprinter.weight.network_error": {
+      "en": "No network response from controller",
+      "uk": "Немає мережевої відповіді від контролера",
+      "ru": "Нет сетевого ответа от контроллера"
+    },
+    "scaleprinter.weight.read_pending": {
+      "en": "Requesting weight; waiting for scale...",
+      "uk": "Запит ваги: очікування відповіді...",
+      "ru": "Запрос веса: ожидание ответа весов..."
+    },
+    "scaleprinter.weight.read_submit_failed": {
+      "en": "Unable to send request to scale",
+      "uk": "Не вдалося надіслати запит вагам",
+      "ru": "Не удалось отправить запрос весам"
+    },
+    "scaleprinter.weight.read_status_failed": {
+      "en": "Unable to retrieve request status",
+      "uk": "Не вдалося отримати стан запиту",
+      "ru": "Не удалось получить статус запроса"
+    },
+    "scaleprinter.weight.read_invalid_response": {
+      "en": "Invalid controller response",
+      "uk": "Некоректна відповідь контролера",
+      "ru": "Некорректный ответ контроллера"
+    },
+    "scaleprinter.weight.read_success": {
+      "en": "Scale reading received",
+      "uk": "Показання ваг отримано",
+      "ru": "Получено показание весов"
+    },
+    "scaleprinter.weight.read_timeout": {
+      "en": "Still waiting for a response; check the scale connection",
+      "uk": "Очікування відповіді триває; перевірте підключення ваг",
+      "ru": "Ожидание ответа продолжается; проверьте подключение весов"
+    },
+    "scaleprinter.weight.read_error": {
+      "en": "Request error: {error}",
+      "uk": "Помилка запиту: {error}",
+      "ru": "Ошибка запроса: {error}"
+    },
+    "scaleprinter.weight.print_sending": {
+      "en": "Sending command...",
+      "uk": "Надсилання команди...",
+      "ru": "Отправка команды..."
+    },
+    "scaleprinter.weight.command_rejected": {
+      "en": "Command rejected",
+      "uk": "Команду відхилено",
+      "ru": "Команда отклонена"
+    },
+    "scaleprinter.weight.print_accepted": {
+      "en": "Command accepted by controller; waiting for print result...",
+      "uk": "Команду прийнято контролером; очікування результату друку...",
+      "ru": "Команда принята контроллером; ожидание результата печати..."
+    },
+    "scaleprinter.weight.print_status_failed": {
+      "en": "Unable to retrieve command status",
+      "uk": "Не вдалося отримати стан команди",
+      "ru": "Не удалось получить статус команды"
+    },
+    "scaleprinter.weight.print_failed": {
+      "en": "Controller failed to print",
+      "uk": "Контролер не виконав друк",
+      "ru": "Контроллер не выполнил печать"
+    },
+    "scaleprinter.weight.print_timeout": {
+      "en": "Timed out waiting for print result",
+      "uk": "Час очікування результату друку минув",
+      "ru": "Истекло время ожидания результата печати"
+    },
+    "scaleprinter.weight.print_success": {
+      "en": "Print command sent successfully",
+      "uk": "Команду друку успішно передано",
+      "ru": "Команда печати успешно передана"
+    },
+    "scaleprinter.weight.print_error": {
+      "en": "Print error: {error}",
+      "uk": "Помилка друку: {error}",
+      "ru": "Ошибка печати: {error}"
+    },
+    "scaleprinter.weight.diagnostic.none": {
+      "en": "No error",
+      "uk": "Помилок немає",
+      "ru": "Ошибок нет"
+    },
+    "scaleprinter.weight.diagnostic.invalid_argument": {
+      "en": "Invalid print parameters",
+      "uk": "Некоректні параметри друку",
+      "ru": "Некорректные параметры печати"
+    },
+    "scaleprinter.weight.diagnostic.file_open_failed": {
+      "en": "Template file exists but could not be opened",
+      "uk": "Файл шаблону існує, але не вдалося його відкрити",
+      "ru": "Файл шаблона существует, но не удалось его открыть"
+    },
+    "scaleprinter.weight.diagnostic.file_too_short": {
+      "en": "ZPL file is empty or too short",
+      "uk": "ZPL-файл порожній або надто короткий",
+      "ru": "ZPL-файл пустой или слишком короткий"
+    },
+    "scaleprinter.weight.diagnostic.product_form_missing": {
+      "en": "PRODUCT_NAME.ZPL form not found in ZPL",
+      "uk": "У ZPL не знайдено форму PRODUCT_NAME.ZPL",
+      "ru": "В ZPL не найдена форма PRODUCT_NAME.ZPL"
+    },
+    "scaleprinter.weight.diagnostic.working_form_missing": {
+      "en": "WORKING.ZPL form not found in ZPL",
+      "uk": "У ZPL не знайдено форму WORKING.ZPL",
+      "ru": "В ZPL не найдена форма WORKING.ZPL"
+    },
+    "scaleprinter.weight.diagnostic.connect_failed": {
+      "en": "Unable to connect to printer over TCP",
+      "uk": "Не вдалося підключитися до принтера через TCP",
+      "ru": "Не удалось подключиться к принтеру по TCP"
+    },
+    "scaleprinter.weight.diagnostic.file_read_failed": {
+      "en": "Error reading ZPL file from LittleFS",
+      "uk": "Помилка читання ZPL-файлу з LittleFS",
+      "ru": "Ошибка чтения ZPL-файла из LittleFS"
+    },
+    "scaleprinter.weight.diagnostic.tcp_write_incomplete": {
+      "en": "TCP did not transmit all data",
+      "uk": "TCP передав не всі дані",
+      "ru": "TCP передал не все данные"
+    },
+    "scaleprinter.weight.diagnostic.tcp_flush_failed": {
+      "en": "TCP flush error",
+      "uk": "Помилка TCP Flush",
+      "ru": "Ошибка TCP Flush"
+    },
+    "scaleprinter.weight.diagnostic.tcp_release_failed": {
+      "en": "TCP connection close error",
+      "uk": "Помилка закриття TCP-з'єднання",
+      "ru": "Ошибка закрытия TCP-соединения"
+    },
+    "scaleprinter.weight.diagnostic.command_write_failed": {
+      "en": "Unable to send print command",
+      "uk": "Не вдалося передати команду друку",
+      "ru": "Не удалось передать команду печати"
+    },
+    "scaleprinter.weight.diagnostic.product_form_invalid": {
+      "en": "PRODUCT_NAME.ZPL form is damaged or incomplete",
+      "uk": "Форму PRODUCT_NAME.ZPL пошкоджено або не завершено",
+      "ru": "Форма PRODUCT_NAME.ZPL повреждена или не завершена"
+    },
+    "scaleprinter.weight.diagnostic.working_form_invalid": {
+      "en": "WORKING.ZPL form is damaged or incomplete",
+      "uk": "Форму WORKING.ZPL пошкоджено або не завершено",
+      "ru": "Форма WORKING.ZPL повреждена или не завершена"
+    },
+    "scaleprinter.weight.diagnostic.command_build_failed": {
+      "en": "Unable to build print command from product and weight data",
+      "uk": "Не вдалося сформувати команду друку з даних товару та ваги",
+      "ru": "Не удалось сформировать команду печати из данных товара и веса"
+    },
+    "scaleprinter.weight.diagnostic.file_not_found": {
+      "en": "Template file not found in LittleFS",
+      "uk": "Файл шаблону не знайдено в LittleFS",
+      "ru": "Файл шаблона не найден в LittleFS"
     }
   }
 }
