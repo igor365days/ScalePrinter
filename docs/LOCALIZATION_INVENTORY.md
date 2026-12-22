@@ -81,3 +81,13 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Native catalog test now checks both C++ and browser translation-key source coverage. Test execution remains unconfirmed.
 - Remaining: main-page weight polling/read/print feedback, printer diagnostic strings, plus residual catalog upload failure-stage explanations and fixed metadata labels. Preserve filenames, user-entered names, product/template values, protocol tokens and API fields.
 - Exact code/test checkpoint before docs: `00dab766e70221f8b53507ec1f06bfadfe9a1aea`. CI and physical locale verification remain pending.
+
+
+## Migration checkpoint — 2026-12-22 (main weight and print feedback)
+
+- Main APPLICATION page browser feedback now uses CT `commonTranslateKey()` for session/authentication failures, HTTP/JSON/network errors, scale UART/read states, REQUEST ACK/frame/exchange diagnostics, manual read progress/results/timeouts and print command progress/results/errors.
+- The browser print-diagnostic code-to-message ordering is unchanged; only display text is localized. Dynamic RX counts, last-byte values, HTTP status, error details and template filenames remain runtime values.
+- Added 45 en/uk/ru catalog entries under `scaleprinter.weight.*`, including the print diagnostic labels. Catalog now contains 180 entries.
+- Main-page translation helper uses bounded named-placeholder replacement and the CT API. No application locale state, loader, timer or task was added; existing polling and request sequences were not changed.
+- Static source scan at code checkpoint `5b9497c4e3ebdf59492d23f06040fb130da72686`: 57 distinct C++ keys and 96 distinct browser keys; zero missing catalog keys. Native test execution, integration builds and physical locale verification remain pending.
+- Remaining: residual catalog upload-stage reason strings and fixed metadata labels; audit other application headers for user-visible messages. Preserve machine/protocol values and user data.
