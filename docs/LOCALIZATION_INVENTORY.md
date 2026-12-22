@@ -91,3 +91,14 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Main-page translation helper uses bounded named-placeholder replacement and the CT API. No application locale state, loader, timer or task was added; existing polling and request sequences were not changed.
 - Static source scan at code checkpoint `5b9497c4e3ebdf59492d23f06040fb130da72686`: 57 distinct C++ keys and 96 distinct browser keys; zero missing catalog keys. Native test execution, integration builds and physical locale verification remain pending.
 - Remaining: residual catalog upload-stage reason strings and fixed metadata labels; audit other application headers for user-visible messages. Preserve machine/protocol values and user data.
+
+
+## Migration checkpoint — 2026-12-22 (catalog upload, metadata and profile feedback)
+
+- Completed browser-side localization of product/template upload progress and failure-stage explanations, including COMMON/APPLICATION handoff failures and LittleFS write-stage details. Existing stage/detail numeric values and response contract are unchanged.
+- Localized fixed catalog metadata labels (selection badge, ID, dimensions, ZPL/preview labels), template-builder table headings and remove action, profile list select/delete/add labels, profile action progress/rejection/failure/timeout feedback, and main-page operating-mode labels.
+- Added 50 en/uk/ru catalog entries; catalog now contains 230 messages.
+- Print-command/ZPL label values (`Вага`, `Склад`, `Ціна`, `Сума`, units), profile manufacturer/model names, filenames, IDs, protocol/API values and serial diagnostics remain untouched because they are data, print-template content or internal diagnostics rather than APPLICATION UI labels.
+- Static source scan at checkpoint `a7c073771aad058d2d174f856f556233023c43b8`: 70 unique C++ keys and 136 unique browser keys; zero missing catalog keys. All 230 entries have non-empty en/uk/ru values and matching named placeholders.
+- Other inspected application headers (`scaleprinter_application.h`, product import, catalog repository, profile editor and print-command builder) contain no additional Russian user-facing UI literals. `printDiagnosticText()` retains Russian developer/serial log text; browser-visible print diagnostics use localized catalog labels.
+- Native test execution, integration builds and physical locale checks remain pending.
