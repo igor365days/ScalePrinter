@@ -1138,9 +1138,9 @@ inline void appScaleProfilesPage()
             html += "</div><div class='profile-meta'>";
             if (profile.mode.defined &&
                 profile.mode.value == scaleprinter::ScaleTransmissionMode::REQUEST)
-                html += "По запросу";
+                html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_request"));
             else
-                html += "По стабилизации веса";
+                html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_stable"));
             html += "</div></div>";
             if (profiles.count > 1) {
                 html += "<button type='button' data-profile-action='profile-delete' data-profile-payload='";
@@ -1174,19 +1174,19 @@ inline void appWebPage()
     commonWebSendHeader("Cache-Control", "no-store");
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, "ScalePrinter");
+    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.page.main"));
 
-    html += "<h1>ScalePrinter</h1>";
-    html += "<p><a class='button' href='/application/settings'>Настройки</a></p>";
+    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.main")); html += "</h1>";
+    html += "<p><a class='button' href='/application/settings'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.settings")); html += "</a></p>";
 
-    html += "<section class='profile-card'><div class='profile-title'>Выбранные весы и режим работы</div>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.selected_scale")); html += "</div>";
     const scaleprinter::ScaleProfile* activeProfile = scaleprinter::getSelectedScaleProfile();
     if (activeProfile != nullptr) {
         html += "<div class='profile-meta'>";
         html.writeEscaped(activeProfile->manufacturer);
         html += " ";
         html.writeEscaped(activeProfile->model);
-        html += "</div><div class='profile-meta'>Режим: ";
+        html += "</div><div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode")); html += ": ";
         if (activeProfile->mode.defined &&
             activeProfile->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST)
             html += "По запросу";
@@ -1194,13 +1194,13 @@ inline void appWebPage()
             html += "По стабилизации веса";
         html += "</div>";
     } else {
-        html += "<div class='warning'>Профиль весов не выбран или недоступен.</div>";
+        html += "<div class='warning'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.not_selected")); html += "</div>";
     }
     html += "</section>";
 
-    html += "<section class='profile-card'><div class='profile-title'>Шаблон</div>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.template")); html += "</div>";
     if (const scaleprinter::TemplateRecord* item = scaleprinter::getSelectedTemplateRecord()) {
-        html += "<div class='profile-meta'>Выбран: ";
+        html += "<div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.selected")); html += ": ";
         html.writeEscaped(item->name);
         html += " | ";
         html += static_cast<int>(item->width);
@@ -1208,36 +1208,36 @@ inline void appWebPage()
         html += static_cast<int>(item->height);
         html += " мм</div>";
     } else {
-        html += "<div class='profile-meta'>Шаблон не выбран</div>";
+        html += "<div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.not_selected")); html += "</div>";
     }
     html += "</section>";
 
-    html += "<section class='profile-card'><div class='profile-title'>Товар</div>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.product")); html += "</div>";
     if (const scaleprinter::ProductRecord* product = scaleprinter::getSelectedProductRecord()) {
         html += "<div class='profile-meta'>Выбран: ";
         html.writeEscaped(product->name);
-        html += " | Код: ";
+        html += " | "; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.code_label")); html += " ";
         html.writeEscaped(product->productCode);
-        html += " | Цена/кг: ";
+        html += " | "; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.price_per_kg")); html += " ";
         html.writeEscaped(product->pricePerKg);
         html += "</div>";
     } else {
-        html += "<div class='profile-meta'>Товар не выбран</div>";
+        html += "<div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.empty")); html += "</div>";
     }
     html += "</section>";
 
-    html += "<section class='profile-card'><div class='profile-title'>Параметры ввода веса и печать</div>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.weight_print")); html += "</div>";
     html += "<div id='live-weight' class='profile-title'>— кг</div>";
-    html += "<div id='live-weight-status' class='profile-meta' aria-live='polite'>Ожидание показания весов</div>";
+    html += "<div id='live-weight-status' class='profile-meta' aria-live='polite'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.waiting")); html += "</div>";
     const scaleprinter::ScaleProfile* requestProfile = scaleprinter::getSelectedScaleProfile();
     if (requestProfile != nullptr && requestProfile->mode.defined &&
         requestProfile->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST)
-        html += "<button id='scale-read-button' type='button'>Считать вес</button>";
-    html += "<label for='manual-weight'>Ручной вес, кг</label>";
-    html += "<input id='manual-weight' type='text' inputmode='decimal' maxlength='9' placeholder='0.0000' value='0.0000'>";
-    html += "<button type='button' data-profile-action='manual-print' data-profile-payload=''>Напечатать по введённому весу</button>";
-    html += "<p id='print-result' class='info'>Результат последней ручной печати появится здесь.</p>";
-    html += "<p class='profile-meta'>Ввод: 0.0000–9999.9999 кг. Печать со штрихкодом доступна до 9.999 кг.</p></section>";
+        html += "<button id='scale-read-button' type='button'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.read")); html += "</button>";
+    html += "<label for='manual-weight'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.manual_label")); html += "</label>";
+    html += "<input id='manual-weight' type='text' inputmode='decimal' maxlength='9' placeholder='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.manual_placeholder")); html += "' value='0.0000'>";
+    html += "<button type='button' data-profile-action='manual-print' data-profile-payload=''>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.print_manual")); html += "</button>";
+    html += "<p id='print-result' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.print_result")); html += "</p>";
+    html += "<p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.range_hint")); html += "</p></section>";
         html += "<script>(function(){const weight=document.getElementById('live-weight'),state=document.getElementById('live-weight-status');let busy=false,requestInProgress=false;async function refreshWeight(){if(busy)return;busy=true;let requestTimeout=null;try{const controller=typeof AbortController==='function'?new AbortController():null;requestTimeout=controller?setTimeout(()=>controller.abort(),5000):null;const requestOptions={cache:'no-store',credentials:'same-origin'};if(controller)requestOptions.signal=controller.signal;const r=await fetch('/application/weight-status',requestOptions);if(r.status===401||r.status===403||r.redirected){state.textContent='Сессия истекла: войдите в систему повторно';return;}if(!r.ok){state.textContent='Ошибка HTTP: '+r.status;return;}const type=r.headers.get('content-type')||'';if(!type.includes('application/json')){state.textContent='Ответ контроллера не является JSON; проверьте авторизацию';return;}const v=await r.json();if(!v||v.ok!==true){state.textContent='Контроллер вернул ошибку состояния весов';return;}if(v.valid&&Number.isFinite(Number(v.weight))){weight.textContent=Number(v.weight).toFixed(4)+' кг';}else if(weight.textContent==='— кг'){weight.textContent='— кг';}if(!requestInProgress){if(v.requestMode&&v.requestState===5)state.textContent=v.timeoutPhase===1?'Нет подтверждения от весов (ACK). RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase(): 'Весы подтвердили запрос, но ответный кадр не поступил. RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase();else if(v.requestMode&&v.requestState===6)state.textContent='Ошибка обмена с весами. RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase();else state.textContent=!v.uart?'UART весов недоступен':(!v.valid?'Ожидание показания весов':(v.stable?'Стабильное показание':'Вес получен, показание нестабильно'));}}catch(e){state.textContent='Нет сетевого ответа от контроллера';}finally{if(requestTimeout!==null)clearTimeout(requestTimeout);busy=false;setTimeout(refreshWeight,1000);}}refreshWeight();const readButton=document.getElementById('scale-read-button');if(readButton)readButton.addEventListener('click',async()=>{if(requestInProgress)return;requestInProgress=true;readButton.disabled=true;state.textContent='Запрос веса: ожидание ответа весов...';try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'scale-read',payload:''})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||'Не удалось отправить запрос весам');for(let i=0;i<120;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/weight-status',{cache:'no-store',credentials:'same-origin'});if(!statusResponse.ok)throw Error('Не удалось получить состояние запроса');const v=await statusResponse.json();if(!v||v.ok!==true)throw Error('Некорректный ответ контроллера');if(v.valid&&Number.isFinite(Number(v.weight)))weight.textContent=Number(v.weight).toFixed(4)+' кг';if(v.requestState===4){state.textContent='Получено показание весов';return;}if(v.requestState===5){state.textContent=v.timeoutPhase===1?'Нет подтверждения от весов (ACK)':'Весы подтвердили запрос, но ответный кадр не поступил';state.textContent+='; RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase();return;}if(v.requestState===6){state.textContent='Ошибка обмена с весами; RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase();return;}}state.textContent='Ожидание ответа продолжается; проверьте подключение весов';}catch(error){state.textContent='Ошибка запроса: '+error.message;}finally{requestInProgress=false;readButton.disabled=false;}});document.addEventListener('click',async e=>{const b=e.target.closest('[data-profile-action=manual-print]');if(!b)return;const input=document.getElementById('manual-weight');const n=document.getElementById('print-result');const payload=input?input.value:'';b.disabled=true;if(n)n.textContent='Отправка команды...';try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'manual-print',payload})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||'Команда отклонена');if(n)n.textContent='Команда принята контроллером; ожидание результата печати...';for(let i=0;i<100;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/action-status?sequence='+accepted.sequence,{cache:'no-store'});if(!statusResponse.ok)throw Error('Не удалось получить статус команды');const state=await statusResponse.json();if(state.completed){if(!state.ok){let message='Контроллер не выполнил печать';try{const diagnostic=await fetch('/application/catalog-item?kind=print-diagnostic',{cache:'no-store'});if(diagnostic.ok){const bytes=new Uint8Array(await diagnostic.arrayBuffer());const messages=['Нет ошибки','Некорректные параметры печати','Файл шаблона существует, но не удалось его открыть','ZPL-файл пустой или слишком короткий','В ZPL не найдена форма PRODUCT_NAME.ZPL','В ZPL не найдена форма WORKING.ZPL','Не удалось подключиться к принтеру по TCP','Ошибка чтения ZPL-файла из LittleFS','TCP передал не все данные','Ошибка TCP Flush','Ошибка закрытия TCP-соединения','Не удалось передать команду печати','Форма PRODUCT_NAME.ZPL повреждена или не завершена','Форма WORKING.ZPL повреждена или не завершена','Не удалось сформировать команду печати из данных товара и веса','Файл шаблона не найден в LittleFS'];const code=bytes[0];message=messages[code]||message;if((code===2||code===15)&&bytes.length>1)message+=': '+new TextDecoder().decode(bytes.subarray(1));}}catch(e){}throw Error(message);}if(n)n.textContent='Команда печати выполнена без ошибки передачи';return;}}throw Error('Истекло время ожидания результата печати');}catch(error){if(n)n.textContent='Ошибка печати: '+error.message;}finally{b.disabled=false;}});})();</script>";
     htmlFooterStream(html);
     html.finish();
