@@ -411,6 +411,281 @@
       "en": "Back to templates",
       "uk": "Назад до шаблонів",
       "ru": "Назад к шаблонам"
+    },
+    "scaleprinter.builder.max_templates": {
+      "en": "A maximum of 10 templates is allowed",
+      "uk": "Дозволено не більше 10 шаблонів",
+      "ru": "Допускается не более 10 шаблонов"
+    },
+    "scaleprinter.builder.invalid_zpl": {
+      "en": "Skipped a file without the .zpl extension: {file}",
+      "uk": "Пропущено файл без розширення .zpl: {file}",
+      "ru": "Пропущен файл без расширения .zpl: {file}"
+    },
+    "scaleprinter.builder.duplicate_file": {
+      "en": "A file with this name has already been added: {file}",
+      "uk": "Файл із такою назвою вже додано: {file}",
+      "ru": "Файл с таким именем уже добавлен: {file}"
+    },
+    "scaleprinter.builder.preview_prepare": {
+      "en": "Preparing preview: {file}",
+      "uk": "Підготовка ескізу: {file}",
+      "ru": "Подготовка эскиза: {file}"
+    },
+    "scaleprinter.builder.preview_svg_limit": {
+      "en": "SVG preview must not exceed 32 KB",
+      "uk": "Розмір SVG-ескізу не має перевищувати 32 КБ",
+      "ru": "SVG-эскиз должен быть не больше 32 КБ"
+    },
+    "scaleprinter.builder.preview_prepare_failed": {
+      "en": "Unable to prepare the preview image",
+      "uk": "Не вдалося підготувати зображення ескізу",
+      "ru": "Не удалось подготовить изображение эскиза"
+    },
+    "scaleprinter.builder.preview_reduce_failed": {
+      "en": "Unable to reduce the preview to 32 KB",
+      "uk": "Не вдалося зменшити ескіз до 32 КБ",
+      "ru": "Не удалось уменьшить эскиз до 32 КБ"
+    },
+    "scaleprinter.builder.preview_ready": {
+      "en": "Preview ready: {file} ({bytes} bytes)",
+      "uk": "Ескіз підготовлено: {file} ({bytes} байт)",
+      "ru": "Эскиз подготовлен: {file} ({bytes} байт)"
+    },
+    "scaleprinter.builder.add_files_first": {
+      "en": "Add ZPL files first",
+      "uk": "Спочатку додайте файли ZPL",
+      "ru": "Сначала добавьте ZPL-файлы"
+    },
+    "scaleprinter.builder.id_length": {
+      "en": "ID must contain 1 to 63 characters",
+      "uk": "ID має містити від 1 до 63 символів",
+      "ru": "ID должен содержать от 1 до 63 символов"
+    },
+    "scaleprinter.builder.ids_unique": {
+      "en": "Template IDs must be unique: {id}",
+      "uk": "ID шаблонів мають бути унікальними: {id}",
+      "ru": "ID шаблонов должны быть уникальными: {id}"
+    },
+    "scaleprinter.builder.name_length": {
+      "en": "Name is empty or too long",
+      "uk": "Назва порожня або надто довга",
+      "ru": "Название пустое или слишком длинное"
+    },
+    "scaleprinter.builder.dimensions": {
+      "en": "Set integer width and height from 1 to 999 mm for “{name}”",
+      "uk": "Для «{name}» задайте ширину та висоту цілими числами від 1 до 999 мм",
+      "ru": "Для «{name}» задайте ширину и высоту целыми числами от 1 до 999 мм"
+    },
+    "scaleprinter.builder.preview_wait": {
+      "en": "Wait until preview preparation is complete",
+      "uk": "Дочекайтеся завершення підготовки ескізу",
+      "ru": "Дождитесь завершения подготовки эскиза"
+    },
+    "scaleprinter.builder.json_ready": {
+      "en": "JSON generated. Check it before uploading.",
+      "uk": "JSON сформовано. Перевірте його перед завантаженням.",
+      "ru": "JSON сформирован. Проверьте его перед загрузкой."
+    },
+    "scaleprinter.builder.svg_context": {
+      "en": "Unable to prepare preview context",
+      "uk": "Не вдалося підготувати контекст ескізу",
+      "ru": "Не удалось подготовить контекст эскиза"
+    },
+    "scaleprinter.builder.upload_reason": {
+      "en": "APPLICATION did not write the file (code {code})",
+      "uk": "APPLICATION не записала файл (код {code})",
+      "ru": "APPLICATION не выполнила запись (код {code})"
+    },
+    "scaleprinter.builder.upload_error": {
+      "en": "Upload failed for {file} (HTTP {status}: {reason})",
+      "uk": "Не вдалося завантажити {file} (HTTP {status}: {reason})",
+      "ru": "Ошибка загрузки {file} (HTTP {status}: {reason})"
+    },
+    "scaleprinter.builder.uploading": {
+      "en": "Uploading {index}/{total}: {file}",
+      "uk": "Завантаження {index}/{total}: {file}",
+      "ru": "Загрузка {index}/{total}: {file}"
+    },
+    "scaleprinter.builder.upload_sent": {
+      "en": "Files sent. The controller will validate and save the catalog.",
+      "uk": "Файли передано. Контролер перевірить і збереже каталог.",
+      "ru": "Файлы переданы. Контроллер проверит и сохранит каталог."
+    },
+    "scaleprinter.catalog.select": {
+      "en": "Select...",
+      "uk": "Вибір...",
+      "ru": "Выбор..."
+    },
+    "scaleprinter.catalog.command_rejected": {
+      "en": "Command rejected",
+      "uk": "Команду відхилено",
+      "ru": "Команда отклонена"
+    },
+    "scaleprinter.catalog.select_failed": {
+      "en": "Unable to select the record",
+      "uk": "Не вдалося вибрати запис",
+      "ru": "Не удалось выбрать запись"
+    },
+    "scaleprinter.catalog.timeout": {
+      "en": "The operation timed out",
+      "uk": "Час очікування операції минув",
+      "ru": "Истекло время ожидания"
+    },
+    "scaleprinter.catalog.connection_error": {
+      "en": "Connection error: {error}",
+      "uk": "Помилка з'єднання: {error}",
+      "ru": "Ошибка соединения: {error}"
+    },
+    "scaleprinter.catalog.selected_badge": {
+      "en": "Selected",
+      "uk": "Вибрано",
+      "ru": "Выбран"
+    },
+    "scaleprinter.catalog.unnamed_product": {
+      "en": "Unnamed product",
+      "uk": "Товар без назви",
+      "ru": "Без названия"
+    },
+    "scaleprinter.catalog.product_code": {
+      "en": "Product code: {code}",
+      "uk": "Код товару: {code}",
+      "ru": "Код товара: {code}"
+    },
+    "scaleprinter.catalog.price_kg": {
+      "en": "Price/kg: {price}",
+      "uk": "Ціна/кг: {price}",
+      "ru": "Цена/кг: {price}"
+    },
+    "scaleprinter.catalog.unset": {
+      "en": "not set",
+      "uk": "не задано",
+      "ru": "не задано"
+    },
+    "scaleprinter.catalog.composition": {
+      "en": "Composition",
+      "uk": "Склад",
+      "ru": "Состав"
+    },
+    "scaleprinter.catalog.show_details": {
+      "en": "Show remaining data",
+      "uk": "Показати решту даних",
+      "ru": "Показать остальные данные"
+    },
+    "scaleprinter.catalog.hide_details": {
+      "en": "Collapse details",
+      "uk": "Згорнути дані",
+      "ru": "Свернуть данные"
+    },
+    "scaleprinter.catalog.preview_alt": {
+      "en": "Preview: {name}",
+      "uk": "Ескіз: {name}",
+      "ru": "Предпросмотр: {name}"
+    },
+    "scaleprinter.catalog.preview_missing": {
+      "en": "No preview specified",
+      "uk": "Ескіз не задано",
+      "ru": "Эскиз не задан"
+    },
+    "scaleprinter.catalog.records_count": {
+      "en": "Records: {count}",
+      "uk": "Записів: {count}",
+      "ru": "Записей: {count}"
+    },
+    "scaleprinter.catalog.products_empty": {
+      "en": "Product catalog is empty. Select a catalog JSON file above.",
+      "uk": "Каталог товарів порожній. Виберіть вище JSON-файл каталогу.",
+      "ru": "База товаров пуста. Выберите JSON-файл каталога выше."
+    },
+    "scaleprinter.catalog.templates_empty": {
+      "en": "Template catalog is empty or unavailable.",
+      "uk": "Каталог шаблонів порожній або недоступний.",
+      "ru": "Каталог шаблонов пуст или недоступен."
+    },
+    "scaleprinter.catalog.read_error": {
+      "en": "Catalog read error: {error}",
+      "uk": "Помилка читання каталогу: {error}",
+      "ru": "Ошибка чтения каталога: {error}"
+    },
+    "scaleprinter.catalog.http_read_error": {
+      "en": "HTTP {status} while reading the catalog",
+      "uk": "HTTP {status} під час читання каталогу",
+      "ru": "HTTP {status} при чтении каталога"
+    },
+    "scaleprinter.catalog.invalid_chunk": {
+      "en": "Invalid catalog block",
+      "uk": "Некоректний блок каталогу",
+      "ru": "Некорректный блок каталога"
+    },
+    "scaleprinter.catalog.integrity": {
+      "en": "Catalog integrity check failed",
+      "uk": "Порушено цілісність каталогу",
+      "ru": "Нарушена целостность каталога"
+    },
+    "scaleprinter.catalog.incomplete": {
+      "en": "Catalog is incomplete",
+      "uk": "Каталог отримано не повністю",
+      "ru": "Получен не весь каталог"
+    },
+    "scaleprinter.catalog.no_products_array": {
+      "en": "Product array not found in JSON",
+      "uk": "У JSON не знайдено масив товарів",
+      "ru": "В JSON не найден массив товаров"
+    },
+    "scaleprinter.catalog.missing_product_id": {
+      "en": "Product ID is missing",
+      "uk": "У товару відсутній ID",
+      "ru": "У товара отсутствует ID"
+    },
+    "scaleprinter.catalog.clear_confirm": {
+      "en": "Clear template storage completely? All records, ZPL files and images will be deleted.",
+      "uk": "Повністю очистити сховище шаблонів? Усі записи, ZPL-файли та зображення буде видалено.",
+      "ru": "Полностью очистить хранилище шаблонов? Будут удалены все записи, ZPL-файлы и изображения."
+    },
+    "scaleprinter.catalog.clearing": {
+      "en": "Clearing template storage...",
+      "uk": "Очищення сховища шаблонів...",
+      "ru": "Очистка хранилища шаблонов..."
+    },
+    "scaleprinter.catalog.clear_failed": {
+      "en": "Unable to clear template storage completely",
+      "uk": "Не вдалося повністю очистити сховище",
+      "ru": "Не удалось полностью очистить хранилище"
+    },
+    "scaleprinter.catalog.clear_error": {
+      "en": "Storage clear error: {error}",
+      "uk": "Помилка очищення сховища: {error}",
+      "ru": "Ошибка очистки: {error}"
+    },
+    "scaleprinter.catalog.upload_invalid_products": {
+      "en": "Select one product catalog file in JSON format",
+      "uk": "Виберіть один файл каталогу товарів у форматі JSON",
+      "ru": "Выберите один файл каталога товаров в формате JSON"
+    },
+    "scaleprinter.catalog.upload_invalid_type": {
+      "en": "Invalid file type. JSON, ZPL and images are allowed",
+      "uk": "Неприпустимий тип файлу. Дозволено JSON, ZPL та зображення",
+      "ru": "Недопустимый тип файла. Разрешены JSON, ZPL и изображения"
+    },
+    "scaleprinter.catalog.upload_one_json": {
+      "en": "Select only one template catalog JSON file",
+      "uk": "Виберіть лише один JSON-файл каталогу шаблонів",
+      "ru": "Выберите только один JSON-файл каталога шаблонов"
+    },
+    "scaleprinter.catalog.upload_error": {
+      "en": "Unable to upload {file} (HTTP {status}, {reason})",
+      "uk": "Не вдалося завантажити {file} (HTTP {status}, {reason})",
+      "ru": "Не удалось загрузить {file} (HTTP {status}, {reason})"
+    },
+    "scaleprinter.catalog.upload_done_check": {
+      "en": "Upload complete. Checking catalog...",
+      "uk": "Завантаження завершено. Перевірка каталогу...",
+      "ru": "Загрузка завершена. Проверяю каталог..."
+    },
+    "scaleprinter.catalog.upload_error_prefix": {
+      "en": "Error: {error}",
+      "uk": "Помилка: {error}",
+      "ru": "Ошибка: {error}"
     }
   }
 }
