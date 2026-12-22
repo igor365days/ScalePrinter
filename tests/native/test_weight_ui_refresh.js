@@ -159,19 +159,19 @@ async function execute(fetchImpl, triggerRequestTimeout = false) {
 });
 
 
-assert.ok(source.includes("Выбранные весы и режим работы"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.section.selected_scale")'),
   "the approved four-section main application layout must be preserved");
-assert.ok(source.includes("Параметры ввода веса и печать"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.section.weight_print")'),
   "the approved weight and printing section must remain");
-assert.ok(source.includes("<div class='profile-title'>Выбранные весы</div>"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.selected")'),
   "selected scale details and editor must share one section");
 assert.ok(!source.includes("Изменить выбранный профиль"),
   "separate selected profile editor heading must be removed");
-assert.ok(source.includes("<label>Производитель</label><input name='manufacturer'"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.manufacturer")') && source.includes("<input name='manufacturer'"),
   "manufacturer must be editable in selected scale section");
-assert.ok(source.includes("<label>Модель</label><input name='model'"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.model")') && source.includes("<input name='model'"),
   "model must be editable in selected scale section");
-assert.ok(source.includes("<label>Режим работы</label><select id='profile-mode'"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.mode")') && source.includes("<select id='profile-mode'"),
   "mode must be editable in selected scale section");
 assert.ok(source.includes("<input type='hidden' name='baud'"),
   "UART settings must remain preserved in profile update payload");
