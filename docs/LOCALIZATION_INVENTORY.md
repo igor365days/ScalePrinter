@@ -131,3 +131,13 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Native tests PASS on `a51c871fffb316de7ead9d41bf1aa4c42d88211d` (run #239).
 - Integration workflow generation and staging corrected: both `ct_localization_generated.h` and `ct_localization_generated.js` are generated; outputs are copied to workspace `build-src/ct_transition_v0_1`, the actual staged sketch directory.
 - Integration run #213 is currently installing Espressif Arduino core 3.3.12 for ESP32-C3 and Classic ESP32. Firmware compile/package not yet completed.
+
+
+## Localization firmware delivery — verified
+
+- Both target integration builds and the delivery packaging job passed in workflow #213.
+- Native tests passed in workflow #239.
+- Complete package artifact ID: `17556027995`; package contents include ESP32-C3 OTA image, Classic ESP32 OTA image, combined CT + ScalePrinter source archive, manifest and SHA256SUMS.
+- All four internal checksums were verified after downloading the package. Application source SHA: `a51c871fffb316de7ead9d41bf1aa4c42d88211d`; CT SHA: `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
+- Compile profile: ESP32-C3 80% flash / 56,760 B globals; Classic ESP32 74% flash / 66,360 B globals.
+- Physical UI/locale checks on actual boards remain outstanding; build success is not hardware runtime acceptance.
