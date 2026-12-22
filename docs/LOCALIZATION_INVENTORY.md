@@ -117,3 +117,10 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Updated legacy UI tests to assert localization keys/DOM structure instead of source-language literal text; runtime behavior is unchanged.
 - Updated the build metadata contract test to expect the CT localization integration pin `c641039f4c81f65dc463746ce0cf2486802a7b9e` on this feature branch.
 - Native test rerun after the latest fixes and integration firmware build are pending. No artifacts have been approved for installation.
+
+
+## Firmware build validation checkpoint
+
+- Native test suite passed on source SHA `3d3963bf17be4aa676125483285237fc166940c2` (workflow run #237).
+- Corrected integration workflow shell line continuations and added the required generated JavaScript catalog resource alongside the C++ header. Both outputs are staged into the CT sketch build directory.
+- Latest source SHA with workflow corrections: `67351971f81a881470428a36bdbaa96e1e17fae6`. Re-run of the two-board integration matrix is in progress; no downloadable firmware has been verified yet.
