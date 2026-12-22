@@ -9,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "localization" / "scaleprinter.json"
-BINDING = ROOT / "applications" / "scaleprinter" / "ct_application_binding.h"
+APPLICATION_SOURCE = ROOT / "applications" / "scaleprinter"
+SOURCE_SUFFIXES = {".h", ".hpp", ".c", ".cpp", ".ino", ".js"}
 TRANSLATION_CALL_RE = re.compile(r'commonLocalizationTranslate\("([^"]+)"\)')
 BROWSER_TRANSLATION_CALL_RE = re.compile(r"\btr\(['\"]([a-z][a-z0-9_.]+)['\"]")
 KEY_RE = re.compile(r"^scaleprinter(?:\.[a-z][a-z0-9_]*)+$")
@@ -47,14 +48,27 @@ class ScalePrinterLocalizationCatalogTests(unittest.TestCase):
                 self.assertRegex(key, KEY_RE)
 
     def test_cpp_translation_calls_have_catalog_coverage(self):
-        source = BINDING.read_text(encoding="utf-8")
-        keys = TRANSLATION_CALL_RE.findall(source)
-        self.assertTrue(keys, "no application translation calls found")
-        missing = sorted(set(keys) - set(self.data["messages"]))
-        self.assertEqual(missing, [], f"translation calls missing from catalog: {missing}")
-        browser_keys = BROWSER_TRANSLATION_CALL_RE.findall(source)
-        missing_browser = sorted("scaleprinter." + key for key in set(browser_keys)
-                                 if "scaleprinter." + key not in self.data["messages"])
+        sources = sorted(
+            path for path in APPLICATION_SOURCE.rglob("*")
+            if path.is_file() and path.suffix.lower() in SOURCE_SUFFIXES
+        )
+        self.assertTrue(sources, "no APPLICATION source files found")
+        cpp_keys = set()
+        browser_keys = set()
+        for path in sources:
+            source = path.read_text(encoding="utf-8")
+            cpp_keys.update(TRANSLATION_CALL_RE.findall(source))
+            browser_keys.update(BROWSER_TRANSLATION_CALL_RE.findall(source))
+
+        self.assertTrue(cpp_keys or browser_keys,
+                        "no application translation calls found")
+        missing = sorted(cpp_keys - set(self.data["messages"]))
+        self.assertEqual(missing, [],
+                         f"C++ translation calls missing from catalog: {missing}")
+        missing_browser = sorted(
+            "scaleprinter." + key for key in browser_keys
+            if "scaleprinter." + key not in self.data["messages"]
+        )
         self.assertEqual(missing_browser, [],
                          f"browser translation calls missing from catalog: {missing_browser}")
 
