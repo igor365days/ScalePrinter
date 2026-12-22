@@ -1072,9 +1072,9 @@ inline void appScaleProfilesPage()
 {
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, "Профили весов");
-    html += "<h1>Профили весов</h1>";
-    html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
+    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.page.profiles"));
+    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.profiles")); html += "</h1>";
+    html += "<p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
     if (scaleprinter::profileSetLoaded) {
         const scaleprinter::ScaleProfileSet& profiles = scaleprinter::getApplicationProfiles();
         const scaleprinter::ScaleProfile* selected = scaleprinter::getSelectedScaleProfile();
@@ -1082,19 +1082,19 @@ inline void appScaleProfilesPage()
         if (selected != nullptr) {
             html += "<form class='profile-card' id='profile-edit-form' data-profile-id='";
             html += static_cast<int>(selected->id);
-            html += "'><div class='profile-title'>Выбранные весы</div>";
+            html += "'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.selected")); html += "</div>";
             html += "<div style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px'>";
-            html += "<div><label>Производитель</label><input name='manufacturer' maxlength='15' required value='";
+            html += "<div><label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.manufacturer")); html += "</label><input name='manufacturer' maxlength='15' required value='";
             html.writeEscaped(selected->manufacturer);
-            html += "'></div><div><label>Модель</label><input name='model' maxlength='23' required value='";
+            html += "'></div><div><label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.model")); html += "</label><input name='model' maxlength='23' required value='";
             html.writeEscaped(selected->model);
             html += "'></div></div>";
-            html += "<label>Режим работы</label><select id='profile-mode' name='mode'>";
+            html += "<label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode")); html += "</label><select id='profile-mode' name='mode'>";
             html += "<option value='1'";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::STABLE) html += " selected";
-            html += ">По стабилизации веса</option><option value='2'";
+            html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_stable")); html += "</option><option value='2'";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST) html += " selected";
-            html += ">По запросу</option></select>";
+            html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_request")); html += "</option></select>";
             html += "<input type='hidden' name='parser' value='";
             html += static_cast<int>(selected->parser);
             html += "'><input type='hidden' name='baud' value='";
@@ -1109,12 +1109,12 @@ inline void appScaleProfilesPage()
             html += selected->flowControl.value ? "1" : "0";
             html += "'><input type='hidden' id='profile-framing' name='framing' value='";
             html += static_cast<int>(selected->framing.value);
-            html += "'><button type='submit'>Сохранить изменения</button></form>";
+            html += "'><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.save_changes")); html += "</button></form>";
         } else {
-            html += "<section class='profile-card'><div class='profile-title'>Выбранные весы</div><div class='warning'>Профиль не выбран.</div></section>";
+            html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.selected")); html += "</div><div class='warning'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.not_selected")); html += "</div></section>";
         }
 
-        html += "<div class='profile-title' style='margin:8px 0 6px'>Список профилей</div>";
+        html += "<div class='profile-title' style='margin:8px 0 6px'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.list")); html += "</div>";
         for (uint8_t i = 0; i < profiles.count; ++i) {
             const scaleprinter::ScaleProfile& profile = profiles.profiles[i];
             char idText[8];
@@ -1158,11 +1158,11 @@ inline void appScaleProfilesPage()
             html.writeEscaped(scaleprinter::SCALE_PROFILE_CATALOG[i].model);
             html += "</option>";
         }
-        html += "</select><button type='submit'>Добавить профиль</button></form>";
+        html += "</select><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.add")); html += "</button></form>";
 
-        html += "<p id='profile-action-result' class='info'>Изменения выполняются в APPLICATION worker и сохраняются через A/B Storage.</p>";
+        html += "<p id='profile-action-result' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.status.profile_worker")); html += "</p>";
     } else {
-        html += "<div class='warning'>Каталог профилей недоступен: проверьте хранилище и выполните восстановление.</div>";
+        html += "<div class='warning'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.unavailable")); html += "</div>";
     }
         html += "<script>(function(){const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent='Выполняется...';const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent='Команда отклонена: '+(data.error||'ошибка');return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent='Операция не выполнена';return false;}location.reload();return true;}}if(result)result.textContent='Истекло время ожидания команды';return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){const parser=edit.querySelector('[name=parser]'),mode=edit.querySelector('[name=mode]'),framing=edit.querySelector('[name=framing]');function updateAutomaticSettings(){if(mode.value==='2'){parser.value='0';framing.value='3';}else{framing.value=parser.value==='0'?'1':'2';}}updateAutomaticSettings();mode.addEventListener('change',updateAutomaticSettings);edit.addEventListener('submit',e=>{e.preventDefault();const id=edit.dataset.profileId;const d=new FormData(edit);send('profile-update',[id,d.get('manufacturer'),d.get('model'),d.get('parser'),d.get('baud'),d.get('data'),d.get('parity'),d.get('stop'),d.get('flow'),d.get('mode'),d.get('framing')].join('|'));});}})();</script>";
     htmlFooterStream(html);
