@@ -102,3 +102,10 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Static source scan at checkpoint `a7c073771aad058d2d174f856f556233023c43b8`: 70 unique C++ keys and 136 unique browser keys; zero missing catalog keys. All 230 entries have non-empty en/uk/ru values and matching named placeholders.
 - Other inspected application headers (`scaleprinter_application.h`, product import, catalog repository, profile editor and print-command builder) contain no additional Russian user-facing UI literals. `printDiagnosticText()` retains Russian developer/serial log text; browser-visible print diagnostics use localized catalog labels.
 - Native test execution, integration builds and physical locale checks remain pending.
+
+
+## Source-coverage test expansion — 2026-12-22
+
+- Native catalog coverage now recursively scans all application source files with suffixes `.h`, `.hpp`, `.c`, `.cpp`, `.ino`, and `.js` under `applications/scaleprinter`.
+- Both C++ direct translation calls and browser `tr('...')` calls are checked against the application catalog. This prevents a newly added translation call in another header/source file from escaping coverage.
+- The test code was updated; it has not yet been executed in a native test run.
