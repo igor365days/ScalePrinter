@@ -237,3 +237,10 @@ Feature branch only; not merged into `main`. Branch `feat/application-localizati
 - Native suite PASS on ScalePrinter source SHA `3d3963bf17be4aa676125483285237fc166940c2` (workflow run #237, including parser/config/storage/stream/ZPL/print/UI/catalog/metadata/package tests).
 - Integration workflow uncovered two build composition issues: the shell continuation had doubled backslashes, and CT's catalog generator requires both `--output-cpp` and `--output-js`. Corrected the workflow to generate and stage both resources.
 - Latest workflow source checkpoint: `67351971f81a881470428a36bdbaa96e1e17fae6`. Native tests and two-target integration have been triggered again; integration is currently at Arduino ESP32 core installation. No firmware artifacts are ready yet.
+
+
+## Firmware integration CI — latest checkpoint
+
+- Native tests PASS on exact ScalePrinter SHA `a51c871fffb316de7ead9d41bf1aa4c42d88211d` (workflow run #239).
+- Integration workflow now generates both CT localization outputs and copies them to the actual staged sketch directory at workspace root; prior runs exposed and fixed incorrect output requirements and copy destination.
+- Two-target integration run #213 is active on exact SHA `a51c871fffb316de7ead9d41bf1aa4c42d88211d`; both jobs are currently installing Espressif Arduino core 3.3.12. Firmware compilation and delivery packaging have not yet started. No binary is ready for installation.
