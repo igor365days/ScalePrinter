@@ -109,3 +109,11 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Native catalog coverage now recursively scans all application source files with suffixes `.h`, `.hpp`, `.c`, `.cpp`, `.ino`, and `.js` under `applications/scaleprinter`.
 - Both C++ direct translation calls and browser `tr('...')` calls are checked against the application catalog. This prevents a newly added translation call in another header/source file from escaping coverage.
 - The test code was updated; it has not yet been executed in a native test run.
+
+
+## CI test compatibility checkpoint — 2026-12-22
+
+- PR #16 triggered native suite and two-target CT integration.
+- Updated legacy UI tests to assert localization keys/DOM structure instead of source-language literal text; runtime behavior is unchanged.
+- Updated the build metadata contract test to expect the CT localization integration pin `c641039f4c81f65dc463746ce0cf2486802a7b9e` on this feature branch.
+- Native test rerun after the latest fixes and integration firmware build are pending. No artifacts have been approved for installation.
