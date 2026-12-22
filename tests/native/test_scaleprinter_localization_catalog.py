@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "localization" / "scaleprinter.json"
+BINDING = ROOT / "applications" / "scaleprinter" / "ct_application_binding.h"
+TRANSLATION_CALL_RE = re.compile(r'commonLocalizationTranslate\("([^"]+)"\)')
 KEY_RE = re.compile(r"^scaleprinter(?:\.[a-z][a-z0-9_]*)+$")
 PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
 
@@ -42,6 +44,13 @@ class ScalePrinterLocalizationCatalogTests(unittest.TestCase):
         for key in messages:
             with self.subTest(key=key):
                 self.assertRegex(key, KEY_RE)
+
+    def test_cpp_translation_calls_have_catalog_coverage(self):
+        source = BINDING.read_text(encoding="utf-8")
+        keys = TRANSLATION_CALL_RE.findall(source)
+        self.assertTrue(keys, "no application translation calls found")
+        missing = sorted(set(keys) - set(self.data["messages"]))
+        self.assertEqual(missing, [], f"translation calls missing from catalog: {missing}")
 
     def test_all_locales_are_nonempty_and_placeholders_match(self):
         for key, translations in self.data["messages"].items():
