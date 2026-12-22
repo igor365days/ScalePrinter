@@ -1151,6 +1151,11 @@
       "en": "By weight stability",
       "uk": "За стабілізацією ваги",
       "ru": "По стабилизации веса"
+    },
+    "scaleprinter.builder.table.id": {
+      "en": "ID",
+      "uk": "ID",
+      "ru": "ID"
     }
   }
 }
