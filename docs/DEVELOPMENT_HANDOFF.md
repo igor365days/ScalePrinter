@@ -191,3 +191,13 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Added 45 en/uk/ru messages; catalog is now 180 keys. Dynamic values use named placeholders; REQUEST state/code ordering and existing action/polling behavior were preserved.
 - Static source coverage at `5b9497c4e3ebdf59492d23f06040fb130da72686`: 57 distinct C++ keys and 96 distinct browser keys, no missing catalog entries. This is not a native test or firmware build.
 - Native test execution, CT integration builds for Classic ESP32 and ESP32-C3, and physical UI locale verification remain unconfirmed. Next: run validation, audit remaining catalog upload-stage explanations/fixed metadata labels and other APPLICATION headers, then update all records.
+
+
+## Localization continuation — 2026-12-22 (upload diagnostics and remaining fixed UI labels)
+
+- Branch: `feat/application-localization`; checkpoint `a7c073771aad058d2d174f856f556233023c43b8`.
+- Catalog upload progress and stage/detail failure reasons are localized, including the builder upload path. Stage/detail codes and HTTP/action contracts were preserved.
+- Fixed catalog metadata, template-builder table headings, profile list actions and profile asynchronous feedback are localized. Main page mode labels are also localized.
+- Catalog now contains 230 en/uk/ru messages. Static scan: 70 distinct C++ translation keys and 136 distinct browser keys; no missing entries. Placeholder parity is clean across all catalog messages.
+- Audited `scaleprinter_application.h`, product import, catalog repository, profile editor and print-command builder: no additional Russian user-facing UI literals found. Russian print-command labels remain unchanged because they are generated label content; transport diagnostic strings remain developer/serial diagnostics, while browser print diagnostics are localized.
+- Validation is still static only. Native tests, exact-SHA CT integration builds for Classic ESP32 and ESP32-C3, and physical UI locale verification remain unconfirmed.
