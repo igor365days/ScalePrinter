@@ -183,3 +183,11 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Catalog: 136 en/uk/ru keys. Static scan found 70 C++ literal-key calls and 51 distinct browser translation keys, with no missing keys and no placeholder parity mismatches.
 - Native catalog test now verifies both C++ and browser source coverage; it has not yet been run. No integration CI run or physical locale verification is confirmed.
 - Remaining major group: main-page weight polling, request/read feedback, manual print progress/results and print diagnostics. Residual catalog upload-stage reasons and metadata labels also need review. Preserve dynamic user data and all protocol/API identifiers.
+
+
+## Localization continuation — 2026-12-22 (main weight and print feedback)
+
+- Work branch: `feat/application-localization`. Main-page browser feedback now uses CT translation API for authentication/session, HTTP/JSON/network errors, scale status, REQUEST diagnostics, manual read action, print progress/results and print diagnostic labels.
+- Added 45 en/uk/ru messages; catalog is now 180 keys. Dynamic values use named placeholders; REQUEST state/code ordering and existing action/polling behavior were preserved.
+- Static source coverage at `5b9497c4e3ebdf59492d23f06040fb130da72686`: 57 distinct C++ keys and 96 distinct browser keys, no missing catalog entries. This is not a native test or firmware build.
+- Native test execution, CT integration builds for Classic ESP32 and ESP32-C3, and physical UI locale verification remain unconfirmed. Next: run validation, audit remaining catalog upload-stage explanations/fixed metadata labels and other APPLICATION headers, then update all records.
