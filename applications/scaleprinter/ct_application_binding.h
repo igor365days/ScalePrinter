@@ -851,7 +851,7 @@ inline void appCatalogPage(bool products)
          : commonLocalizationTranslate("scaleprinter.template.upload_help");
     html += "</p><form id='catalog-upload-form'><input id='catalog-files' type='file' ";
     html += products ? "accept='.json,application/json' " : "multiple accept='.json,.zpl,.png,.jpg,.jpeg,.svg' ";
-    html += "required><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload" : "scaleprinter.template.upload")); html += " ";
+    html += "required><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload" : "scaleprinter.template.upload"));
     
     html += "</button></form><div id='upload-status' class='info' aria-live='polite'></div></section>";
     html += "<div id='catalog-status' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.loading")); html += "</div>";
