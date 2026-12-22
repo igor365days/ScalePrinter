@@ -54,3 +54,12 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Catalog contains 73 en/uk/ru keys; all 28 translation calls in the current binding source resolve to declared keys.
 - Remaining source groups: main page, product/template catalog pages, template builder, browser-side asynchronous statuses/errors, and print diagnostics. Exclude user product/template/profile names, model names, protocol values, API fields and internal diagnostics.
 - CT localization JS is injected by CT's standard page renderer; do not add a second loader to APPLICATION pages.
+
+
+## Migration checkpoint — 2026-12-22 (continued)
+
+- Static/server-rendered pages migrated: settings, scale profiles, main ScalePrinter page, and product/template catalog page shells.
+- Catalog now has 76 en/uk/ru keys. Static scan of `ct_application_binding.h`: 60 `commonLocalizationTranslate()` calls, all keys declared.
+- Dynamic data (product/template names, profile manufacturer/model, product code and price) is not translated. HTML translations are escaped through `writeEscaped()`.
+- Remaining: browser-side catalog/upload/list statuses, template-clear asynchronous flow, main-page weight polling/read/print feedback, template builder, print diagnostics and remaining surfaced messages.
+- Exact source commit `dfa4cbdf189b67c98a8c54dba7babe4c89072972` has no returned CI run; validation remains pending.
