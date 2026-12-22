@@ -45,3 +45,12 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - C++ and browser UI use CT APIs and CT-selected locale only.
 - Both Classic ESP32 and ESP32-C3 integration builds pass against exact CT SHA `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
 - Physical UI check covers all three locales on both boards; CI compilation is not physical acceptance.
+
+
+## Migration checkpoint — 2026-12-22
+
+- Completed: settings page and static/server-rendered scale profile page strings in `ct_application_binding.h`.
+- C++ translation API: `commonLocalizationTranslate()`; translated HTML strings use `HtmlStreamWriter::writeEscaped()`.
+- Catalog contains 73 en/uk/ru keys; all 28 translation calls in the current binding source resolve to declared keys.
+- Remaining source groups: main page, product/template catalog pages, template builder, browser-side asynchronous statuses/errors, and print diagnostics. Exclude user product/template/profile names, model names, protocol values, API fields and internal diagnostics.
+- CT localization JS is injected by CT's standard page renderer; do not add a second loader to APPLICATION pages.
