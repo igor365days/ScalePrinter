@@ -147,3 +147,14 @@ BIN files must be OTA application images, not merged/full-flash. Do not deliver 
 
 
 Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b4cfe8d916f20f46b6ff`. The CT-wide standard PR #47 was merged into CT main as `3aa42f5c2bd458ff2005b03a567119c84bda846f`.
+
+
+## Localization continuation — 2026-12-22
+
+- Work branch: `feat/application-localization`; current tip `2cf96d9dac23ff9942a553b190b9ba69a7b4e012`.
+- CT localization is merged in CT main at `c641039f4c81f65dc463746ce0cf2486802a7b9e`. ScalePrinter integration workflow pins this exact SHA and generates the combined catalog to `ct_localization_generated.h`.
+- Catalog: `localization/scaleprinter.json`, namespace `scaleprinter`, locales en/uk/ru, 73 keys at this checkpoint.
+- Settings page and static scale-profile page strings have been migrated to `commonLocalizationTranslate()`; HTML output uses `writeEscaped()`. No locale selector, NVS key, or application translation runtime was added.
+- The 28 C++ translation calls currently present in `ct_application_binding.h` all resolve to catalog keys. This is a static consistency check, not a firmware build.
+- Next: migrate main page, products/templates pages, template builder and browser-side asynchronous messages/print diagnostics. Add meaningful source coverage, then run native tests and CT integration builds for Classic ESP32 and ESP32-C3 on exact HEAD. Verify runtime locale switching in the APPLICATION UI physically.
+- No CI run was returned for exact HEAD `2cf96d9dac23ff9942a553b190b9ba69a7b4e012`; do not claim validation passed. No PR merge or stable release without explicit approval.
