@@ -219,3 +219,10 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - The build metadata contract test also expected the former CT pin `d761928...`; it now expects the approved localization CT pin `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
 - Re-run native suite on latest HEAD; wait for integration matrix and package job. Only deliver binaries after both board images, manifest, source archive and SHA256 checks pass.
 - No firmware has yet been delivered from the localization branch. Do not merge PR #16 without explicit approval.
+
+
+## Firmware build handoff update
+
+- Native suite PASS: ScalePrinter workflow run #237 on `3d3963bf17be4aa676125483285237fc166940c2`.
+- Integration workflow fixes: corrected shell continuations and generate both required localization outputs (`ct_localization_generated.h` and `ct_localization_generated.js`) before staging.
+- Latest code/workflow SHA: `67351971f81a881470428a36bdbaa96e1e17fae6`. Wait for current integration run to finish both ESP32-C3 and Classic ESP32 builds plus the package job. Only then download and verify the complete delivery ZIP, source archive, manifests and SHA256 sums.
