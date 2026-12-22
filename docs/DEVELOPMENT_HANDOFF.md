@@ -210,3 +210,12 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Then trigger CT integration CI for Classic ESP32 and ESP32-C3 using the pinned CT revision, and record exact SHA/results.
 - Do not claim physical locale acceptance until the user checks en/uk/ru on both boards.
 - Feature branch remains unmerged; do not merge or publish without explicit approval.
+
+
+## Firmware build / CI checkpoint — 2026-12-22
+
+- PR #16 is open against main to run native tests and CT + APPLICATION integration for ESP32-C3 and Classic ESP32; it is not merged.
+- Native CI revealed outdated tests that assumed Russian literals were embedded in the HTML. Tests now verify stable translation keys and locale-independent structure. The UI-related tests then passed on the next run.
+- The build metadata contract test also expected the former CT pin `d761928...`; it now expects the approved localization CT pin `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
+- Re-run native suite on latest HEAD; wait for integration matrix and package job. Only deliver binaries after both board images, manifest, source archive and SHA256 checks pass.
+- No firmware has yet been delivered from the localization branch. Do not merge PR #16 without explicit approval.
