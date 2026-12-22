@@ -174,3 +174,11 @@ Localization implementation is proceeding in feature branch `feat/application-lo
 - Main-page profile manufacturer/model names, selected product/template names, product code and price remain dynamic data; only fixed UI labels are translated. Translated HTML is emitted with escaping.
 - Catalog page upload form headings/help/actions and template-storage clear text are translated. Browser-side upload/catalog status strings and asynchronous messages remain to migrate.
 - Exact source commit: `dfa4cbdf189b67c98a8c54dba7babe4c89072972`. No workflow run was returned for this push SHA; tests/builds are not yet validated.
+
+## APPLICATION localization progress — 2026-12-22 (template builder shell)
+
+- Added five template-builder catalog entries and migrated its server-rendered title, introduction, file selector label, template limit, action buttons, output placeholder and back link to CT localization.
+- Catalog contains 81 en/uk/ru keys. `ct_application_binding.h` has 70 direct C++ translation calls; a static consistency scan found no missing keys.
+- Native catalog test now checks source coverage for direct `commonLocalizationTranslate("...")` calls. The test has not yet been executed in this environment.
+- Remaining untranslated UI includes template-builder browser validation/progress, catalog upload/list and clear-storage browser messages, main-page weight/read/print asynchronous messages, and print diagnostics. These are the next migration groups.
+- Feature branch HEAD at this checkpoint: `3e92bde424b37ffced855a9c810837f8e640a7ca`. No push-triggered CI run was returned; native tests, both target builds and physical APPLICATION locale checks remain unverified.
