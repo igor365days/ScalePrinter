@@ -9,7 +9,7 @@ on:
       - "tests/native/**"
       - ".github/workflows/native-tests.yml"
   pull_request:
-    branches: [main, docs/scale-rs-operating-modes, docs/ecosystem-operating-model, ui/merge-selected-profile-editor]
+    branches: [main, docs/scale-rs-operating-modes, docs/ecosystem-operating-model, ui/merge-selected-profile-editor, feat/application-localization]
   workflow_dispatch:
 
 permissions:
