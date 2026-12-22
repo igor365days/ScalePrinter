@@ -27,9 +27,9 @@ assert.match(script, /timeoutPhase===1/,
   "manual request UI must distinguish missing ACK from missing response frame");
 assert.match(script, /rxBytes/,
   "manual request UI must expose received-byte diagnostics after timeout");
-assert.match(source, /По стабилизации веса/,
+assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_stable_short"\)/,
   "profile editor must use a user-facing stabilization label");
-assert.match(source, /По запросу/,
+assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_request_short"\)/,
   "profile editor must use a user-facing request label");
 assert.match(source, /input type='hidden' id='profile-framing' name='framing'/,
   "protocol framing must be hidden from ordinary profile editing");
@@ -67,6 +67,10 @@ async function execute(fetchImpl, triggerRequestTimeout = false) {
       getElementById: (id) => elements[id],
       addEventListener: () => {}
     },
+    commonTranslateKey: (key) => ({
+      "scaleprinter.weight.stable": "Стабильное показание",
+      "scaleprinter.weight.network_error": "Нет сетевого ответа от контроллера"
+    }[key] || key),
     fetch: async (url, options) => {
       requestSignal = options.signal;
       return fetchImpl(url, options);
