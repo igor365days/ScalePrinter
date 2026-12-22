@@ -230,3 +230,10 @@ Feature branch only; not merged into `main`. Branch `feat/application-localizati
 - A subsequent native run passed parser/config/stream/ZPL/print transport tests and the weight/profile/application UI tests, then exposed a stale build-contract test expecting the old CT pin `d761928...`. Updated that assertion to the localization integration CT pin `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
 - Latest source test changes are in progress for exact HEAD; no final native pass yet.
 - CT + APPLICATION integration run #207 is still building both targets; no firmware artifact has been verified or handed off yet. Do not install binaries from an unverified run.
+
+
+## Localization firmware build — validation checkpoint
+
+- Native suite PASS on ScalePrinter source SHA `3d3963bf17be4aa676125483285237fc166940c2` (workflow run #237, including parser/config/storage/stream/ZPL/print/UI/catalog/metadata/package tests).
+- Integration workflow uncovered two build composition issues: the shell continuation had doubled backslashes, and CT's catalog generator requires both `--output-cpp` and `--output-js`. Corrected the workflow to generate and stage both resources.
+- Latest workflow source checkpoint: `67351971f81a881470428a36bdbaa96e1e17fae6`. Native tests and two-target integration have been triggered again; integration is currently at Arduino ESP32 core installation. No firmware artifacts are ready yet.
