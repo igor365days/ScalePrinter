@@ -234,3 +234,13 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Fixed combined localization generation/staging in integration workflow: generator requires both C++ and JS output files, and the correct target is the workspace-root staged sketch directory.
 - Two-board integration run #213 is active at Arduino core installation for both targets. Continue monitoring; verify both OTA binaries, manifest, common source archive and checksums before handoff.
 - No firmware artifacts have yet been delivered. PR #16 remains unmerged.
+
+
+## Verified firmware handoff
+
+- Native suite PASS (run #239); integrated firmware builds PASS for ESP32-C3 and Classic ESP32; delivery package job PASS (run #213).
+- Complete delivery artifact ID `17556027995`; contains both OTA images, CT + APPLICATION source ZIP, manifest and SHA256SUMS.
+- All internal SHA256SUMS entries were verified against extracted package files. Outer package digest: `e8928e1318d92bc4094da58a4cfba265428b3196f9b5efa154b82460d6bdcebf`.
+- App SHA `a51c871fffb316de7ead9d41bf1aa4c42d88211d`; CT SHA `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
+- Build resource report: C3 80% flash, 56,760 B globals; Classic ESP32 74% flash, 66,360 B globals.
+- These are PR/dev binaries, not stable releases. Hardware flashing, runtime locale switching/persistence and printer/scale scenarios still require physical verification. PR #16 remains open and unmerged.
