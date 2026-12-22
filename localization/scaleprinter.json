@@ -83,9 +83,9 @@
       "ru": "Модель"
     },
     "scaleprinter.profile.mode": {
-      "en": "Operating mode",
-      "uk": "Режим роботи",
-      "ru": "Режим работы"
+      "en": "Mode",
+      "uk": "Режим",
+      "ru": "Режим"
     },
     "scaleprinter.profile.mode_stable": {
       "en": "By stable weight",
