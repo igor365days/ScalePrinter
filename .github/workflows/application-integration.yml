@@ -171,10 +171,8 @@ jobs:
             --catalog localization/ct.json \\
             --catalog ../ScalePrinter/localization/scaleprinter.json \\
             --locales en,uk,ru \\
-            --output-cpp projects/ct_transition_v0_1/ct_localization_catalog.h \\
-            --output-js projects/ct_transition_v0_1/ct_localization.js
-          cp projects/ct_transition_v0_1/ct_localization_catalog.h ../ScalePrinter/build-src/ct_transition_v0_1/ct_localization_catalog.h
-          cp projects/ct_transition_v0_1/ct_localization.js ../ScalePrinter/build-src/ct_transition_v0_1/ct_localization.js
+            --output-cpp projects/ct_transition_v0_1/ct_localization_generated.h
+          cp projects/ct_transition_v0_1/ct_localization_generated.h ../ScalePrinter/build-src/ct_transition_v0_1/ct_localization_generated.h
 
       - name: Generate APPLICATION metadata header and provenance manifest
         env:
