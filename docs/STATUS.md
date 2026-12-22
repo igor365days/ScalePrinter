@@ -221,3 +221,12 @@ Feature branch only; not merged into `main`. Branch `feat/application-localizati
 - The test now checks every literal `commonLocalizationTranslate("...")` key and browser `tr('...')` key found in those sources against `localization/scaleprinter.json`.
 - This is a test-coverage improvement only; no runtime or firmware behavior changed.
 - Test execution and CT integration builds remain pending. The branch has no PR; no merge/release performed.
+
+
+## Firmware delivery validation — 2026-12-22
+
+- Opened PR #16 (initially draft, then marked ready) solely to trigger the required CI gates and build artifacts; PR is not merged.
+- First native CI run exposed stale UI tests that asserted Russian literals in server-rendered HTML. Tests were changed to assert stable translation keys and locale-independent structure.
+- A subsequent native run passed parser/config/stream/ZPL/print transport tests and the weight/profile/application UI tests, then exposed a stale build-contract test expecting the old CT pin `d761928...`. Updated that assertion to the localization integration CT pin `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
+- Latest source test changes are in progress for exact HEAD; no final native pass yet.
+- CT + APPLICATION integration run #207 is still building both targets; no firmware artifact has been verified or handed off yet. Do not install binaries from an unverified run.
