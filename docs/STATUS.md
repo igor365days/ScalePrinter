@@ -202,3 +202,14 @@ The following is feature-branch work and is not part of `main` until an explicit
 - Dynamic values (HTTP status, error details, RX byte counts/last byte, filenames and product/template data) remain dynamic. Existing REQUEST protocol, action sequencing, polling intervals and diagnostic code ordering were not intentionally changed.
 - Validation status for this feature checkpoint: native test not yet executed; no integration CI result confirmed for this SHA; no physical locale check performed. Do not describe these as passed.
 - Remaining localization audit: catalog upload-stage explanations, fixed metadata labels, and any user-visible messages in other APPLICATION headers. Keep CT as sole owner of locale selection/runtime.
+
+
+## Localization feature branch checkpoint — 2026-12-22 (catalog/profile UI completion)
+
+Feature branch only; not merged into `main`. Branch `feat/application-localization`, checkpoint `a7c073771aad058d2d174f856f556233023c43b8`.
+
+- Localized catalog upload progress and stage/detail error explanations, catalog metadata, template-builder table labels/remove action, profile list actions and asynchronous profile feedback, and main-page mode labels.
+- Catalog contains 230 en/uk/ru messages. Static source scan: 70 unique C++ keys and 136 unique browser keys, zero missing keys. Placeholder parity and non-empty locale checks passed as static checks.
+- Preserved upload stage/detail codes, protocol/API values, routes, action sequencing, filenames and user/product/template/profile data. Printed label content is intentionally not translated.
+- Audited application implementation headers for other surfaced Russian strings; no additional user-facing UI literals were found. Remaining Russian transport diagnostic strings are serial/developer diagnostics; browser-facing diagnostics use the catalog.
+- Native tests have not been executed; no CI integration run is confirmed for this SHA; physical UI locale verification remains pending. Do not claim firmware or hardware acceptance.
