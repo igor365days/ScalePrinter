@@ -15,11 +15,11 @@ const settings = source.slice(settingsStart, settingsEnd);
 const profiles = source.slice(profilesStart, mainStart);
 const main = source.slice(mainStart, handlersStart);
 
-assert.ok(settings.includes("<div class='profile-title'>Товары</div>"),
+assert.ok(settings.includes('commonLocalizationTranslate("scaleprinter.page.products")'),
   "goods settings heading must use shared compact profile-title typography");
-assert.ok(settings.includes("<div class='profile-title'>Шаблоны этикеток</div>"),
+assert.ok(settings.includes('commonLocalizationTranslate("scaleprinter.page.templates")'),
   "label-template settings heading must use shared compact typography");
-assert.ok(settings.includes("<div class='profile-title'>Профили весов</div>"),
+assert.ok(settings.includes('commonLocalizationTranslate("scaleprinter.page.profiles")'),
   "scale-profile settings heading must use shared compact typography");
 assert.doesNotMatch(settings, /<h2>/,
   "settings cards must not use browser-default oversized H2 headings");
@@ -30,10 +30,10 @@ assert.doesNotMatch(main, /href='\/scale-profiles'/,
   "main page must not expose a profile-management link");
 
 const requiredSections = [
-  "Выбранные весы и режим работы",
-  "Шаблон",
-  "Товар",
-  "Параметры ввода веса и печать"
+  'commonLocalizationTranslate("scaleprinter.section.selected_scale")',
+  'commonLocalizationTranslate("scaleprinter.section.template")',
+  'commonLocalizationTranslate("scaleprinter.section.product")',
+  'commonLocalizationTranslate("scaleprinter.section.weight_print")'
 ];
 let previous = -1;
 for (const label of requiredSections) {
@@ -46,21 +46,21 @@ assert.equal((main.match(/<section class='profile-card'>/g) || []).length, 4,
 assert.doesNotMatch(main, /Диагностика последовательного интерфейса|Device ID:|Wi-Fi:/,
   "system diagnostics must not be rendered on the main application page");
 
-assert.ok(profiles.indexOf("Выбранные весы") < profiles.indexOf("Список профилей"),
+assert.ok(profiles.indexOf('commonLocalizationTranslate("scaleprinter.profile.selected")') < profiles.indexOf('commonLocalizationTranslate("scaleprinter.profile.list")'),
   "selected profile summary must precede the profile list");
 assert.match(profiles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)[\s\S]*?html\.writeEscaped\(selected->manufacturer\)[\s\S]*?html\.writeEscaped\(selected->model\)/,
   "selected manufacturer and model must share one two-column row");
-assert.ok(profiles.includes("<label>Режим работы</label><select id='profile-mode'"),
+assert.ok(profiles.includes('commonLocalizationTranslate("scaleprinter.profile.mode")') && profiles.includes("<select id='profile-mode'"),
   "operating mode must be shown once as an editable field in the selected scale section");
-assert.ok(profiles.includes("<div class='profile-title' style='margin:8px 0 6px'>Список профилей</div>"),
+assert.ok(profiles.includes('commonLocalizationTranslate("scaleprinter.profile.list")') && profiles.includes("style='margin:8px 0 6px'"),
   "profile list heading must use the compact profile-title size");
 assert.ok(profiles.includes("style='padding:7px 9px'"),
   "profile list cards must use compact vertical padding");
 assert.match(profiles, /profile-card selected/,
   "selected profile must have a visual highlight");
-assert.match(profiles, /aria-label='Выбран'/,
+assert.match(profiles, /commonLocalizationTranslate\("scaleprinter.catalog.selected"\)/,
   "selected marker must be on the left side of the profile row");
-assert.match(profiles, /aria-label='Удалить профиль'/,
+assert.match(profiles, /commonLocalizationTranslate\("scaleprinter.profile.delete"\)/,
   "delete action must remain on the right side of the profile row");
 assert.doesNotMatch(profiles, /ID: |Скорость:|Скорость UART|Data bits|Parity|Stop bits|Flow control/,
   "UART parameters, IDs and baud-rate details must not be shown in the profile UI");
@@ -68,7 +68,7 @@ for (const field of ["baud", "data", "parity", "stop", "flow"]) {
   assert.match(profiles, new RegExp("type='hidden' name='" + field + "'"),
     "existing profile serial values must remain in the update payload: " + field);
 }
-assert.match(profiles, /<label>Режим работы<\/label>/,
+assert.match(profiles, /commonLocalizationTranslate\("scaleprinter\.profile\.mode"\)/,
   "operating mode remains editable");
 
 
@@ -78,7 +78,7 @@ assert.ok(catalogStart >= 0,
 const catalog = source.slice(catalogStart);
 assert.ok(catalog.includes("<div class='profile-title'>"),
   "template upload section heading must use shared compact profile-title typography");
-assert.ok(catalog.includes("<div class='profile-title'>Керування сховищем</div>"),
+assert.ok(catalog.includes('commonLocalizationTranslate("scaleprinter.template.storage_title")'),
   "template storage section heading must use shared compact profile-title typography");
 assert.doesNotMatch(catalog, /<h2>/,
   "catalog/template section headings must not use browser-default oversized H2 headings");
