@@ -191,3 +191,14 @@ Localization implementation is proceeding in feature branch `feat/application-lo
 - Added native source coverage for browser `tr('group.key')` calls in addition to C++ literal-key calls. Static validation currently finds 70 C++ translation calls and 51 distinct browser translation keys; no missing catalog keys or locale placeholder mismatches.
 - Exact source checkpoint: `00dab766e70221f8b53507ec1f06bfadfe9a1aea` (test regex correction); subsequent docs commits may advance HEAD. No native test execution or integration CI run is confirmed. Main-page async weight/print feedback and printer diagnostic strings remain untranslated.
 - The browser catalog page still contains some hardcoded explanatory/error reason text in upload failure-stage mapping and metadata labels; continue the remaining migration without changing API/protocol values or dynamic product/template data.
+
+
+## Localization feature branch checkpoint — 2026-12-22
+
+The following is feature-branch work and is not part of `main` until an explicitly approved merge. Branch: `feat/application-localization`; code checkpoint: `5b9497c4e3ebdf59492d23f06040fb130da72686`.
+
+- Main-page browser messages migrated to CT localization API: authentication/session, HTTP/JSON/network failures, scale status, REQUEST ACK/frame/exchange diagnostics, manual read progress/results/timeouts, print progress/results/errors and print diagnostic display labels.
+- Application catalog: 180 en/uk/ru keys. Static scan: 57 distinct C++ translation keys and 96 distinct browser translation keys; no missing keys detected.
+- Dynamic values (HTTP status, error details, RX byte counts/last byte, filenames and product/template data) remain dynamic. Existing REQUEST protocol, action sequencing, polling intervals and diagnostic code ordering were not intentionally changed.
+- Validation status for this feature checkpoint: native test not yet executed; no integration CI result confirmed for this SHA; no physical locale check performed. Do not describe these as passed.
+- Remaining localization audit: catalog upload-stage explanations, fixed metadata labels, and any user-visible messages in other APPLICATION headers. Keep CT as sole owner of locale selection/runtime.
