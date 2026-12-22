@@ -63,3 +63,12 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Dynamic data (product/template names, profile manufacturer/model, product code and price) is not translated. HTML translations are escaped through `writeEscaped()`.
 - Remaining: browser-side catalog/upload/list statuses, template-clear asynchronous flow, main-page weight polling/read/print feedback, template builder, print diagnostics and remaining surfaced messages.
 - Exact source commit `dfa4cbdf189b67c98a8c54dba7babe4c89072972` has no returned CI run; validation remains pending.
+
+## Migration checkpoint — 2026-12-22 (template builder shell)
+
+- Added five catalog keys for template-builder title, introduction, ZPL file selection, template limit and back navigation; reused existing Generate JSON / Upload catalog / output placeholder keys.
+- Server-rendered template-builder shell now uses CT localization APIs and escaped output.
+- Catalog: 81 en/uk/ru keys. Binding source: 70 direct C++ translation calls; current static key scan reports zero missing keys.
+- Native catalog test now verifies that every direct literal-key `commonLocalizationTranslate()` call in `ct_application_binding.h` exists in the catalog.
+- Browser-side builder validation/status text remains untranslated, as do dynamic messages on catalog pages and main weight/print UI. Print diagnostic messages remain outstanding.
+- Exact checkpoint HEAD: `3e92bde424b37ffced855a9c810837f8e640a7ca`; no CI run or test execution is claimed.
