@@ -213,3 +213,11 @@ Feature branch only; not merged into `main`. Branch `feat/application-localizati
 - Preserved upload stage/detail codes, protocol/API values, routes, action sequencing, filenames and user/product/template/profile data. Printed label content is intentionally not translated.
 - Audited application implementation headers for other surfaced Russian strings; no additional user-facing UI literals were found. Remaining Russian transport diagnostic strings are serial/developer diagnostics; browser-facing diagnostics use the catalog.
 - Native tests have not been executed; no CI integration run is confirmed for this SHA; physical UI locale verification remains pending. Do not claim firmware or hardware acceptance.
+
+
+## Localization source-coverage test expansion — 2026-12-22
+
+- Expanded `tests/native/test_scaleprinter_localization_catalog.py` to scan all C/C++/INO/JS source files under `applications/scaleprinter`, rather than only `ct_application_binding.h`.
+- The test now checks every literal `commonLocalizationTranslate("...")` key and browser `tr('...')` key found in those sources against `localization/scaleprinter.json`.
+- This is a test-coverage improvement only; no runtime or firmware behavior changed.
+- Test execution and CT integration builds remain pending. The branch has no PR; no merge/release performed.
