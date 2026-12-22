@@ -165,3 +165,12 @@ Localization implementation is proceeding in feature branch `feat/application-lo
 - `appSettingsPage()` and the static/server-rendered text in `appScaleProfilesPage()` now use CT's `commonLocalizationTranslate()`; translated HTML text is emitted through `HtmlStreamWriter::writeEscaped()`. Existing product/model names and stored values are not translated.
 - Exact feature HEAD: `2cf96d9dac23ff9942a553b190b9ba69a7b4e012`. No CI run was returned for this push SHA. Firmware/native validation remains pending; main page, catalog/template pages, builder, browser-side dynamic strings and print diagnostics remain to migrate.
 - No PR merge or stable release has occurred.
+
+
+## APPLICATION localization progress — 2026-12-22 (continued)
+
+- Migrated static/server-rendered strings on the main ScalePrinter page and product/template catalog page shells, in addition to the previously migrated settings and scale-profile pages.
+- Catalog now contains 76 en/uk/ru keys. A source consistency scan found 60 `commonLocalizationTranslate()` calls in `ct_application_binding.h`; all resolve to declared catalog keys.
+- Main-page profile manufacturer/model names, selected product/template names, product code and price remain dynamic data; only fixed UI labels are translated. Translated HTML is emitted with escaping.
+- Catalog page upload form headings/help/actions and template-storage clear text are translated. Browser-side upload/catalog status strings and asynchronous messages remain to migrate.
+- Exact source commit: `dfa4cbdf189b67c98a8c54dba7babe4c89072972`. No workflow run was returned for this push SHA; tests/builds are not yet validated.
