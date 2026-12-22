@@ -966,14 +966,14 @@ inline void appTemplateBuilderPage()
 {
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, "Конструктор шаблонов");
-    html += "<h1>Сформировать шаблон</h1>";
-    html += "<p>Добавьте ZPL-файлы. Для каждой этикетки укажите размеры в миллиметрах. JSON будет сформирован в браузере. PNG/JPEG автоматически уменьшаются до JPEG не более 32 КБ, чтобы помещаться в файловую систему контроллера.</p>";
-    html += "<section class='profile-card'><label for='builder-files'>Файлы ZPL (можно выбрать несколько)</label><input id='builder-files' type='file' accept='.zpl' multiple><p class='profile-meta'>Максимум 10 шаблонов.</p></section>";
+    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.template.builder.title"));
+    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.title")); html += "</h1>";
+    html += "<p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.intro")); html += "</p>";
+    html += "<section class='profile-card'><label for='builder-files'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.files")); html += "</label><input id='builder-files' type='file' accept='.zpl' multiple><p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.limit")); html += "</p></section>";
     html += "<div style='overflow-x:auto'><table id='builder-table'><thead><tr><th>ZPL-файл</th><th>ID</th><th>Название</th><th>Ширина, мм</th><th>Высота, мм</th><th>Описание</th><th>Preview</th><th></th></tr></thead><tbody></tbody></table></div>";
-    html += "<p><button id='builder-json' type='button'>Сформировать JSON</button> <button id='builder-upload' type='button' disabled>Загрузить каталог в контроллер</button></p>";
-    html += "<textarea id='builder-output' rows='12' style='width:100%;font-family:monospace' readonly placeholder='Здесь появится JSON каталога'></textarea>";
-    html += "<div id='builder-status' class='info' aria-live='polite'></div><p><a class='button' href='/templates'>Назад к шаблонам</a></p>";
+    html += "<p><button id='builder-json' type='button'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.generate_json")); html += "</button> <button id='builder-upload' type='button' disabled>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.upload")); html += "</button></p>";
+    html += "<textarea id='builder-output' rows='12' style='width:100%;font-family:monospace' readonly placeholder='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.output_placeholder")); html += "'></textarea>";
+    html += "<div id='builder-status' class='info' aria-live='polite'></div><p><a class='button' href='/templates'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back_templates")); html += "</a></p>";
     html += "<style>#builder-table{width:100%;border-collapse:collapse}#builder-table th,#builder-table td{padding:6px;border-bottom:1px solid #d8dee8;text-align:left}#builder-table input{min-width:85px;max-width:150px}#builder-table .file-name{overflow-wrap:anywhere;min-width:120px}</style>";
     html += R"HTML(<script>
 (function(){
@@ -1214,7 +1214,7 @@ inline void appWebPage()
 
     html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.product")); html += "</div>";
     if (const scaleprinter::ProductRecord* product = scaleprinter::getSelectedProductRecord()) {
-        html += "<div class='profile-meta'>Выбран: ";
+        html += "<div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.selected")); html += ": ";
         html.writeEscaped(product->name);
         html += " | "; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.code_label")); html += " ";
         html.writeEscaped(product->productCode);
