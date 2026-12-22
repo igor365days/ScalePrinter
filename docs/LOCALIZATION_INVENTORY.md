@@ -1,45 +1,47 @@
 # ScalePrinter localization inventory
 
-Status: read-only source inventory; no application behavior changed.
+Status: active migration inventory. The application catalog is `localization/scaleprinter.json`; namespace `scaleprinter.*`; locales `en`, `uk`, `ru`.
 
-Inventory basis:
-- ScalePrinter `main` at `da5bb5d2966cf7fe8513b4cfe8d916f20f46b6ff`.
-- CT localization standard now on CT `main`; implementation candidate remains CT `ef6a211db682dfa9d0b61961cea861279f370471` (PR #43), validated by PR #44 but not merged.
-- Application sources inspected: all files under `applications/scaleprinter/`, with detailed user-facing string review in `ct_application_binding.h`, `scaleprinter_application.h`, and `scaleprinter_printer_transport.h`.
+## Ownership and exclusions
 
-## User-facing migration groups
+CT owns locale selection, persistence, runtime, API and generated resource composition. ScalePrinter owns only its catalog and application-specific user-facing strings. Use `commonLocalizationTranslate("scaleprinter.…")` in C++ and `commonTranslateKey("scaleprinter.…")` in browser code. Never add an APPLICATION language selector, NVS key, locale cache or translation runtime.
 
-| Group | Primary source | Coverage |
+Do not translate product data, profile/user-entered manufacturer and model names, template names, filenames, protocol values, enum values, route paths, JSON/API keys, error codes, serial tokens, ZPL identifiers or stored configuration values. CT-owned pages and generic system messages remain CT's responsibility.
+
+Browser text must use `textContent`, form values or text nodes; never inject translated or user data through `innerHTML`. Server-rendered HTML must escape translated text and dynamic values. Catalog lookup does not perform HTML escaping or placeholder substitution. Use bounded named-placeholder substitution; never pass catalog text as a printf format string.
+
+## Source inventory
+
+| Source | User-facing content to migrate | Exclusions / notes |
 |---|---|---|
-| Main page | `ct_application_binding.h` | Selected scale/profile and mode, template/product selection, live weight, manual weight, scale read, print action and results |
-| Settings navigation | `ct_application_binding.h` | Settings page, product/template/profile sections and navigation |
-| Scale profiles | `ct_application_binding.h` | Selected profile, manufacturer/model labels, operating mode, save, select/delete/add actions, empty/error states and asynchronous operation feedback |
-| Product catalog | `ct_application_binding.h` | Page headings, upload instructions, file validation, upload progress/results, product details, selected marker, empty/error states |
-| Template catalog | `ct_application_binding.h` | Page headings, upload instructions, template clearing confirmation/results, preview status, empty/error states |
-| Template builder | `ct_application_binding.h` | File selection, table headings, validation, preview generation, JSON generation, upload progress/results |
-| Print diagnostics | `scaleprinter_printer_transport.h` | User-readable print diagnostic messages, including file, ZPL, TCP and command failures |
-| Dynamic browser feedback | `ct_application_binding.h` | Weight polling, request timeout/ACK/frame errors, session/network/HTTP errors, asynchronous print and catalog outcomes |
+| `applications/scaleprinter/ct_application_binding.h` | Generated page headings, descriptions, labels, buttons, helper text, empty states, upload progress/errors, profile editor/list actions, weight status, request diagnostics, print status, browser alert/confirm, asynchronous action results, server-side HTTP messages | Preserve routes, action names, JSON fields, status/error codes, filenames/extensions, profile IDs, product/template data and machine values |
+| `applications/scaleprinter/scaleprinter_printer_transport.h` | `printDiagnosticText()` messages displayed by print-result UI | Preserve `PrintDiagnostic` enum ordering/values, ZPL form identifiers and diagnostic codes |
+| `applications/scaleprinter/scaleprinter_application.h` | Only messages explicitly surfaced to users | Serial trace tokens, protocol state names and structured log prefixes are not UI strings |
+| `applications/scaleprinter/scaleprinter_print_command.h` | Human-facing print-label literals only if they are fixed application labels | Do not translate stored template contents or product data |
+| Other `applications/scaleprinter/*.h` | Inspect for HTTP response text or diagnostics surfaced in UI | Internal comments, identifiers and protocol constants are excluded |
+| CT-owned pages/resources | None | CT owns locale selector, authentication, generic status and common UI |
 
-## Non-localized content — preserve
+## Migration groups in ct_application_binding.h
 
-- Protocol and machine values: action names, route paths, query names, JSON property names, enum values, upload stages, diagnostic codes, HTTP status values and content types.
-- Engineering diagnostics: Serial log prefixes/tokens, request-state names, UART/TCP diagnostic tokens and internal save-stage identifiers.
-- User data: product names/codes/prices, template names/IDs, manufacturer/model values, file names and preview names.
-- Technical identifiers and units remain data; localize only surrounding human-readable labels and messages.
+1. Startup/storage and catalog persistence diagnostics.
+2. Print preconditions, command-build and connection-setting errors.
+3. Product/template catalog pages, upload forms, progress and validation errors.
+4. Template storage clear confirmation and asynchronous completion/error states.
+5. Application settings landing page and links.
+6. Template builder: explanatory text, field labels, limits, JSON generation and upload status.
+7. Scale profile page: editor labels, operating modes, save/select/delete/add actions, empty/error states and operation feedback.
+8. Main ScalePrinter page: selected scale/template/product summaries, weight display, manual entry, read action and print result.
+9. Browser-side weight polling and request-mode diagnostics, authentication/session errors and network/JSON failures.
+10. Browser-side action polling, command rejection, timeout and completion messages.
 
-## Implementation constraints
+Dynamic messages must use named placeholders in the catalog and bounded substitution at the call site. Preserve existing HTML escaping and response schemas.
 
-- All current user-facing strings are concentrated in the application binding's server-rendered HTML and embedded browser JavaScript, plus the print diagnostic mapping.
-- Browser feedback currently assigns text with `textContent`; preserve that safe DOM behavior when replacing literals with `commonTranslateKey()`.
-- Server-rendered HTML must escape translated strings and dynamic values. The CT lookup API does not perform HTML escaping or placeholder substitution.
-- The browser script currently contains many dynamic messages and error branches. Migrate these as part of their owning page group; do not translate machine-readable response contracts.
-- Product/template metadata fields are not automatically UI labels. Preserve user-provided catalog content and localize only fixed labels such as ID, composition, dimensions and preview status.
-- No catalog, source migration, CT pin change, or integration workflow change has been made in this inventory checkpoint.
+## Completion criteria
 
-## Next implementation steps
-
-1. Add `localization/scaleprinter.json` with namespace `scaleprinter`, locales `en,uk,ru`, and stable keys for the groups above.
-2. Add catalog schema/placeholder tests and a source-coverage check.
-3. Migrate one UI group at a time, starting with settings/profile UI, then main weight/print UI, then catalogs and template builder.
-4. Add the CT generator to the existing temporary staging workflow, using the immutable CT candidate SHA. Keep the production default CT pin unchanged until candidate validation and approval.
-5. Run native tests and two-board integration builds; inspect generated resources and delivery manifest.
+- Every user-visible APPLICATION string in the inventory maps to a stable `scaleprinter.*` key.
+- All three locales have non-empty values for every key.
+- CT generator validates CT + APPLICATION catalogs together for `en,uk,ru`.
+- Native tests validate duplicate JSON properties, schema, namespace, locale set, placeholder parity and source coverage.
+- C++ and browser UI use CT APIs and CT-selected locale only.
+- Both Classic ESP32 and ESP32-C3 integration builds pass against exact CT SHA `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
+- Physical UI check covers all three locales on both boards; CI compilation is not physical acceptance.
