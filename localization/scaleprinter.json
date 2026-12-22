@@ -371,6 +371,21 @@
       "en": "Manage scale profiles",
       "uk": "Налаштування профілів ваг",
       "ru": "Настройка профилей весов."
+    },
+    "scaleprinter.template.storage_title": {
+      "en": "Template storage",
+      "uk": "Керування сховищем",
+      "ru": "Управление хранилищем"
+    },
+    "scaleprinter.template.storage_clear": {
+      "en": "Clear template storage",
+      "uk": "Повністю очистити сховище шаблонів",
+      "ru": "Полностью очистить хранилище шаблонов"
+    },
+    "scaleprinter.template.storage_clear_help": {
+      "en": "This removes all templates, related ZPL files and images, and resets the selected template.",
+      "uk": "Буде видалено всі шаблони, пов’язані файли ZPL і зображення, а також скинуто вибраний шаблон.",
+      "ru": "Будут удалены все шаблоны, связанные файлы ZPL и изображения, а также сброшен выбранный шаблон."
     }
   }
 }
