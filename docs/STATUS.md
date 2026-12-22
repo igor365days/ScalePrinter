@@ -244,3 +244,14 @@ Feature branch only; not merged into `main`. Branch `feat/application-localizati
 - Native tests PASS on exact ScalePrinter SHA `a51c871fffb316de7ead9d41bf1aa4c42d88211d` (workflow run #239).
 - Integration workflow now generates both CT localization outputs and copies them to the actual staged sketch directory at workspace root; prior runs exposed and fixed incorrect output requirements and copy destination.
 - Two-target integration run #213 is active on exact SHA `a51c871fffb316de7ead9d41bf1aa4c42d88211d`; both jobs are currently installing Espressif Arduino core 3.3.12. Firmware compilation and delivery packaging have not yet started. No binary is ready for installation.
+
+
+## Firmware delivery — verified
+
+- Integration workflow #213 completed successfully for ESP32-C3 and Classic ESP32; packaging job succeeded.
+- Native test workflow #239 passed on ScalePrinter application SHA `a51c871fffb316de7ead9d41bf1aa4c42d88211d`.
+- Delivered complete artifact: `scaleprinter-complete-delivery-a51c871fffb316de7ead9d41bf1aa4c42d88211d`, GitHub artifact ID `17556027995`.
+- Downloaded package and verified all four SHA256SUMS entries: both OTA images, source archive and manifest. Outer ZIP SHA-256: `e8928e1318d92bc4094da58a4cfba265428b3196f9b5efa154b82460d6bdcebf`.
+- CT pin: `c641039f4c81f65dc463746ce0cf2486802a7b9e`; ESP32 Arduino core 3.3.12; partition `min_spiffs`.
+- Compile resource report: ESP32-C3 flash 80%, globals 56,760 B (17%); Classic ESP32 flash 74%, globals 66,360 B (20%).
+- Build artifacts are PR/dev builds, not stable releases. No physical runtime test or hardware installation has been performed. PR #16 remains unmerged.
