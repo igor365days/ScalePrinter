@@ -158,3 +158,12 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - The 28 C++ translation calls currently present in `ct_application_binding.h` all resolve to catalog keys. This is a static consistency check, not a firmware build.
 - Next: migrate main page, products/templates pages, template builder and browser-side asynchronous messages/print diagnostics. Add meaningful source coverage, then run native tests and CT integration builds for Classic ESP32 and ESP32-C3 on exact HEAD. Verify runtime locale switching in the APPLICATION UI physically.
 - No CI run was returned for exact HEAD `2cf96d9dac23ff9942a553b190b9ba69a7b4e012`; do not claim validation passed. No PR merge or stable release without explicit approval.
+
+
+## Localization continuation — 2026-12-22 (second checkpoint)
+
+- Feature branch `feat/application-localization`; latest implementation commit `dfa4cbdf189b67c98a8c54dba7babe4c89072972`.
+- Static UI migration now includes settings, scale profiles, main ScalePrinter page and product/template catalog page shells.
+- Catalog has 76 en/uk/ru keys. Static scan: 60 C++ translation calls in `ct_application_binding.h`, zero missing catalog keys.
+- Browser-side dynamic text in catalog upload/list logic, template storage actions, main weight polling and print-result handling remains untranslated. Template builder and print diagnostic transport messages also remain.
+- No CI run was returned for the exact source commit. Run native tests and both CT integration targets after the next coherent migration batch; do not infer build success from static key matching.
