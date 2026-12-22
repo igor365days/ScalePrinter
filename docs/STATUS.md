@@ -155,3 +155,13 @@ BIN must be the OTA application image, not merged/full-flash. Never label a PR/d
 
 
 Localization implementation is proceeding in feature branch `feat/application-localization`; no merge or stable release has been performed.
+
+
+## APPLICATION localization progress — 2026-12-22
+
+- CT localization runtime/generator is merged in CT main at `c641039f4c81f65dc463746ce0cf2486802a7b9e`; ScalePrinter feature branch pins this exact revision in its integration workflow.
+- Feature branch `feat/application-localization` now stages the generated combined CT + ScalePrinter catalog as `ct_localization_generated.h`.
+- Application catalog `localization/scaleprinter.json` declares en/uk/ru and currently contains 73 keys. Catalog validation checks duplicate JSON properties, schema, namespace, locales, non-empty values and placeholder parity.
+- `appSettingsPage()` and the static/server-rendered text in `appScaleProfilesPage()` now use CT's `commonLocalizationTranslate()`; translated HTML text is emitted through `HtmlStreamWriter::writeEscaped()`. Existing product/model names and stored values are not translated.
+- Exact feature HEAD: `2cf96d9dac23ff9942a553b190b9ba69a7b4e012`. No CI run was returned for this push SHA. Firmware/native validation remains pending; main page, catalog/template pages, builder, browser-side dynamic strings and print diagnostics remain to migrate.
+- No PR merge or stable release has occurred.
