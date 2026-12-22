@@ -9,7 +9,7 @@ on:
         default: "c641039f4c81f65dc463746ce0cf2486802a7b9e"
         type: string
   pull_request:
-    branches: [main, docs/scale-rs-operating-modes, ui/merge-selected-profile-editor]
+    branches: [main, docs/scale-rs-operating-modes, ui/merge-selected-profile-editor, feat/application-localization]
     paths:
       - "applications/scaleprinter/**"
       - "tools/**"
