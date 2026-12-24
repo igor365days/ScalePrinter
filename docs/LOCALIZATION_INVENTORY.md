@@ -150,3 +150,10 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Added two translations: `scaleprinter.file.choose`, `scaleprinter.file.none`.
 - Browser locale switching: CT currently handles `data-submit-on-change` with an unguarded form submit. Created CT PR #50 to serialize submissions and prevent rapid locale changes from racing. This candidate is separate and not yet integrated into the ScalePrinter firmware.
 - Need rerun native suite/integration and physically check all three reported behaviors.
+
+
+## Corrective UI validation update — 2026-12-24
+
+- Native suite PASS on application HEAD `9462aa30b58c3ccbb2e66efeb2752c81b7465765`, run #51558132610; new static assertions for the custom file picker and bounded catalog cards are included.
+- CT PR #50 locale-submit guard candidate `319610da135e6134d066dfa832a0b52bf8d4f560`: CT localization validation passed. CT + ScalePrinter integration remains in progress.
+- ScalePrinter integration for this branch is still compiling both target builds with the currently pinned CT base SHA, without the candidate race guard.
