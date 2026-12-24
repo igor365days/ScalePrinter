@@ -294,7 +294,8 @@ inline bool handleScaleProfileEditorAction(ScaleProfileSet& set,
         return makePresetScaleProfile(id, static_cast<ScaleProfileId>(value), profile) &&
                addScaleProfile(set, profile) && selectScaleProfile(set, id);
     }
-    if (strcmp(action, "profile-mode") == 0) return profileEditorSetMode(set, payload, length);\n    if (strcmp(action, "profile-update") == 0) return profileEditorUpdate(set, payload, length);
+    if (strcmp(action, "profile-mode") == 0) return profileEditorSetMode(set, payload, length);
+    if (strcmp(action, "profile-update") == 0) return profileEditorUpdate(set, payload, length);
     return strcmp(action, "profile-set") == 0 && profileEditorSet(set, payload, length);
 }
 
