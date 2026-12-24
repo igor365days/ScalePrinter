@@ -270,3 +270,11 @@ ScalePrinter changes committed:
 - Added native UI structure assertions for the picker and list constraints.
 - Locale-switch race investigation found the CT delegated change handler submits every change immediately without an in-flight guard. A separate CT PR #50 adds a one-submit guard; it is not merged or yet pinned by this APPLICATION build.
 - Native and integration CI for the current corrective ScalePrinter HEAD is pending. The earlier successful binaries do not contain these corrections.
+
+
+## Corrective UI validation update — 2026-12-24
+
+- ScalePrinter native tests PASS on HEAD `9462aa30b58c3ccbb2e66efeb2752c81b7465765` (run #51558132610). This includes the new catalog layout/file-picker structure assertions.
+- CT locale-submit guard candidate is in PR #50 at `319610da135e6134d066dfa832a0b52bf8d4f560`. CT localization validation PASS on this exact candidate; CT + ScalePrinter two-board integration remains in progress.
+- ScalePrinter integration for the current application HEAD remains in progress. It still pins CT `c641039...`, so it does not yet include the candidate locale-submit guard.
+- Do not deliver these corrective builds until the application integration matrix and the CT candidate integration have passed. Physical retest remains required.
