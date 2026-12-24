@@ -244,3 +244,11 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - App SHA `a51c871fffb316de7ead9d41bf1aa4c42d88211d`; CT SHA `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
 - Build resource report: C3 80% flash, 56,760 B globals; Classic ESP32 74% flash, 66,360 B globals.
 - These are PR/dev binaries, not stable releases. Hardware flashing, runtime locale switching/persistence and printer/scale scenarios still require physical verification. PR #16 remains open and unmerged.
+
+
+## User-reported UI corrections — 2026-12-24
+
+- User tested localization firmware and reported product-list width overflow, inconsistent native file input presentation, and intermittent language switching.
+- ScalePrinter branch fixes: bounded catalog list/card layout; CT-style catalog file picker and selected filename feedback; native source assertions added.
+- CT locale selector race: unguarded delegated change handler submits every change. Candidate fix in CT PR #50 (`2680fedda2959ef3254251138ff414d345f1f113`) adds an in-flight guard; do not update application CT pin until CT PR is validated/merged and an exact approved SHA is available.
+- Earlier firmware artifacts are stale for these corrections. Rebuild both boards on the current branch after CI validation; physical retest is required.
