@@ -323,3 +323,12 @@ This section supersedes the earlier pending statements above.
 - Source ZIP SHA-256: `1d04b0c1e62c509bef9a35366d5de7c92a10dfd046488515d7a61b48b7316e98`.
 - Compile-time resource profile: C3 80% flash / 56,760 B globals; Classic ESP32 74% flash / 66,360 B globals.
 - Physical retest of this exact localized firmware has not yet been performed. CI compile/package success is not physical acceptance. In particular, verify product list centering/width, native file-picker presentation, and locale switching/persistence on both boards, then recheck scale/printer workflows as appropriate.
+
+
+## User-confirmed UI correction — physical check (2026-12-24)
+
+- User confirmed that the outstanding UI corrections have been applied and provided a screenshot from the running ScalePrinter page `/products` on controller firmware CT v1.1.0 + ScalePrinter v0.1.0-dev.
+- Screenshot confirms the Russian locale is active, the product catalog page renders inside the centered CT content area, the upload panel and record-count strip are correctly placed, product cards remain within the catalog column, and the selected product is visibly highlighted. The screenshot shows 10 catalog records.
+- Treat the reported UI corrections as implemented and visually accepted by the user. The screenshot directly evidences the Russian `/products` layout only; it does not independently prove every locale/board combination or all scale/printer workflows.
+- Latest source before this checkpoint: `936fdc907fd287c41677f92969a54b33844ec330`. Native tests PASS (run #239); integration PASS on ESP32-C3, Classic ESP32 and package validation (run #239): https://github.com/igor365days/ScalePrinter/actions/runs/51576223976
+- PR #16 remains open/unmerged. No stable release was created.
