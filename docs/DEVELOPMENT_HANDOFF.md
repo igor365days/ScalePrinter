@@ -313,3 +313,14 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Latest branch HEAD `f224a9d76efdefd0cdf2d00832f902f4c73573e5`: native PASS run #51577769204; CT + APPLICATION integration PASS run #51577769265, including Classic ESP32, ESP32-C3 and package validation.
 - Firmware payload remains the previously validated artifact built from application SHA `b2df920f9ab03833d184da68f8279b46ae7c2a5d`; later commits in this checkpoint only update documentation. PR #16 is open/unmerged. Do not merge or publish stable without explicit approval.
 - Localization work is complete; proceed to the next reported issue as a separate task.
+
+
+## Scale profile mode-save correction — 2026-12-24
+
+- Root cause: old profile form submitted hidden serial/protocol fields. The browser serialized `ScaleStopBits::ONE` as enum value 0, but the legacy profile-update parser expected 1..2; complete update rejected and save never started.
+- Web form now sends only `ID|mode` via `profile-mode`. APPLICATION resolves dependent settings atomically: PR-II REQUEST => PR-II parser + 15-byte request framing; STABLE derives known framing from parser (PR-II three-line middle-weight, DB-H/DBII-E CRLF line). Unsupported/unknown combinations are rejected rather than guessed. Other serial parameters remain profile-owned and unchanged.
+- UI no longer includes hidden parser/baud/data/parity/stop/flow/framing fields; unsupported modes are disabled.
+- Added native regression coverage for the exact legacy stop-bit payload rejection, mode-only request, auto parser/framing mapping, unsupported combinations, and storage/reload.
+- Updated `docs/SCALEPRINTER_PROFILE_EDITOR.md`.
+- Native tests PASS on `fb5921735ae2105794d2d14513cd9d0fe4bd7df6` (run #51581568451). Integration run #51581568470 is pending both boards/package. Await final CI before delivering firmware.
+- Physical check of the new mode-save behavior is still required after installing the replacement firmware; previous localization/UI acceptance is unaffected.
