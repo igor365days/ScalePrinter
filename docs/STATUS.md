@@ -332,3 +332,12 @@ This section supersedes the earlier pending statements above.
 - Treat the reported UI corrections as implemented and visually accepted by the user. The screenshot directly evidences the Russian `/products` layout only; it does not independently prove every locale/board combination or all scale/printer workflows.
 - Latest source before this checkpoint: `936fdc907fd287c41677f92969a54b33844ec330`. Native tests PASS (run #239); integration PASS on ESP32-C3, Classic ESP32 and package validation (run #239): https://github.com/igor365days/ScalePrinter/actions/runs/51576223976
 - PR #16 remains open/unmerged. No stable release was created.
+
+
+## Localization task — physical verification complete (user-confirmed, 2026-12-24)
+
+- User explicitly confirms physical verification is complete for all three UI locales (English, Ukrainian, Russian) on both supported boards (Classic ESP32 and ESP32-C3). This supersedes the earlier limitation that only the Russian products-page screenshot was directly visible in the conversation.
+- User confirms the previously reported UI issues are corrected and the localization/UI work is accepted. Record the full locale × board physical verification matrix as USER-VERIFIED; do not leave it listed as pending.
+- Latest branch HEAD: `f224a9d76efdefd0cdf2d00832f902f4c73573e5`. Native tests PASS run #51577769204; APPLICATION integration PASS run #51577769265 (both targets and delivery package). CI links: https://github.com/igor365days/ScalePrinter/actions/runs/51577769204 and https://github.com/igor365days/ScalePrinter/actions/runs/51577769265.
+- Firmware artifact from validated application source `b2df920f9ab03833d184da68f8279b46ae7c2a5d` remains the delivery package recorded above; documentation-only commits after that do not change firmware contents. PR #16 remains open and unmerged; stable release not created.
+- Localization implementation and physical verification are complete. Remaining release-management action is intentionally separate: merge/close PR and publish stable release only with explicit user authorization.
