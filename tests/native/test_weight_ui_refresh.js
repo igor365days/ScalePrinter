@@ -43,7 +43,7 @@ assert.doesNotMatch(source, /Parser:|Framing:/,
   "profile cards must not reveal internal parser or framing fields");
 assert.doesNotMatch(source, /Формат обмена/,
   "profile editor must not mention internal frame-format concepts");
-assert.match(source, /send\('profile-mode',edit\.dataset\.profileId\+'\\|'\+mode\.value\)/,
+assert.ok(source.includes("send('profile-mode',edit.dataset.profileId+'|'+mode.value)"),
   "mode-only action must send only profile ID and selected mode");
 assert.match(source, /profileEditorSetMode/,
   "APPLICATION must resolve dependent protocol settings from mode");
