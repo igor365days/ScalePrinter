@@ -53,4 +53,7 @@ assert.match(modeTransition, /applicationProfiles\.profiles\[[\s\S]*?previousMod
 assert.match(profileAction, /if \(!scaleprinter::saveProfiles\(\)\)[\s\S]*?stopUart\(\)[\s\S]*?loadProfiles\(\)[\s\S]*?applySelectedProfileConfig\(\)/,
   "failed persistence must stop the temporary mode and restore the committed profile");
 
+assert.match(profileAction, /if \(uartWasRunning && !scaleprinter::stopUart\(\)\)[\s\S]*?const bool restored = scaleprinter::startUart\(\)/,
+  "a rejected UART release must attempt to restore the previously active configuration");
+
 process.stdout.write("Profile REQUEST UI tests: PASS\n");
