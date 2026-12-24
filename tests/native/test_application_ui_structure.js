@@ -83,7 +83,7 @@ assert.ok(catalog.includes('commonLocalizationTranslate("scaleprinter.template.s
 assert.doesNotMatch(catalog, /<h2>/,
   "catalog/template section headings must not use browser-default oversized H2 headings");
 const storageIf = catalog.indexOf("if (!products) {", catalog.indexOf("scaleprinter.product.loading"));
-const catalogList = catalog.indexOf("html += \"<div id='catalog-list'\"", storageIf);
+const catalogList = catalog.indexOf("id='catalog-list'", storageIf);
 assert.ok(storageIf >= 0 && catalogList > storageIf,
   "template storage block must precede the product list");
 const storageBlock = catalog.slice(storageIf, catalogList);
