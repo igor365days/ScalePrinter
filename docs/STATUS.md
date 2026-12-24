@@ -255,3 +255,18 @@ Feature branch only; not merged into `main`. Branch `feat/application-localizati
 - CT pin: `c641039f4c81f65dc463746ce0cf2486802a7b9e`; ESP32 Arduino core 3.3.12; partition `min_spiffs`.
 - Compile resource report: ESP32-C3 flash 80%, globals 56,760 B (17%); Classic ESP32 flash 74%, globals 66,360 B (20%).
 - Build artifacts are PR/dev builds, not stable releases. No physical runtime test or hardware installation has been performed. PR #16 remains unmerged.
+
+
+## Physical UI feedback — corrective iteration (2026-12-24)
+
+User-reported issues on the localization firmware:
+1. Product list expands outside the centered application content.
+2. Native file chooser text/button presentation is inconsistent with the CT OTA picker.
+3. Locale switching sometimes appears not to apply until repeated.
+
+ScalePrinter changes committed:
+- Added the CT-style custom file picker pattern for catalog uploads, with localized choose/no-file labels and selected filename feedback.
+- Constrained catalog list/cards to the content width; flex children can shrink and long product fields wrap.
+- Added native UI structure assertions for the picker and list constraints.
+- Locale-switch race investigation found the CT delegated change handler submits every change immediately without an in-flight guard. A separate CT PR #50 adds a one-submit guard; it is not merged or yet pinned by this APPLICATION build.
+- Native and integration CI for the current corrective ScalePrinter HEAD is pending. The earlier successful binaries do not contain these corrections.
