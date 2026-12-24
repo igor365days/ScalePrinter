@@ -1097,7 +1097,7 @@ inline void appScaleProfilesPage()
             html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_stable")); html += "</option><option value='2'";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST) html += " selected";
             html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_request")); html += "</option></select>";
-            html += "'><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.save_changes")); html += "</button></form>";
+            html += "<button type='submit'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.save_changes")); html += "</button></form>";
         } else {
             html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.selected")); html += "</div><div class='warning'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.not_selected")); html += "</div></section>";
         }
