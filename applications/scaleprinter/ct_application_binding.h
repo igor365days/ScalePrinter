@@ -1091,10 +1091,18 @@ inline void appScaleProfilesPage()
             html += "'></div><div><label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.model")); html += "</label><input name='model' maxlength='23' required value='";
             html.writeEscaped(selected->model);
             html += "'></div></div>";
+            const bool stableModeSupported =
+                selected->parser == scaleprinter::ParserId::PRII ||
+                selected->parser == scaleprinter::ParserId::DBH ||
+                selected->parser == scaleprinter::ParserId::DBIIE;
+            const bool requestModeSupported =
+                selected->parser == scaleprinter::ParserId::PRII;
             html += "<label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode")); html += "</label><select id='profile-mode' name='mode'>";
             html += "<option value='1'";
+            if (!stableModeSupported) html += " disabled";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::STABLE) html += " selected";
             html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_stable")); html += "</option><option value='2'";
+            if (!requestModeSupported) html += " disabled";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST) html += " selected";
             html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_request")); html += "</option></select>";
             html += "<button type='submit'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.save_changes")); html += "</button></form>";
