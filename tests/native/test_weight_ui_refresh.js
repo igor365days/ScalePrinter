@@ -20,7 +20,7 @@ assert.ok(match, "live weight script must remain a single valid C++ string liter
 const htmlScript = JSON.parse(match[1]);
 const script = htmlScript.slice("<script>".length, -"</script>".length);
 assert.match(source, /id='scale-read-button'/,
-  "request-mode profile must render a manual scale-read button");
+  "all profile modes must render a manual scale-read button");
 assert.match(script, /action:'scale-read'/,
   "manual scale-read button must submit the existing APPLICATION action");
 assert.match(script, /requestState===5/,
@@ -36,10 +36,7 @@ const readHandler = script.slice(
   script.indexOf("document.addEventListener('click',async e=>")
 );
 assert.ok(readHandler.length > 0, "manual request handler must remain present");
-assert.match(readHandler, /setTimeout\(\(\)=>\{requestInProgress=false;readButton\.disabled=false;\},1000\)/,
-  "manual request button must be re-enabled after one second regardless of scale response");
-assert.doesNotMatch(readHandler, /action-status|for\(let i=0;i<120/,
-  "manual request handler must not wait for the scale response or worker timeout");
+assert.doesNotMatch(readHandler, /requestInProgress|readButton\\.disabled\\s*=\\s*true|setTimeout/, "manual read button has no lockout or response timeout");
 assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_stable_short"\)/,
   "profile editor must use a user-facing stabilization label");
 assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_request_short"\)/,
