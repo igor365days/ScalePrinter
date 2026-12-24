@@ -141,3 +141,12 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - All four internal checksums were verified after downloading the package. Application source SHA: `a51c871fffb316de7ead9d41bf1aa4c42d88211d`; CT SHA: `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
 - Compile profile: ESP32-C3 80% flash / 56,760 B globals; Classic ESP32 74% flash / 66,360 B globals.
 - Physical UI/locale checks on actual boards remain outstanding; build success is not hardware runtime acceptance.
+
+
+## Corrective physical UI feedback — 2026-12-24
+
+- Product list/card CSS now constrains width and permits flex content to shrink/wrap, preventing long product fields from expanding the page beyond the centered content column.
+- Catalog file input now uses the shared CT OTA visual pattern (hidden native input, label styled as button, selected filename display); choose/no-file strings are APPLICATION catalog keys.
+- Added two translations: `scaleprinter.file.choose`, `scaleprinter.file.none`.
+- Browser locale switching: CT currently handles `data-submit-on-change` with an unguarded form submit. Created CT PR #50 to serialize submissions and prevent rapid locale changes from racing. This candidate is separate and not yet integrated into the ScalePrinter firmware.
+- Need rerun native suite/integration and physically check all three reported behaviors.
