@@ -277,3 +277,10 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Downloaded package artifact ID `17761011008`; extracted and verified every SHA256SUMS entry. Outer ZIP SHA-256 `e4db916de5d45f5e5b6e3c61816d925f2408baf0c7bad8f50c04e43ee1f522b0`.
 - PR #16 is open, ready for review, not merged. These are PR/dev binaries, not stable release firmware.
 - Physical tests remain: confirm catalog list width, file picker name feedback, locale switching/persistence across en/uk/ru on both boards, and scale/printer workflows.
+
+
+## Products list width regression — verified source cause
+
+- Compared historical renderer at `5756638` with current code. The root cause was an unbraced `if (!products)` in `appCatalogPage()`: only the first statement was conditional, while subsequent template-storage HTML was emitted on /products. This malformed markup caused the browser to close the CT container before the product list on both boards.
+- Fixed the complete conditional with braces (commit `0fba39e`). Added bounded/centered list CSS and native regression assertions.
+- Native suite passed on `0fba39e`; final test refinements through `7a88945` and both-target integration must finish before producing replacement firmware.
