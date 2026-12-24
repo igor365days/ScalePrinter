@@ -165,3 +165,12 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - ScalePrinter workflow now pins that exact CT SHA; integration run #221 passed for Classic ESP32 and ESP32-C3 and the delivery package job.
 - Native run #247 failed at the build metadata contract assertion because the test still expected the former CT SHA `c641039...`. All earlier tests passed, including UI layout/file picker and catalog checks.
 - Updated the expected pin to `8d0995d...`; awaiting rerun of the complete native suite.
+
+
+## Corrective firmware package — verified
+
+- Native run #224 PASS; integration run #224 PASS for both targets and delivery packaging.
+- Package artifact ID `17761011008`, app SHA `648689c17303454b2f3894a8e616ac028a53dd02`, CT SHA `8d0995d7108277168d22055625404622bf6c6536`.
+- Extracted all package contents and verified SHA256SUMS successfully. Outer ZIP digest: `e4db916de5d45f5e5b6e3c61816d925f2408baf0c7bad8f50c04e43ee1f522b0`.
+- Includes Classic ESP32 and ESP32-C3 OTA images, combined CT + ScalePrinter source archive, manifest and checksums.
+- Physical retest of reported UI issues and hardware peripherals remains outstanding.
