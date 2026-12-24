@@ -163,6 +163,8 @@ int main()
     assert(!profileEditorSetMode(profiles, "1|3", 3));
     assert(!profileEditorSetMode(profiles, "1|2|3", 5));
     assert(scaleProfileSetValid(profiles));
+    assert(profileEditorSetMode(profiles, requestModeOnly,
+                                sizeof(requestModeOnly) - 1));
 
     // Exercise the complete profile persistence contract through the CT
     // storage interface: update, inactive-bank write, readback, commit marker,
