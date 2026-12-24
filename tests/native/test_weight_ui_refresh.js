@@ -31,6 +31,15 @@ assert.match(script, /timeoutPhase===1/,
   "manual request UI must distinguish missing ACK from missing response frame");
 assert.match(script, /rxBytes/,
   "manual request UI must expose received-byte diagnostics after timeout");
+const readHandler = script.slice(
+  script.indexOf("const readButton=document.getElementById('scale-read-button')"),
+  script.indexOf("document.addEventListener('click',async e=>")
+);
+assert.ok(readHandler.length > 0, "manual request handler must remain present");
+assert.match(readHandler, /setTimeout\(\(\)=>\{requestInProgress=false;readButton\.disabled=false;\},1000\)/,
+  "manual request button must be re-enabled after one second regardless of scale response");
+assert.doesNotMatch(readHandler, /action-status|for\(let i=0;i<120/,
+  "manual request handler must not wait for the scale response or worker timeout");
 assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_stable_short"\)/,
   "profile editor must use a user-facing stabilization label");
 assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_request_short"\)/,

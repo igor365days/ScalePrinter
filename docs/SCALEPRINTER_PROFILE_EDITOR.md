@@ -74,3 +74,13 @@ expected range (the model stores ONE as enum value 0, while the legacy update
 payload expected 1), so an otherwise valid mode change could be rejected.
 The new mode-only action removes this coupled payload entirely and makes the
 APPLICATION the sole authority for dependent settings.
+
+
+## Manual REQUEST read button
+
+The main-page «Read weight» command is a one-shot request. The browser submits
+it once to the existing APPLICATION action endpoint and does not wait for the
+scale response or the worker's protocol timeout. The button is re-enabled
+after 1 second, including when the scale is silent or the submission fails.
+Live weight/status continues to be refreshed independently by the existing
+weight-status poll. No extra worker, timer, endpoint or protocol retry is added.
