@@ -64,10 +64,12 @@ assert.match(profiles, /commonLocalizationTranslate\("scaleprinter.profile.delet
   "delete action must remain on the right side of the profile row");
 assert.doesNotMatch(profiles, /ID: |Скорость:|Скорость UART|Data bits|Parity|Stop bits|Flow control/,
   "UART parameters, IDs and baud-rate details must not be shown in the profile UI");
-for (const field of ["baud", "data", "parity", "stop", "flow"]) {
-  assert.match(profiles, new RegExp("type='hidden' name='" + field + "'"),
-    "existing profile serial values must remain in the update payload: " + field);
+for (const field of ["parser", "baud", "data", "parity", "stop", "flow", "framing"]) {
+  assert.doesNotMatch(profiles, new RegExp("type='hidden'[^>]*name='" + field + "'"),
+    "profile editor must not submit hidden protocol parameters: " + field);
 }
+assert.match(profiles, /send\('profile-mode',edit\.dataset\.profileId\+'\\|'\+mode\.value\)/,
+  "profile editor must submit only the selected profile ID and operating mode");
 assert.match(profiles, /commonLocalizationTranslate\("scaleprinter\.profile\.mode"\)/,
   "operating mode remains editable");
 
