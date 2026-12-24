@@ -6,10 +6,10 @@ on:
       ct_ref:
         description: "Immutable CT commit containing CT_APP_BUILD_* contract"
         required: true
-        default: "d761928fcf34a5f73fd15de9539a8760915d07f1"
+        default: "8d0995d7108277168d22055625404622bf6c6536"
         type: string
   pull_request:
-    branches: [main, docs/scale-rs-operating-modes, ui/merge-selected-profile-editor]
+    branches: [main, docs/scale-rs-operating-modes, ui/merge-selected-profile-editor, feat/application-localization]
     paths:
       - "applications/scaleprinter/**"
       - "tools/**"
@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: igor365days/CT
-          ref: ${{ inputs.ct_ref || 'd761928fcf34a5f73fd15de9539a8760915d07f1' }}
+          ref: ${{ inputs.ct_ref || '8d0995d7108277168d22055625404622bf6c6536' }}
           token: ${{ secrets.CT_READ_TOKEN }}
           path: external/CT
 
@@ -73,7 +73,7 @@ jobs:
         id: revisions
         shell: bash
         env:
-          REQUESTED_CT_REF: ${{ inputs.ct_ref || 'd761928fcf34a5f73fd15de9539a8760915d07f1' }}
+          REQUESTED_CT_REF: ${{ inputs.ct_ref || '8d0995d7108277168d22055625404622bf6c6536' }}
           REQUESTED_APP_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
@@ -162,6 +162,19 @@ jobs:
           for file in "$APP"/*.h; do
             [ "$(basename "$file")" = "ct_application_binding.h" ] || cp "$file" "$DEST/"
           done
+
+      - name: Generate combined CT + ScalePrinter localization resources
+        working-directory: external/CT
+        run: |
+          set -euo pipefail
+          python3 tools/localization/build_catalogs.py \
+            --catalog localization/ct.json \
+            --catalog ../ScalePrinter/localization/scaleprinter.json \
+            --locales en,uk,ru \
+            --output-cpp projects/ct_transition_v0_1/ct_localization_generated.h \
+            --output-js projects/ct_transition_v0_1/ct_localization_generated.js
+          cp projects/ct_transition_v0_1/ct_localization_generated.h ../../build-src/ct_transition_v0_1/ct_localization_generated.h
+          cp projects/ct_transition_v0_1/ct_localization_generated.js ../../build-src/ct_transition_v0_1/ct_localization_generated.js
 
       - name: Generate APPLICATION metadata header and provenance manifest
         env:

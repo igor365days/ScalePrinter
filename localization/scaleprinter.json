@@ -1,0 +1,1171 @@
+{
+  "schema_version": 1,
+  "namespace": "scaleprinter",
+  "locales": [
+    "en",
+    "uk",
+    "ru"
+  ],
+  "messages": {
+    "scaleprinter.page.main": {
+      "en": "ScalePrinter",
+      "uk": "ScalePrinter",
+      "ru": "ScalePrinter"
+    },
+    "scaleprinter.page.settings": {
+      "en": "Settings",
+      "uk": "Налаштування",
+      "ru": "Настройки"
+    },
+    "scaleprinter.page.products": {
+      "en": "Products",
+      "uk": "Товари",
+      "ru": "Товары"
+    },
+    "scaleprinter.page.templates": {
+      "en": "Label templates",
+      "uk": "Шаблони етикеток",
+      "ru": "Шаблоны этикеток"
+    },
+    "scaleprinter.page.template_builder": {
+      "en": "Template builder",
+      "uk": "Конструктор шаблонів",
+      "ru": "Конструктор шаблонов"
+    },
+    "scaleprinter.page.profiles": {
+      "en": "Scale profiles",
+      "uk": "Профілі ваг",
+      "ru": "Профили весов"
+    },
+    "scaleprinter.navigation.settings": {
+      "en": "Settings",
+      "uk": "Налаштування",
+      "ru": "Настройки"
+    },
+    "scaleprinter.navigation.back": {
+      "en": "Back to ScalePrinter",
+      "uk": "Назад до ScalePrinter",
+      "ru": "Назад к ScalePrinter"
+    },
+    "scaleprinter.section.selected_scale": {
+      "en": "Selected scale and operating mode",
+      "uk": "Вибрані ваги та режим роботи",
+      "ru": "Выбранные весы и режим работы"
+    },
+    "scaleprinter.section.template": {
+      "en": "Template",
+      "uk": "Шаблон",
+      "ru": "Шаблон"
+    },
+    "scaleprinter.section.product": {
+      "en": "Product",
+      "uk": "Товар",
+      "ru": "Товар"
+    },
+    "scaleprinter.section.weight_print": {
+      "en": "Weight input and printing",
+      "uk": "Введення ваги та друк",
+      "ru": "Ввод веса и печать"
+    },
+    "scaleprinter.profile.selected": {
+      "en": "Selected scale",
+      "uk": "Вибрані ваги",
+      "ru": "Выбранные весы"
+    },
+    "scaleprinter.profile.manufacturer": {
+      "en": "Manufacturer",
+      "uk": "Виробник",
+      "ru": "Производитель"
+    },
+    "scaleprinter.profile.model": {
+      "en": "Model",
+      "uk": "Модель",
+      "ru": "Модель"
+    },
+    "scaleprinter.profile.mode": {
+      "en": "Mode",
+      "uk": "Режим",
+      "ru": "Режим"
+    },
+    "scaleprinter.profile.mode_stable": {
+      "en": "By stable weight",
+      "uk": "За стабілізацією ваги",
+      "ru": "По стабилизации веса"
+    },
+    "scaleprinter.profile.mode_request": {
+      "en": "On request",
+      "uk": "За запитом",
+      "ru": "По запросу"
+    },
+    "scaleprinter.profile.save_changes": {
+      "en": "Save changes",
+      "uk": "Зберегти зміни",
+      "ru": "Сохранить изменения"
+    },
+    "scaleprinter.profile.list": {
+      "en": "Profile list",
+      "uk": "Список профілів",
+      "ru": "Список профилей"
+    },
+    "scaleprinter.profile.choose": {
+      "en": "Select",
+      "uk": "Вибрати",
+      "ru": "Выбрать"
+    },
+    "scaleprinter.profile.delete": {
+      "en": "Delete",
+      "uk": "Видалити",
+      "ru": "Удалить"
+    },
+    "scaleprinter.profile.add_from_catalog": {
+      "en": "Add profile from catalog",
+      "uk": "Додати профіль із каталогу",
+      "ru": "Добавить профиль из каталога"
+    },
+    "scaleprinter.profile.add": {
+      "en": "Add profile",
+      "uk": "Додати профіль",
+      "ru": "Добавить профиль"
+    },
+    "scaleprinter.profile.not_selected": {
+      "en": "No scale profile is selected or available.",
+      "uk": "Профіль ваг не вибрано або він недоступний.",
+      "ru": "Профиль весов не выбран или недоступен."
+    },
+    "scaleprinter.profile.unavailable": {
+      "en": "Profile catalog is unavailable. Check storage and run recovery.",
+      "uk": "Каталог профілів недоступний. Перевірте сховище та виконайте відновлення.",
+      "ru": "Каталог профилей недоступен. Проверьте хранилище и выполните восстановление."
+    },
+    "scaleprinter.profile.select_hint": {
+      "en": "Tap a card to highlight it. Double-tap to select.",
+      "uk": "Торкніться картки, щоб виділити її. Подвійний дотик — вибрати.",
+      "ru": "Нажмите карточку, чтобы выделить её. Двойное нажатие — выбрать."
+    },
+    "scaleprinter.weight.waiting": {
+      "en": "Waiting for a scale reading",
+      "uk": "Очікування показання ваг",
+      "ru": "Ожидание показания весов"
+    },
+    "scaleprinter.weight.read": {
+      "en": "Read weight",
+      "uk": "Зчитати вагу",
+      "ru": "Считать вес"
+    },
+    "scaleprinter.weight.manual_label": {
+      "en": "Manual weight, kg",
+      "uk": "Ручне введення ваги, кг",
+      "ru": "Ручной ввод веса, кг"
+    },
+    "scaleprinter.weight.manual_placeholder": {
+      "en": "0.0000",
+      "uk": "0.0000",
+      "ru": "0.0000"
+    },
+    "scaleprinter.weight.print_manual": {
+      "en": "Print entered weight",
+      "uk": "Надрукувати введену вагу",
+      "ru": "Напечатать введённый вес"
+    },
+    "scaleprinter.weight.print_result": {
+      "en": "The result of the last manual print will appear here.",
+      "uk": "Тут з’явиться результат останнього ручного друку.",
+      "ru": "Здесь появится результат последней ручной печати."
+    },
+    "scaleprinter.weight.range_hint": {
+      "en": "Input: 0.0000–9999.9999 kg. Barcode printing is available up to 9.999 kg.",
+      "uk": "Діапазон: 0.0000–9999.9999 кг. Друк зі штрихкодом доступний до 9.999 кг.",
+      "ru": "Ввод: 0.0000–9999.9999 кг. Печать со штрихкодом доступна до 9.999 кг."
+    },
+    "scaleprinter.product.upload_title": {
+      "en": "Upload product catalog",
+      "uk": "Завантаження каталогу товарів",
+      "ru": "Загрузка каталога товаров"
+    },
+    "scaleprinter.product.upload_help": {
+      "en": "Select a product catalog in JSON format. The file name can be any name.",
+      "uk": "Виберіть файл каталогу товарів у форматі JSON. Ім’я файлу може бути довільним.",
+      "ru": "Выберите файл каталога товаров в формате JSON. Имя файла может быть любым."
+    },
+    "scaleprinter.product.upload": {
+      "en": "Upload product catalog",
+      "uk": "Завантажити каталог товарів",
+      "ru": "Загрузить каталог товаров"
+    },
+    "scaleprinter.product.loading": {
+      "en": "Loading catalog...",
+      "uk": "Завантаження каталогу...",
+      "ru": "Загрузка каталога..."
+    },
+    "scaleprinter.product.empty": {
+      "en": "No product selected",
+      "uk": "Товар не вибрано",
+      "ru": "Товар не выбран"
+    },
+    "scaleprinter.product.code_label": {
+      "en": "Code:",
+      "uk": "Код:",
+      "ru": "Код:"
+    },
+    "scaleprinter.product.price_per_kg": {
+      "en": "Price/kg:",
+      "uk": "Ціна/кг:",
+      "ru": "Цена/кг:"
+    },
+    "scaleprinter.product.selected": {
+      "en": "Selected",
+      "uk": "Вибрано",
+      "ru": "Выбрано"
+    },
+    "scaleprinter.template.upload_title": {
+      "en": "Upload label templates",
+      "uk": "Завантаження шаблонів етикеток",
+      "ru": "Загрузка шаблонов этикеток"
+    },
+    "scaleprinter.template.upload_help": {
+      "en": "Select a template catalog in JSON format and related ZPL/image files. File names can be any names.",
+      "uk": "Виберіть каталог шаблонів у форматі JSON і пов’язані файли ZPL/зображень. Імена файлів можуть бути довільними.",
+      "ru": "Выберите каталог шаблонов в формате JSON и связанные файлы ZPL/изображений. Имена файлов могут быть любыми."
+    },
+    "scaleprinter.template.upload": {
+      "en": "Upload selected files",
+      "uk": "Завантажити вибрані файли",
+      "ru": "Загрузить выбранные файлы"
+    },
+    "scaleprinter.template.not_selected": {
+      "en": "No template selected",
+      "uk": "Шаблон не вибрано",
+      "ru": "Шаблон не выбран"
+    },
+    "scaleprinter.template.create": {
+      "en": "Build template",
+      "uk": "Сформувати шаблон",
+      "ru": "Сформировать шаблон"
+    },
+    "scaleprinter.template.builder.generate_json": {
+      "en": "Generate JSON",
+      "uk": "Сформувати JSON",
+      "ru": "Сформировать JSON"
+    },
+    "scaleprinter.template.builder.upload": {
+      "en": "Upload catalog to controller",
+      "uk": "Завантажити каталог у контролер",
+      "ru": "Загрузить каталог в контроллер"
+    },
+    "scaleprinter.template.builder.output_placeholder": {
+      "en": "Catalog JSON will appear here",
+      "uk": "Тут з’явиться JSON каталогу",
+      "ru": "Здесь появится JSON каталога"
+    },
+    "scaleprinter.template.clear.confirm": {
+      "en": "Clear the template catalog?",
+      "uk": "Очистити каталог шаблонів?",
+      "ru": "Очистить каталог шаблонов?"
+    },
+    "scaleprinter.print.label_weight": {
+      "en": "Weight:",
+      "uk": "Вага:",
+      "ru": "Вес:"
+    },
+    "scaleprinter.print.label_composition": {
+      "en": "Composition:",
+      "uk": "Склад:",
+      "ru": "Состав:"
+    },
+    "scaleprinter.print.label_price": {
+      "en": "Price:",
+      "uk": "Ціна:",
+      "ru": "Цена:"
+    },
+    "scaleprinter.print.label_total": {
+      "en": "Total:",
+      "uk": "Сума:",
+      "ru": "Сумма:"
+    },
+    "scaleprinter.print.label_kg": {
+      "en": "kg",
+      "uk": "кг",
+      "ru": "кг"
+    },
+    "scaleprinter.error.no_product_template_weight": {
+      "en": "No product, template or weight is selected.",
+      "uk": "Не вибрано товар, шаблон або вагу.",
+      "ru": "Не выбран товар, шаблон или вес."
+    },
+    "scaleprinter.error.template_path_too_long": {
+      "en": "The template path exceeds the buffer limit.",
+      "uk": "Шлях до шаблону перевищує допустиму довжину.",
+      "ru": "Путь к шаблону превышает допустимую длину."
+    },
+    "scaleprinter.error.print_command_rejected": {
+      "en": "The print command builder rejected the product/weight data or command size.",
+      "uk": "Формувач команди друку відхилив дані товару/ваги або розмір команди.",
+      "ru": "Формирователь команды печати отклонил данные товара/веса или размер команды."
+    },
+    "scaleprinter.error.connection_settings_unavailable": {
+      "en": "CT did not provide connection settings.",
+      "uk": "CT не надав параметри підключення.",
+      "ru": "CT не вернул настройки подключения."
+    },
+    "scaleprinter.error.catalog_rollback_failed": {
+      "en": "Catalog rollback failed; backup was retained.",
+      "uk": "Не вдалося відкотити каталог; резервну копію збережено.",
+      "ru": "Не удалось откатить каталог; резервная копия сохранена."
+    },
+    "scaleprinter.error.catalog_backup_cleanup_failed": {
+      "en": "Catalog installed; stale backup could not be removed.",
+      "uk": "Каталог встановлено, але застарілу резервну копію не вдалося видалити.",
+      "ru": "Каталог установлен, но устаревшую резервную копию не удалось удалить."
+    },
+    "scaleprinter.error.littlefs_init": {
+      "en": "LittleFS initialization failed.",
+      "uk": "Не вдалося ініціалізувати LittleFS.",
+      "ru": "Не удалось инициализировать LittleFS."
+    },
+    "scaleprinter.error.profile_save": {
+      "en": "Profile catalog save failed.",
+      "uk": "Не вдалося зберегти каталог профілів.",
+      "ru": "Не удалось сохранить каталог профилей."
+    },
+    "scaleprinter.error.upload_recovery": {
+      "en": "Interrupted upload recovery failed.",
+      "uk": "Не вдалося відновити перерване завантаження.",
+      "ru": "Не удалось восстановить прерванную загрузку."
+    },
+    "scaleprinter.error.uart_release": {
+      "en": "COMMON UART release failed.",
+      "uk": "Не вдалося звільнити UART у COMMON.",
+      "ru": "Не удалось освободить UART в COMMON."
+    },
+    "scaleprinter.status.profile_worker": {
+      "en": "Changes are processed by the APPLICATION worker and saved through A/B Storage.",
+      "uk": "Зміни обробляються APPLICATION worker і зберігаються через A/B Storage.",
+      "ru": "Изменения обрабатываются APPLICATION worker и сохраняются через A/B Storage."
+    },
+    "scaleprinter.settings.products_help": {
+      "en": "Upload and select the product catalog.",
+      "uk": "Завантаження та вибір каталогу товарів.",
+      "ru": "Загрузка и выбор базы товаров."
+    },
+    "scaleprinter.settings.products_action": {
+      "en": "Manage products",
+      "uk": "Налаштування товарів",
+      "ru": "Настройка товаров"
+    },
+    "scaleprinter.settings.templates_help": {
+      "en": "Upload, create and select label templates.",
+      "uk": "Завантаження, створення та вибір шаблонів.",
+      "ru": "Загрузка, создание и выбор шаблонов."
+    },
+    "scaleprinter.settings.templates_action": {
+      "en": "Manage templates",
+      "uk": "Налаштування шаблонів",
+      "ru": "Настройка шаблонов"
+    },
+    "scaleprinter.settings.profiles_help": {
+      "en": "Select scales and configure the operating mode.",
+      "uk": "Вибір ваг і налаштування режиму роботи.",
+      "ru": "Выбор весов и настройка режима работы."
+    },
+    "scaleprinter.settings.profiles_action": {
+      "en": "Manage scale profiles",
+      "uk": "Налаштування профілів ваг",
+      "ru": "Настройка профилей весов."
+    },
+    "scaleprinter.template.storage_title": {
+      "en": "Template storage",
+      "uk": "Керування сховищем",
+      "ru": "Управление хранилищем"
+    },
+    "scaleprinter.template.storage_clear": {
+      "en": "Clear template storage",
+      "uk": "Повністю очистити сховище шаблонів",
+      "ru": "Полностью очистить хранилище шаблонов"
+    },
+    "scaleprinter.template.storage_clear_help": {
+      "en": "This removes all templates, related ZPL files and images, and resets the selected template.",
+      "uk": "Буде видалено всі шаблони, пов’язані файли ZPL і зображення, а також скинуто вибраний шаблон.",
+      "ru": "Будут удалены все шаблоны, связанные файлы ZPL и изображения, а также сброшен выбранный шаблон."
+    },
+    "scaleprinter.template.builder.title": {
+      "en": "Template builder",
+      "uk": "Конструктор шаблонів",
+      "ru": "Конструктор шаблонов"
+    },
+    "scaleprinter.template.builder.intro": {
+      "en": "Add ZPL files. Set dimensions in millimetres for each label. JSON is generated in the browser. PNG/JPEG images are automatically reduced to JPEG up to 32 KB to fit the controller file system.",
+      "uk": "Додайте файли ZPL. Для кожної етикетки вкажіть розміри в міліметрах. JSON буде сформовано у браузері. PNG/JPEG автоматично зменшуються до JPEG розміром не більше 32 КБ, щоб поміститися у файлову систему контролера.",
+      "ru": "Добавьте файлы ZPL. Для каждой этикетки укажите размеры в миллиметрах. JSON будет сформирован в браузере. PNG/JPEG автоматически уменьшаются до JPEG размером не более 32 КБ, чтобы поместиться в файловую систему контроллера."
+    },
+    "scaleprinter.template.builder.files": {
+      "en": "ZPL files (multiple selection allowed)",
+      "uk": "Файли ZPL (можна вибрати кілька)",
+      "ru": "Файлы ZPL (можно выбрать несколько)"
+    },
+    "scaleprinter.template.builder.limit": {
+      "en": "Maximum 10 templates.",
+      "uk": "Максимум 10 шаблонів.",
+      "ru": "Максимум 10 шаблонов."
+    },
+    "scaleprinter.navigation.back_templates": {
+      "en": "Back to templates",
+      "uk": "Назад до шаблонів",
+      "ru": "Назад к шаблонам"
+    },
+    "scaleprinter.builder.max_templates": {
+      "en": "A maximum of 10 templates is allowed",
+      "uk": "Дозволено не більше 10 шаблонів",
+      "ru": "Допускается не более 10 шаблонов"
+    },
+    "scaleprinter.builder.invalid_zpl": {
+      "en": "Skipped a file without the .zpl extension: {file}",
+      "uk": "Пропущено файл без розширення .zpl: {file}",
+      "ru": "Пропущен файл без расширения .zpl: {file}"
+    },
+    "scaleprinter.builder.duplicate_file": {
+      "en": "A file with this name has already been added: {file}",
+      "uk": "Файл із такою назвою вже додано: {file}",
+      "ru": "Файл с таким именем уже добавлен: {file}"
+    },
+    "scaleprinter.builder.preview_prepare": {
+      "en": "Preparing preview: {file}",
+      "uk": "Підготовка ескізу: {file}",
+      "ru": "Подготовка эскиза: {file}"
+    },
+    "scaleprinter.builder.preview_svg_limit": {
+      "en": "SVG preview must not exceed 32 KB",
+      "uk": "Розмір SVG-ескізу не має перевищувати 32 КБ",
+      "ru": "SVG-эскиз должен быть не больше 32 КБ"
+    },
+    "scaleprinter.builder.preview_prepare_failed": {
+      "en": "Unable to prepare the preview image",
+      "uk": "Не вдалося підготувати зображення ескізу",
+      "ru": "Не удалось подготовить изображение эскиза"
+    },
+    "scaleprinter.builder.preview_reduce_failed": {
+      "en": "Unable to reduce the preview to 32 KB",
+      "uk": "Не вдалося зменшити ескіз до 32 КБ",
+      "ru": "Не удалось уменьшить эскиз до 32 КБ"
+    },
+    "scaleprinter.builder.preview_ready": {
+      "en": "Preview ready: {file} ({bytes} bytes)",
+      "uk": "Ескіз підготовлено: {file} ({bytes} байт)",
+      "ru": "Эскиз подготовлен: {file} ({bytes} байт)"
+    },
+    "scaleprinter.builder.add_files_first": {
+      "en": "Add ZPL files first",
+      "uk": "Спочатку додайте файли ZPL",
+      "ru": "Сначала добавьте ZPL-файлы"
+    },
+    "scaleprinter.builder.id_length": {
+      "en": "ID must contain 1 to 63 characters",
+      "uk": "ID має містити від 1 до 63 символів",
+      "ru": "ID должен содержать от 1 до 63 символов"
+    },
+    "scaleprinter.builder.ids_unique": {
+      "en": "Template IDs must be unique: {id}",
+      "uk": "ID шаблонів мають бути унікальними: {id}",
+      "ru": "ID шаблонов должны быть уникальными: {id}"
+    },
+    "scaleprinter.builder.name_length": {
+      "en": "Name is empty or too long",
+      "uk": "Назва порожня або надто довга",
+      "ru": "Название пустое или слишком длинное"
+    },
+    "scaleprinter.builder.dimensions": {
+      "en": "Set integer width and height from 1 to 999 mm for “{name}”",
+      "uk": "Для «{name}» задайте ширину та висоту цілими числами від 1 до 999 мм",
+      "ru": "Для «{name}» задайте ширину и высоту целыми числами от 1 до 999 мм"
+    },
+    "scaleprinter.builder.preview_wait": {
+      "en": "Wait until preview preparation is complete",
+      "uk": "Дочекайтеся завершення підготовки ескізу",
+      "ru": "Дождитесь завершения подготовки эскиза"
+    },
+    "scaleprinter.builder.json_ready": {
+      "en": "JSON generated. Check it before uploading.",
+      "uk": "JSON сформовано. Перевірте його перед завантаженням.",
+      "ru": "JSON сформирован. Проверьте его перед загрузкой."
+    },
+    "scaleprinter.builder.svg_context": {
+      "en": "Unable to prepare preview context",
+      "uk": "Не вдалося підготувати контекст ескізу",
+      "ru": "Не удалось подготовить контекст эскиза"
+    },
+    "scaleprinter.builder.upload_reason": {
+      "en": "APPLICATION did not write the file (code {code})",
+      "uk": "APPLICATION не записала файл (код {code})",
+      "ru": "APPLICATION не выполнила запись (код {code})"
+    },
+    "scaleprinter.builder.upload_error": {
+      "en": "Upload failed for {file} (HTTP {status}: {reason})",
+      "uk": "Не вдалося завантажити {file} (HTTP {status}: {reason})",
+      "ru": "Ошибка загрузки {file} (HTTP {status}: {reason})"
+    },
+    "scaleprinter.builder.uploading": {
+      "en": "Uploading {index}/{total}: {file}",
+      "uk": "Завантаження {index}/{total}: {file}",
+      "ru": "Загрузка {index}/{total}: {file}"
+    },
+    "scaleprinter.builder.upload_sent": {
+      "en": "Files sent. The controller will validate and save the catalog.",
+      "uk": "Файли передано. Контролер перевірить і збереже каталог.",
+      "ru": "Файлы переданы. Контроллер проверит и сохранит каталог."
+    },
+    "scaleprinter.catalog.select": {
+      "en": "Select...",
+      "uk": "Вибір...",
+      "ru": "Выбор..."
+    },
+    "scaleprinter.catalog.command_rejected": {
+      "en": "Command rejected",
+      "uk": "Команду відхилено",
+      "ru": "Команда отклонена"
+    },
+    "scaleprinter.catalog.select_failed": {
+      "en": "Unable to select the record",
+      "uk": "Не вдалося вибрати запис",
+      "ru": "Не удалось выбрать запись"
+    },
+    "scaleprinter.catalog.timeout": {
+      "en": "The operation timed out",
+      "uk": "Час очікування операції минув",
+      "ru": "Истекло время ожидания"
+    },
+    "scaleprinter.catalog.connection_error": {
+      "en": "Connection error: {error}",
+      "uk": "Помилка з'єднання: {error}",
+      "ru": "Ошибка соединения: {error}"
+    },
+    "scaleprinter.catalog.selected_badge": {
+      "en": "Selected",
+      "uk": "Вибрано",
+      "ru": "Выбран"
+    },
+    "scaleprinter.catalog.unnamed_product": {
+      "en": "Unnamed product",
+      "uk": "Товар без назви",
+      "ru": "Без названия"
+    },
+    "scaleprinter.catalog.product_code": {
+      "en": "Product code: {code}",
+      "uk": "Код товару: {code}",
+      "ru": "Код товара: {code}"
+    },
+    "scaleprinter.catalog.price_kg": {
+      "en": "Price/kg: {price}",
+      "uk": "Ціна/кг: {price}",
+      "ru": "Цена/кг: {price}"
+    },
+    "scaleprinter.catalog.unset": {
+      "en": "not set",
+      "uk": "не задано",
+      "ru": "не задано"
+    },
+    "scaleprinter.catalog.composition": {
+      "en": "Composition",
+      "uk": "Склад",
+      "ru": "Состав"
+    },
+    "scaleprinter.catalog.show_details": {
+      "en": "Show remaining data",
+      "uk": "Показати решту даних",
+      "ru": "Показать остальные данные"
+    },
+    "scaleprinter.catalog.hide_details": {
+      "en": "Collapse details",
+      "uk": "Згорнути дані",
+      "ru": "Свернуть данные"
+    },
+    "scaleprinter.catalog.preview_alt": {
+      "en": "Preview: {name}",
+      "uk": "Ескіз: {name}",
+      "ru": "Предпросмотр: {name}"
+    },
+    "scaleprinter.catalog.preview_missing": {
+      "en": "No preview specified",
+      "uk": "Ескіз не задано",
+      "ru": "Эскиз не задан"
+    },
+    "scaleprinter.catalog.records_count": {
+      "en": "Records: {count}",
+      "uk": "Записів: {count}",
+      "ru": "Записей: {count}"
+    },
+    "scaleprinter.catalog.products_empty": {
+      "en": "Product catalog is empty. Select a catalog JSON file above.",
+      "uk": "Каталог товарів порожній. Виберіть вище JSON-файл каталогу.",
+      "ru": "База товаров пуста. Выберите JSON-файл каталога выше."
+    },
+    "scaleprinter.catalog.templates_empty": {
+      "en": "Template catalog is empty or unavailable.",
+      "uk": "Каталог шаблонів порожній або недоступний.",
+      "ru": "Каталог шаблонов пуст или недоступен."
+    },
+    "scaleprinter.catalog.read_error": {
+      "en": "Catalog read error: {error}",
+      "uk": "Помилка читання каталогу: {error}",
+      "ru": "Ошибка чтения каталога: {error}"
+    },
+    "scaleprinter.catalog.http_read_error": {
+      "en": "HTTP {status} while reading the catalog",
+      "uk": "HTTP {status} під час читання каталогу",
+      "ru": "HTTP {status} при чтении каталога"
+    },
+    "scaleprinter.catalog.invalid_chunk": {
+      "en": "Invalid catalog block",
+      "uk": "Некоректний блок каталогу",
+      "ru": "Некорректный блок каталога"
+    },
+    "scaleprinter.catalog.integrity": {
+      "en": "Catalog integrity check failed",
+      "uk": "Порушено цілісність каталогу",
+      "ru": "Нарушена целостность каталога"
+    },
+    "scaleprinter.catalog.incomplete": {
+      "en": "Catalog is incomplete",
+      "uk": "Каталог отримано не повністю",
+      "ru": "Получен не весь каталог"
+    },
+    "scaleprinter.catalog.no_products_array": {
+      "en": "Product array not found in JSON",
+      "uk": "У JSON не знайдено масив товарів",
+      "ru": "В JSON не найден массив товаров"
+    },
+    "scaleprinter.catalog.missing_product_id": {
+      "en": "Product ID is missing",
+      "uk": "У товару відсутній ID",
+      "ru": "У товара отсутствует ID"
+    },
+    "scaleprinter.catalog.clear_confirm": {
+      "en": "Clear template storage completely? All records, ZPL files and images will be deleted.",
+      "uk": "Повністю очистити сховище шаблонів? Усі записи, ZPL-файли та зображення буде видалено.",
+      "ru": "Полностью очистить хранилище шаблонов? Будут удалены все записи, ZPL-файлы и изображения."
+    },
+    "scaleprinter.catalog.clearing": {
+      "en": "Clearing template storage...",
+      "uk": "Очищення сховища шаблонів...",
+      "ru": "Очистка хранилища шаблонов..."
+    },
+    "scaleprinter.catalog.clear_failed": {
+      "en": "Unable to clear template storage completely",
+      "uk": "Не вдалося повністю очистити сховище",
+      "ru": "Не удалось полностью очистить хранилище"
+    },
+    "scaleprinter.catalog.clear_error": {
+      "en": "Storage clear error: {error}",
+      "uk": "Помилка очищення сховища: {error}",
+      "ru": "Ошибка очистки: {error}"
+    },
+    "scaleprinter.catalog.upload_invalid_products": {
+      "en": "Select one product catalog file in JSON format",
+      "uk": "Виберіть один файл каталогу товарів у форматі JSON",
+      "ru": "Выберите один файл каталога товаров в формате JSON"
+    },
+    "scaleprinter.catalog.upload_invalid_type": {
+      "en": "Invalid file type. JSON, ZPL and images are allowed",
+      "uk": "Неприпустимий тип файлу. Дозволено JSON, ZPL та зображення",
+      "ru": "Недопустимый тип файла. Разрешены JSON, ZPL и изображения"
+    },
+    "scaleprinter.catalog.upload_one_json": {
+      "en": "Select only one template catalog JSON file",
+      "uk": "Виберіть лише один JSON-файл каталогу шаблонів",
+      "ru": "Выберите только один JSON-файл каталога шаблонов"
+    },
+    "scaleprinter.catalog.upload_error": {
+      "en": "Unable to upload {file} (HTTP {status}, {reason})",
+      "uk": "Не вдалося завантажити {file} (HTTP {status}, {reason})",
+      "ru": "Не удалось загрузить {file} (HTTP {status}, {reason})"
+    },
+    "scaleprinter.catalog.upload_done_check": {
+      "en": "Upload complete. Checking catalog...",
+      "uk": "Завантаження завершено. Перевірка каталогу...",
+      "ru": "Загрузка завершена. Проверяю каталог..."
+    },
+    "scaleprinter.catalog.upload_error_prefix": {
+      "en": "Error: {error}",
+      "uk": "Помилка: {error}",
+      "ru": "Ошибка: {error}"
+    },
+    "scaleprinter.weight.session_expired": {
+      "en": "Session expired. Sign in again.",
+      "uk": "Сеанс завершився. Увійдіть до системи повторно.",
+      "ru": "Сессия истекла. Войдите в систему повторно."
+    },
+    "scaleprinter.weight.http_error": {
+      "en": "HTTP error: {status}",
+      "uk": "Помилка HTTP: {status}",
+      "ru": "Ошибка HTTP: {status}"
+    },
+    "scaleprinter.weight.invalid_json": {
+      "en": "Controller response is not JSON; check authentication.",
+      "uk": "Відповідь контролера не є JSON; перевірте авторизацію.",
+      "ru": "Ответ контроллера не является JSON; проверьте авторизацию."
+    },
+    "scaleprinter.weight.invalid_weight_state": {
+      "en": "The controller returned an invalid scale state.",
+      "uk": "Контролер повернув некоректний стан ваг.",
+      "ru": "Контроллер вернул некорректное состояние весов."
+    },
+    "scaleprinter.weight.request_ack_timeout": {
+      "en": "No ACK from scale. RX: {bytes} bytes, last: 0x{byte}",
+      "uk": "Немає ACK від ваг. RX: {bytes} байт, останній: 0x{byte}",
+      "ru": "Нет ACK от весов. RX: {bytes} байт, последний: 0x{byte}"
+    },
+    "scaleprinter.weight.request_frame_timeout": {
+      "en": "Scale acknowledged the request, but no response frame arrived. RX: {bytes} bytes, last: 0x{byte}",
+      "uk": "Ваги підтвердили запит, але кадр відповіді не надійшов. RX: {bytes} байт, останній: 0x{byte}",
+      "ru": "Весы подтвердили запрос, но ответный кадр не поступил. RX: {bytes} байт, последний: 0x{byte}"
+    },
+    "scaleprinter.weight.request_exchange_error": {
+      "en": "Scale communication error. RX: {bytes} bytes, last: 0x{byte}",
+      "uk": "Помилка обміну з вагами. RX: {bytes} байт, останній: 0x{byte}",
+      "ru": "Ошибка обмена с весами. RX: {bytes} байт, последний: 0x{byte}"
+    },
+    "scaleprinter.weight.request_ack_timeout_short": {
+      "en": "No ACK from scale",
+      "uk": "Немає ACK від ваг",
+      "ru": "Нет ACK от весов"
+    },
+    "scaleprinter.weight.request_frame_timeout_short": {
+      "en": "Scale acknowledged the request, but no response frame arrived",
+      "uk": "Ваги підтвердили запит, але кадр відповіді не надійшов",
+      "ru": "Весы подтвердили запрос, но ответный кадр не поступил"
+    },
+    "scaleprinter.weight.uart_unavailable": {
+      "en": "Scale UART is unavailable",
+      "uk": "UART ваг недоступний",
+      "ru": "UART весов недоступен"
+    },
+    "scaleprinter.weight.stable": {
+      "en": "Stable reading",
+      "uk": "Стабільне показання",
+      "ru": "Стабильное показание"
+    },
+    "scaleprinter.weight.unstable": {
+      "en": "Reading received; value is unstable",
+      "uk": "Показання отримано, але воно нестабільне",
+      "ru": "Вес получен, показание нестабильно"
+    },
+    "scaleprinter.weight.network_error": {
+      "en": "No network response from controller",
+      "uk": "Немає мережевої відповіді від контролера",
+      "ru": "Нет сетевого ответа от контроллера"
+    },
+    "scaleprinter.weight.read_pending": {
+      "en": "Requesting weight; waiting for scale...",
+      "uk": "Запит ваги: очікування відповіді...",
+      "ru": "Запрос веса: ожидание ответа весов..."
+    },
+    "scaleprinter.weight.read_submit_failed": {
+      "en": "Unable to send request to scale",
+      "uk": "Не вдалося надіслати запит вагам",
+      "ru": "Не удалось отправить запрос весам"
+    },
+    "scaleprinter.weight.read_status_failed": {
+      "en": "Unable to retrieve request status",
+      "uk": "Не вдалося отримати стан запиту",
+      "ru": "Не удалось получить статус запроса"
+    },
+    "scaleprinter.weight.read_invalid_response": {
+      "en": "Invalid controller response",
+      "uk": "Некоректна відповідь контролера",
+      "ru": "Некорректный ответ контроллера"
+    },
+    "scaleprinter.weight.read_success": {
+      "en": "Scale reading received",
+      "uk": "Показання ваг отримано",
+      "ru": "Получено показание весов"
+    },
+    "scaleprinter.weight.read_timeout": {
+      "en": "Still waiting for a response; check the scale connection",
+      "uk": "Очікування відповіді триває; перевірте підключення ваг",
+      "ru": "Ожидание ответа продолжается; проверьте подключение весов"
+    },
+    "scaleprinter.weight.read_error": {
+      "en": "Request error: {error}",
+      "uk": "Помилка запиту: {error}",
+      "ru": "Ошибка запроса: {error}"
+    },
+    "scaleprinter.weight.print_sending": {
+      "en": "Sending command...",
+      "uk": "Надсилання команди...",
+      "ru": "Отправка команды..."
+    },
+    "scaleprinter.weight.command_rejected": {
+      "en": "Command rejected",
+      "uk": "Команду відхилено",
+      "ru": "Команда отклонена"
+    },
+    "scaleprinter.weight.print_accepted": {
+      "en": "Command accepted by controller; waiting for print result...",
+      "uk": "Команду прийнято контролером; очікування результату друку...",
+      "ru": "Команда принята контроллером; ожидание результата печати..."
+    },
+    "scaleprinter.weight.print_status_failed": {
+      "en": "Unable to retrieve command status",
+      "uk": "Не вдалося отримати стан команди",
+      "ru": "Не удалось получить статус команды"
+    },
+    "scaleprinter.weight.print_failed": {
+      "en": "Controller failed to print",
+      "uk": "Контролер не виконав друк",
+      "ru": "Контроллер не выполнил печать"
+    },
+    "scaleprinter.weight.print_timeout": {
+      "en": "Timed out waiting for print result",
+      "uk": "Час очікування результату друку минув",
+      "ru": "Истекло время ожидания результата печати"
+    },
+    "scaleprinter.weight.print_success": {
+      "en": "Print command sent successfully",
+      "uk": "Команду друку успішно передано",
+      "ru": "Команда печати успешно передана"
+    },
+    "scaleprinter.weight.print_error": {
+      "en": "Print error: {error}",
+      "uk": "Помилка друку: {error}",
+      "ru": "Ошибка печати: {error}"
+    },
+    "scaleprinter.weight.diagnostic.none": {
+      "en": "No error",
+      "uk": "Помилок немає",
+      "ru": "Ошибок нет"
+    },
+    "scaleprinter.weight.diagnostic.invalid_argument": {
+      "en": "Invalid print parameters",
+      "uk": "Некоректні параметри друку",
+      "ru": "Некорректные параметры печати"
+    },
+    "scaleprinter.weight.diagnostic.file_open_failed": {
+      "en": "Template file exists but could not be opened",
+      "uk": "Файл шаблону існує, але не вдалося його відкрити",
+      "ru": "Файл шаблона существует, но не удалось его открыть"
+    },
+    "scaleprinter.weight.diagnostic.file_too_short": {
+      "en": "ZPL file is empty or too short",
+      "uk": "ZPL-файл порожній або надто короткий",
+      "ru": "ZPL-файл пустой или слишком короткий"
+    },
+    "scaleprinter.weight.diagnostic.product_form_missing": {
+      "en": "PRODUCT_NAME.ZPL form not found in ZPL",
+      "uk": "У ZPL не знайдено форму PRODUCT_NAME.ZPL",
+      "ru": "В ZPL не найдена форма PRODUCT_NAME.ZPL"
+    },
+    "scaleprinter.weight.diagnostic.working_form_missing": {
+      "en": "WORKING.ZPL form not found in ZPL",
+      "uk": "У ZPL не знайдено форму WORKING.ZPL",
+      "ru": "В ZPL не найдена форма WORKING.ZPL"
+    },
+    "scaleprinter.weight.diagnostic.connect_failed": {
+      "en": "Unable to connect to printer over TCP",
+      "uk": "Не вдалося підключитися до принтера через TCP",
+      "ru": "Не удалось подключиться к принтеру по TCP"
+    },
+    "scaleprinter.weight.diagnostic.file_read_failed": {
+      "en": "Error reading ZPL file from LittleFS",
+      "uk": "Помилка читання ZPL-файлу з LittleFS",
+      "ru": "Ошибка чтения ZPL-файла из LittleFS"
+    },
+    "scaleprinter.weight.diagnostic.tcp_write_incomplete": {
+      "en": "TCP did not transmit all data",
+      "uk": "TCP передав не всі дані",
+      "ru": "TCP передал не все данные"
+    },
+    "scaleprinter.weight.diagnostic.tcp_flush_failed": {
+      "en": "TCP flush error",
+      "uk": "Помилка TCP Flush",
+      "ru": "Ошибка TCP Flush"
+    },
+    "scaleprinter.weight.diagnostic.tcp_release_failed": {
+      "en": "TCP connection close error",
+      "uk": "Помилка закриття TCP-з'єднання",
+      "ru": "Ошибка закрытия TCP-соединения"
+    },
+    "scaleprinter.weight.diagnostic.command_write_failed": {
+      "en": "Unable to send print command",
+      "uk": "Не вдалося передати команду друку",
+      "ru": "Не удалось передать команду печати"
+    },
+    "scaleprinter.weight.diagnostic.product_form_invalid": {
+      "en": "PRODUCT_NAME.ZPL form is damaged or incomplete",
+      "uk": "Форму PRODUCT_NAME.ZPL пошкоджено або не завершено",
+      "ru": "Форма PRODUCT_NAME.ZPL повреждена или не завершена"
+    },
+    "scaleprinter.weight.diagnostic.working_form_invalid": {
+      "en": "WORKING.ZPL form is damaged or incomplete",
+      "uk": "Форму WORKING.ZPL пошкоджено або не завершено",
+      "ru": "Форма WORKING.ZPL повреждена или не завершена"
+    },
+    "scaleprinter.weight.diagnostic.command_build_failed": {
+      "en": "Unable to build print command from product and weight data",
+      "uk": "Не вдалося сформувати команду друку з даних товару та ваги",
+      "ru": "Не удалось сформировать команду печати из данных товара и веса"
+    },
+    "scaleprinter.weight.diagnostic.file_not_found": {
+      "en": "Template file not found in LittleFS",
+      "uk": "Файл шаблону не знайдено в LittleFS",
+      "ru": "Файл шаблона не найден в LittleFS"
+    },
+    "scaleprinter.catalog.uploading": {
+      "en": "Uploading {index}/{total}: {file}",
+      "uk": "Завантаження {index}/{total}: {file}",
+      "ru": "Загрузка {index}/{total}: {file}"
+    },
+    "scaleprinter.catalog.upload_stage.auth": {
+      "en": "authentication",
+      "uk": "авторизація",
+      "ru": "авторизация"
+    },
+    "scaleprinter.catalog.upload_stage.file_size": {
+      "en": "file size",
+      "uk": "розмір файлу",
+      "ru": "размер файла"
+    },
+    "scaleprinter.catalog.upload_stage.start_invalid": {
+      "en": "invalid START request (catalog name, size or type)",
+      "uk": "некоректний запит START (ім’я, розмір або тип каталогу)",
+      "ru": "неверный запрос START (имя, размер или тип каталога)"
+    },
+    "scaleprinter.catalog.upload_stage.channel_busy": {
+      "en": "COMMON → APPLICATION channel is busy",
+      "uk": "канал COMMON → APPLICATION зайнятий",
+      "ru": "канал COMMON → APPLICATION занят"
+    },
+    "scaleprinter.catalog.upload_stage.application_timeout": {
+      "en": "APPLICATION did not accept the request within 10 seconds",
+      "uk": "APPLICATION не прийняв запит за 10 секунд",
+      "ru": "APPLICATION не принял запрос за 10 секунд"
+    },
+    "scaleprinter.catalog.upload_stage.start_rejected": {
+      "en": "APPLICATION rejected START request",
+      "uk": "APPLICATION відхилив запит START",
+      "ru": "APPLICATION отклонил запрос START"
+    },
+    "scaleprinter.catalog.upload_stage.start_validation": {
+      "en": "APPLICATION START parameters failed validation",
+      "uk": "параметри START не пройшли перевірку",
+      "ru": "параметры START не прошли проверку"
+    },
+    "scaleprinter.catalog.upload_stage.json_required": {
+      "en": "APPLICATION requires a .json catalog",
+      "uk": "APPLICATION очікує каталог із розширенням .json",
+      "ru": "APPLICATION ожидает каталог с расширением .json"
+    },
+    "scaleprinter.catalog.upload_stage.file_type": {
+      "en": "APPLICATION does not support this file type",
+      "uk": "APPLICATION не підтримує цей тип файлу",
+      "ru": "APPLICATION не поддерживает этот тип файла"
+    },
+    "scaleprinter.catalog.upload_stage.folder_create": {
+      "en": "APPLICATION could not create the templates folder",
+      "uk": "APPLICATION не вдалося створити папку шаблонів",
+      "ru": "APPLICATION не удалось создать папку шаблонов"
+    },
+    "scaleprinter.catalog.upload_stage.temp_remove": {
+      "en": "APPLICATION could not remove the previous temporary catalog file",
+      "uk": "APPLICATION не вдалося видалити попередній тимчасовий файл каталогу",
+      "ru": "APPLICATION не удалось удалить предыдущий временный файл каталога"
+    },
+    "scaleprinter.catalog.upload_stage.temp_open": {
+      "en": "APPLICATION could not open a temporary file for writing",
+      "uk": "APPLICATION не вдалося відкрити тимчасовий файл для запису",
+      "ru": "APPLICATION не удалось открыть временный файл для записи"
+    },
+    "scaleprinter.catalog.upload_stage.start_transfer": {
+      "en": "START transfer failed",
+      "uk": "помилка передавання START",
+      "ru": "ошибка передачи START"
+    },
+    "scaleprinter.catalog.upload_stage.write": {
+      "en": "data write failed",
+      "uk": "помилка запису даних",
+      "ru": "ошибка записи данных"
+    },
+    "scaleprinter.catalog.upload_stage.finish": {
+      "en": "catalog finalization or validation failed",
+      "uk": "помилка завершення або перевірки каталогу",
+      "ru": "ошибка завершения или проверки каталога"
+    },
+    "scaleprinter.catalog.upload_stage.aborted": {
+      "en": "transfer interrupted",
+      "uk": "передавання перервано",
+      "ru": "передача прервана"
+    },
+    "scaleprinter.catalog.upload_stage.write_no_file": {
+      "en": "APPLICATION received a write request without an active file",
+      "uk": "APPLICATION отримав запит запису без активного файлу",
+      "ru": "APPLICATION получил запрос записи без активного файла"
+    },
+    "scaleprinter.catalog.upload_stage.size_exceeded": {
+      "en": "APPLICATION received more data than declared",
+      "uk": "отримано більше даних, ніж було оголошено",
+      "ru": "получено больше данных, чем было объявлено"
+    },
+    "scaleprinter.catalog.upload_stage.short_write": {
+      "en": "LittleFS wrote fewer bytes than received",
+      "uk": "LittleFS записала менше байтів, ніж отримано",
+      "ru": "LittleFS записала меньше байтов, чем получено"
+    },
+    "scaleprinter.catalog.upload_stage.write_failed": {
+      "en": "APPLICATION could not write the file (code {code})",
+      "uk": "APPLICATION не вдалося записати файл (код {code})",
+      "ru": "APPLICATION не удалось записать файл (код {code})"
+    },
+    "scaleprinter.catalog.upload_stage.invalid_start": {
+      "en": "APPLICATION START parameters are invalid",
+      "uk": "некоректні параметри START",
+      "ru": "неверные параметры START"
+    },
+    "scaleprinter.catalog.upload_stage.json_expected": {
+      "en": "APPLICATION expected a JSON catalog",
+      "uk": "APPLICATION очікує JSON-каталог",
+      "ru": "APPLICATION ожидает JSON-каталог"
+    },
+    "scaleprinter.catalog.upload_stage.unsupported_type": {
+      "en": "APPLICATION does not support this file type",
+      "uk": "APPLICATION не підтримує цей тип файлу",
+      "ru": "APPLICATION не поддерживает этот тип файла"
+    },
+    "scaleprinter.catalog.upload_stage.folder_failed": {
+      "en": "APPLICATION could not create the templates folder",
+      "uk": "APPLICATION не вдалося створити папку шаблонів",
+      "ru": "APPLICATION не удалось создать папку шаблонов"
+    },
+    "scaleprinter.catalog.upload_stage.temp_failed": {
+      "en": "APPLICATION could not open the temporary file",
+      "uk": "APPLICATION не вдалося відкрити тимчасовий файл",
+      "ru": "APPLICATION не удалось открыть временный файл"
+    },
+    "scaleprinter.catalog.upload_stage.unknown": {
+      "en": "upload stage {stage}, code {detail}",
+      "uk": "етап завантаження {stage}, код {detail}",
+      "ru": "этап загрузки {stage}, код {detail}"
+    },
+    "scaleprinter.catalog.size_exceeded": {
+      "en": "Catalog size exceeds the declared size",
+      "uk": "Розмір каталогу перевищує оголошений",
+      "ru": "Размер каталога превышает объявленный"
+    },
+    "scaleprinter.catalog.selected": {
+      "en": "Selected",
+      "uk": "Вибрано",
+      "ru": "Выбран"
+    },
+    "scaleprinter.catalog.id_label": {
+      "en": "ID: {id}",
+      "uk": "ID: {id}",
+      "ru": "ID: {id}"
+    },
+    "scaleprinter.catalog.dimensions": {
+      "en": "{width} × {height} mm",
+      "uk": "{width} × {height} мм",
+      "ru": "{width} × {height} мм"
+    },
+    "scaleprinter.catalog.zpl_file": {
+      "en": "ZPL: {file}",
+      "uk": "ZPL: {file}",
+      "ru": "ZPL: {file}"
+    },
+    "scaleprinter.catalog.preview_label": {
+      "en": "Preview: {file}",
+      "uk": "Ескіз: {file}",
+      "ru": "Эскиз: {file}"
+    },
+    "scaleprinter.catalog.preview_absent": {
+      "en": "No preview",
+      "uk": "Без ескізу",
+      "ru": "Без эскиза"
+    },
+    "scaleprinter.builder.table.file": {
+      "en": "ZPL file",
+      "uk": "Файл ZPL",
+      "ru": "ZPL-файл"
+    },
+    "scaleprinter.builder.table.name": {
+      "en": "Name",
+      "uk": "Назва",
+      "ru": "Название"
+    },
+    "scaleprinter.builder.table.width": {
+      "en": "Width, mm",
+      "uk": "Ширина, мм",
+      "ru": "Ширина, мм"
+    },
+    "scaleprinter.builder.table.height": {
+      "en": "Height, mm",
+      "uk": "Висота, мм",
+      "ru": "Высота, мм"
+    },
+    "scaleprinter.builder.table.description": {
+      "en": "Description",
+      "uk": "Опис",
+      "ru": "Описание"
+    },
+    "scaleprinter.builder.table.preview": {
+      "en": "Preview",
+      "uk": "Ескіз",
+      "ru": "Эскиз"
+    },
+    "scaleprinter.builder.remove": {
+      "en": "Remove",
+      "uk": "Видалити",
+      "ru": "Удалить"
+    },
+    "scaleprinter.profile.select": {
+      "en": "Select",
+      "uk": "Вибрати",
+      "ru": "Выбрать"
+    },
+    "scaleprinter.profile.action_pending": {
+      "en": "Processing...",
+      "uk": "Виконується...",
+      "ru": "Выполняется..."
+    },
+    "scaleprinter.profile.action_rejected": {
+      "en": "Command rejected: {error}",
+      "uk": "Команду відхилено: {error}",
+      "ru": "Команда отклонена: {error}"
+    },
+    "scaleprinter.profile.action_error": {
+      "en": "error",
+      "uk": "помилка",
+      "ru": "ошибка"
+    },
+    "scaleprinter.profile.action_failed": {
+      "en": "Operation failed",
+      "uk": "Операцію не виконано",
+      "ru": "Операция не выполнена"
+    },
+    "scaleprinter.profile.action_timeout": {
+      "en": "Command timed out",
+      "uk": "Час очікування команди минув",
+      "ru": "Истекло время ожидания команды"
+    },
+    "scaleprinter.profile.mode_request_short": {
+      "en": "On request",
+      "uk": "За запитом",
+      "ru": "По запросу"
+    },
+    "scaleprinter.profile.mode_stable_short": {
+      "en": "By weight stability",
+      "uk": "За стабілізацією ваги",
+      "ru": "По стабилизации веса"
+    },
+    "scaleprinter.builder.table.id": {
+      "en": "ID",
+      "uk": "ID",
+      "ru": "ID"
+    },
+    "scaleprinter.file.choose": {
+      "en": "Choose file",
+      "uk": "Вибрати файл",
+      "ru": "Выбрать файл"
+    },
+    "scaleprinter.file.none": {
+      "en": "No file selected",
+      "uk": "Файл не вибрано",
+      "ru": "Файл не выбран"
+    }
+  }
+}

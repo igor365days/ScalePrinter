@@ -6,6 +6,10 @@ const source = fs.readFileSync(
   "applications/scaleprinter/ct_application_binding.h",
   "utf8"
 );
+const profileEditor = fs.readFileSync(
+  "applications/scaleprinter/scale_profile_editor.h",
+  "utf8"
+);
 const line = source.split("\n").find((value) =>
   value.includes("async function refreshWeight()")
 );
@@ -16,7 +20,7 @@ assert.ok(match, "live weight script must remain a single valid C++ string liter
 const htmlScript = JSON.parse(match[1]);
 const script = htmlScript.slice("<script>".length, -"</script>".length);
 assert.match(source, /id='scale-read-button'/,
-  "request-mode profile must render a manual scale-read button");
+  "all profile modes must render a manual scale-read button");
 assert.match(script, /action:'scale-read'/,
   "manual scale-read button must submit the existing APPLICATION action");
 assert.match(script, /requestState===5/,
@@ -27,28 +31,32 @@ assert.match(script, /timeoutPhase===1/,
   "manual request UI must distinguish missing ACK from missing response frame");
 assert.match(script, /rxBytes/,
   "manual request UI must expose received-byte diagnostics after timeout");
-assert.match(source, /По стабилизации веса/,
+const readHandler = script.slice(
+  script.indexOf("const readButton=document.getElementById('scale-read-button')"),
+  script.indexOf("document.addEventListener('click',async e=>")
+);
+assert.ok(readHandler.length > 0, "manual request handler must remain present");
+assert.doesNotMatch(readHandler, /requestInProgress|readButton\\.disabled\\s*=\\s*true|setTimeout/, "manual read button has no lockout or response timeout");
+assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_stable_short"\)/,
   "profile editor must use a user-facing stabilization label");
-assert.match(source, /По запросу/,
+assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_request_short"\)/,
   "profile editor must use a user-facing request label");
-assert.match(source, /input type='hidden' id='profile-framing' name='framing'/,
-  "protocol framing must be hidden from ordinary profile editing");
+for (const field of ["parser", "baud", "data", "parity", "stop", "flow", "framing"]) {
+  assert.doesNotMatch(source, new RegExp("type='hidden'[^>]*name='" + field + "'"),
+    "profile editor must not submit hidden protocol settings: " + field);
+}
 assert.doesNotMatch(source, /<label>Формат кадра<\/label><select name='framing'>/,
   "profile editor must not expose the protocol framing selector");
-assert.match(source, /<input type='hidden' name='parser' value='/,
-  "parser must be retained internally without a visible selector");
 assert.doesNotMatch(source, /<label>Parser[^<]*<\/label><select name='parser'>/,
   "profile editor must not expose parser selection");
 assert.doesNotMatch(source, /Parser:|Framing:/,
   "profile cards must not reveal internal parser or framing fields");
 assert.doesNotMatch(source, /Формат обмена/,
   "profile editor must not mention internal frame-format concepts");
-assert.match(source, /function updateAutomaticSettings\(\)/,
-  "mode changes must resolve internal protocol settings automatically");
-assert.match(source, /if\(mode.value==='2'\)\{parser.value='0';framing.value='3';\}/,
-  "request mode must force the internal PR-II configuration");
-assert.match(source, /framing.value=parser.value==='0'\?'1':'2'/,
-  "stable mode must derive framing from the profile's internal parser");
+assert.ok(source.includes("send('profile-mode',edit.dataset.profileId+'|'+mode.value)"),
+  "mode-only action must send only profile ID and selected mode");
+assert.match(profileEditor, /profileEditorSetMode/,
+  "APPLICATION must resolve dependent protocol settings from mode");
 
 async function execute(fetchImpl, triggerRequestTimeout = false) {
   const elements = {
@@ -67,6 +75,10 @@ async function execute(fetchImpl, triggerRequestTimeout = false) {
       getElementById: (id) => elements[id],
       addEventListener: () => {}
     },
+    commonTranslateKey: (key) => ({
+      "scaleprinter.weight.stable": "Стабильное показание",
+      "scaleprinter.weight.network_error": "Нет сетевого ответа от контроллера"
+    }[key] || key),
     fetch: async (url, options) => {
       requestSignal = options.signal;
       return fetchImpl(url, options);
@@ -155,22 +167,22 @@ async function execute(fetchImpl, triggerRequestTimeout = false) {
 });
 
 
-assert.ok(source.includes("Выбранные весы и режим работы"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.section.selected_scale")'),
   "the approved four-section main application layout must be preserved");
-assert.ok(source.includes("Параметры ввода веса и печать"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.section.weight_print")'),
   "the approved weight and printing section must remain");
-assert.ok(source.includes("<div class='profile-title'>Выбранные весы</div>"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.selected")'),
   "selected scale details and editor must share one section");
 assert.ok(!source.includes("Изменить выбранный профиль"),
   "separate selected profile editor heading must be removed");
-assert.ok(source.includes("<label>Производитель</label><input name='manufacturer'"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.manufacturer")') && source.includes("<input name='manufacturer'"),
   "manufacturer must be editable in selected scale section");
-assert.ok(source.includes("<label>Модель</label><input name='model'"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.model")') && source.includes("<input name='model'"),
   "model must be editable in selected scale section");
-assert.ok(source.includes("<label>Режим работы</label><select id='profile-mode'"),
+assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.mode")') && source.includes("<select id='profile-mode'"),
   "mode must be editable in selected scale section");
-assert.ok(source.includes("<input type='hidden' name='baud'"),
-  "UART settings must remain preserved in profile update payload");
+assert.ok(!source.includes("<input type='hidden' name='baud'"),
+  "UART settings must not be browser-submitted as hidden form fields");
 assert.ok(!source.includes("Проверка связи с весами"),
   "the scale communication diagnostics panel must be removed from profiles page");
 assert.ok(!source.includes("profile-scale-read-button"),

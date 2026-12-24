@@ -2,7 +2,7 @@
 
 Status: implementation instructions. This document adopts the CT-wide standard; it does not itself migrate application code or change the pinned CT dependency.
 
-Normative contract: [CT APPLICATION localization standard](https://github.com/igor365days/CT/blob/docs/application-localization-standard/docs/APPLICATION_LOCALIZATION.md). Read it before implementation. CT owns the active locale and runtime; ScalePrinter owns only its catalog and application UI messages.
+Normative contract: [CT APPLICATION localization standard](https://github.com/igor365days/CT/blob/main/docs/APPLICATION_LOCALIZATION.md). Read it before implementation. CT owns the active locale and runtime; ScalePrinter owns only its catalog and application UI messages.
 
 ## 1. Current project-specific facts
 

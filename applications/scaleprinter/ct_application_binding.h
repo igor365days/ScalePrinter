@@ -3,6 +3,7 @@
 #include <string.h>
 #include <strings.h>
 
+#include "ct_localization.h"
 #include "scaleprinter_application.h"
 #include "scale_profile_editor.h"
 #include "scaleprinter_printer_transport.h"
@@ -749,11 +750,28 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
     if (action != nullptr && strcmp(action, "scale-read") == 0)
         return payloadLength == 0 && scaleprinter::startPRIIRequest(millis());
 
+    const bool modeOnly = action != nullptr && strcmp(action, "profile-mode") == 0;
     const bool uartWasRunning = scaleprinter::isUartReady();
+    scaleprinter::ScaleProfile previousModeProfile = {};
+    int8_t previousModeIndex = -1;
+    if (modeOnly) {
+        previousModeIndex = scaleprinter::findScaleProfileIndex(
+            scaleprinter::applicationProfiles,
+            scaleprinter::applicationProfiles.selectedId);
+        if (previousModeIndex < 0) return false;
+        previousModeProfile =
+            scaleprinter::applicationProfiles.profiles[static_cast<uint8_t>(previousModeIndex)];
+    }
+
     if (uartWasRunning && !scaleprinter::stopUart()) {
+        // stopUart invalidates a rejected local handle. Make one bounded
+        // reacquisition attempt with the still-committed old configuration;
+        // never begin a mode transition while release status is uncertain.
+        const bool restored = scaleprinter::startUart();
         commonReportApplicationState(
-            ApplicationLifecycleState::FAULTED,
-            scaleprinter::ERROR_UART_RELEASE
+            restored ? ApplicationLifecycleState::RUNNING
+                     : ApplicationLifecycleState::FAULTED,
+            restored ? 0 : scaleprinter::ERROR_UART_RELEASE
         );
         return false;
     }
@@ -769,6 +787,53 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
             );
         }
         return false;
+    }
+
+    if (modeOnly) {
+        // Mode changes are a runtime transition, not just a catalog write:
+        // validate and acquire the new protocol before committing it to A/B
+        // storage. This prevents a saved mode that the worker could not start.
+        const bool supported = scaleprinter::applySelectedProfileConfig();
+        if (!supported || !scaleprinter::startUart()) {
+            scaleprinter::applicationProfiles.profiles[
+                static_cast<uint8_t>(previousModeIndex)] = previousModeProfile;
+            const bool restored = scaleprinter::applySelectedProfileConfig();
+            const bool restarted = restored &&
+                (!uartWasRunning || scaleprinter::startUart());
+            if (!restarted) {
+                commonReportApplicationState(
+                    ApplicationLifecycleState::FAULTED,
+                    scaleprinter::ERROR_UART_ACQUIRE
+                );
+            } else if (!supported) {
+                commonReportApplicationState(
+                    ApplicationLifecycleState::DEGRADED,
+                    scaleprinter::ERROR_SCALE_PROFILE_UNAVAILABLE
+                );
+            }
+            return false;
+        }
+
+        if (!scaleprinter::saveProfiles()) {
+            // The old A/B commit remains authoritative. Stop the temporary
+            // runtime, reload that committed profile, and restore its UART
+            // state before reporting failure to the browser.
+            (void)scaleprinter::stopUart();
+            const bool loaded = scaleprinter::loadProfiles();
+            const bool restored = loaded && scaleprinter::applySelectedProfileConfig();
+            const bool restarted = restored &&
+                (!uartWasRunning || scaleprinter::startUart());
+            if (!restarted) {
+                commonReportApplicationState(
+                    ApplicationLifecycleState::DEGRADED,
+                    scaleprinter::ERROR_SCALE_PROFILE_UNAVAILABLE
+                );
+            }
+            return false;
+        }
+
+        commonReportApplicationState(ApplicationLifecycleState::RUNNING, 0);
+        return true;
     }
 
     if (!scaleprinter::saveProfiles()) {
@@ -837,33 +902,34 @@ inline void appCatalogPage(bool products)
 {
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, products ? "Products" : "Templates");
+    htmlHeaderStream(html, commonLocalizationTranslate(products ? "scaleprinter.page.products" : "scaleprinter.page.templates"));
     html += "<h1>";
-    html += products ? "Товары" : "Шаблоны этикеток";
-    html += "</h1><p class='page-intro'>Нажмите карточку для выделения. Двойное нажатие — выбрать.</p>";
+    html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.page.products" : "scaleprinter.page.templates"));
+    html += "</h1><p class='page-intro'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.select_hint")); html += "</p>";
     html += "<section class='profile-card'><div class='profile-title'>";
-    html += products ? "Загрузка базы товаров" : "Загрузка шаблонов этикеток";
-    if (!products) html += "<p><a class='button' href='/templates/builder'>Сформировать шаблон</a></p>";
+    html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload_title" : "scaleprinter.template.upload_title"));
+    if (!products) { html += "<p><a class='button' href='/templates/builder'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.create")); html += "</a></p>"; }
     html += "</div><p class='profile-meta'>";
     html += products
-        ? "Выберите файл каталога товаров в формате JSON. Имя файла может быть любым."
-        : "Выберите каталог шаблонов в формате JSON и связанные файлы ZPL/изображений. Имена файлов могут быть любыми.";
-    html += "</p><form id='catalog-upload-form'><input id='catalog-files' type='file' ";
+        ? commonLocalizationTranslate("scaleprinter.product.upload_help")
+         : commonLocalizationTranslate("scaleprinter.template.upload_help");
+    html += "</p><form id='catalog-upload-form'><div class='catalog-file-picker'><label class='button' for='catalog-files'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.file.choose")); html += "</label><span id='catalog-file-name'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.file.none")); html += "</span><input class='catalog-file-native' id='catalog-files' type='file' ";
     html += products ? "accept='.json,application/json' " : "multiple accept='.json,.zpl,.png,.jpg,.jpeg,.svg' ";
-    html += "required><button type='submit'>Загрузить ";
-    html += products ? "базу товаров" : "выбранные файлы";
+    html += "required></div><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload" : "scaleprinter.template.upload"));
+    
     html += "</button></form><div id='upload-status' class='info' aria-live='polite'></div></section>";
-    html += "<div id='catalog-status' class='info'>Загрузка каталога...</div>";
-    if (!products)
-        html += "<section class='profile-card'><div class='profile-title'>Керування сховищем</div><button id='template-clear' type='button' class='danger'>Полностью очистить хранилище шаблонов</button><p class='profile-meta'>Удалит все шаблоны, связанные файлы ZPL и изображения, а также сбросит выбранный шаблон.</p></section>";
-    html += "<div id='catalog-list'></div><p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
-    html += "<style>.catalog-card{display:flex;gap:10px;padding:7px 9px;margin:5px 0;border:1px solid #d8dee8;border-radius:7px;background:#fff;cursor:pointer}.catalog-card.selected{border:2px solid #64748b;background:#f1f5f9}.catalog-card.current{border-color:#16a34a}.catalog-current{display:inline-flex;flex:0 0 auto;align-self:center;align-items:center;justify-content:center;width:max-content;min-width:0;margin:0;padding:3px 7px;border-radius:12px;background:#dcfce7;color:#166534;font-size:.8em;line-height:1.2;text-align:center;white-space:nowrap;box-sizing:border-box}.catalog-card img{width:88px;height:66px;object-fit:contain;background:#f8fafc}.catalog-meta{font-size:.86em;color:#5b6472}.product-details{white-space:pre-wrap;overflow-wrap:anywhere}.product-extra{margin-top:5px}.product-extra[hidden]{display:none}.product-details-toggle{margin-top:5px;padding:3px 9px;font-size:.82em;cursor:pointer}</style>";
-    html += "<script>(function(){const products=";
+    html += "<div id='catalog-status' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.loading")); html += "</div>";
+    if (!products) {
+        html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_title")); html += "</div><button id='template-clear' type='button' class='danger'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_clear")); html += "</button><p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_clear_help")); html += "</p></section>";
+    }
+    html += "<div id='catalog-list'></div><p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
+    html += "<style>.catalog-file-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.catalog-file-native{position:absolute;width:1px;height:1px;opacity:.01}.catalog-file-picker span{min-width:0;overflow-wrap:anywhere}.catalog-card{display:flex;gap:10px;padding:7px 9px;margin:5px 0;border:1px solid #d8dee8;border-radius:7px;background:#fff;cursor:pointer;min-width:0;max-width:100%;width:100%;box-sizing:border-box}.catalog-card.selected{border:2px solid #64748b;background:#f1f5f9}.catalog-card.current{border-color:#16a34a}.catalog-current{display:inline-flex;flex:0 0 auto;align-self:center;align-items:center;justify-content:center;width:max-content;min-width:0;margin:0;padding:3px 7px;border-radius:12px;background:#dcfce7;color:#166534;font-size:.8em;line-height:1.2;text-align:center;white-space:nowrap;box-sizing:border-box}.catalog-card img{width:88px;height:66px;flex:0 0 88px;object-fit:contain;background:#f8fafc}.catalog-card>div{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}#catalog-list{display:block;width:100%;max-width:700px;min-width:0;margin:0 auto;box-sizing:border-box;overflow:hidden}.catalog-meta{font-size:.86em;color:#5b6472}.product-details{white-space:pre-wrap;overflow-wrap:anywhere}.product-extra{margin-top:5px}.product-extra[hidden]{display:none}.product-details-toggle{margin-top:5px;padding:3px 9px;font-size:.82em;cursor:pointer}</style>";
+    html += "<script>(function(){const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};const products=";
     html += products ? "true" : "false";
-    html += ";const form=document.getElementById('catalog-upload-form'),input=document.getElementById('catalog-files'),status=document.getElementById('upload-status');if(!form)return;form.addEventListener('submit',async e=>{e.preventDefault();const files=Array.from(input.files||[]);if(!files.length)return;const ext=f=>{const n=f.name.toLowerCase(),p=n.lastIndexOf('.');return p<0?'':n.slice(p);};if(products&&(files.length!==1||ext(files[0])!=='.json')){status.textContent='Выберите один файл каталога товаров в формате JSON';return;}if(!products&&files.some(f=>!['.json','.zpl','.png','.jpg','.jpeg','.svg'].includes(ext(f)))){status.textContent='Недопустимый тип файла. Разрешены JSON, ZPL и изображения';return;}if(!products&&files.filter(f=>ext(f)==='.json').length>1){status.textContent='Выберите только один JSON-файл каталога шаблонов';return;}form.querySelector('button').disabled=true;try{for(let i=0;i<files.length;i++){const file=files[i];status.textContent='Загрузка '+(i+1)+'/'+files.length+': '+file.name;const data=new FormData();data.append('file',file,file.name);const uploadPath=products?'/application/products-upload':'/application/templates-upload';const response=await fetch(uploadPath+'?size='+file.size,{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||!result.ok){const stage=Number(result.stage||0),reason=({1:'авторизация',2:'размер файла',31:'неверный запрос START (имя, размер или тип каталога)',32:'канал COMMON → APPLICATION занят предыдущей операцией',33:'APPLICATION не принял запрос за 10 секунд',34:'APPLICATION отклонил запрос START',41:'APPLICATION: параметры START не прошли проверку',42:'APPLICATION: каталог должен иметь расширение .json',43:'APPLICATION: неподдерживаемый тип файла',44:'APPLICATION: не удалось создать папку шаблонов',45:'APPLICATION: не удалось удалить старый временный файл каталога',46:'APPLICATION: LittleFS не открыл новый временный файл для записи'})[stage]||({3:'ошибка передачи START',4:'ошибка записи данных',5:'ошибка завершения или проверки каталога',6:'передача прервана'})[stage]||('этап '+stage);throw Error('Не удалось загрузить '+file.name+' (HTTP '+response.status+', '+reason+')');} }status.textContent='Загрузка завершена. Проверяю каталог...';location.reload();}catch(error){status.textContent='Ошибка: '+error.message;}finally{form.querySelector('button').disabled=false;}});})();</script>";
+    html += ";const form=document.getElementById('catalog-upload-form'),input=document.getElementById('catalog-files'),fileName=document.getElementById('catalog-file-name'),status=document.getElementById('upload-status');if(!form)return;if(input&&fileName)input.addEventListener('change',()=>{fileName.textContent=input.files&&input.files.length?input.files[0].name:tr('file.none');});form.addEventListener('submit',async e=>{e.preventDefault();const files=Array.from(input.files||[]);if(!files.length)return;const ext=f=>{const n=f.name.toLowerCase(),p=n.lastIndexOf('.');return p<0?'':n.slice(p);};if(products&&(files.length!==1||ext(files[0])!=='.json')){status.textContent=tr('catalog.upload_invalid_products');return;}if(!products&&files.some(f=>!['.json','.zpl','.png','.jpg','.jpeg','.svg'].includes(ext(f)))){status.textContent=tr('catalog.upload_invalid_type');return;}if(!products&&files.filter(f=>ext(f)==='.json').length>1){status.textContent=tr('catalog.upload_one_json');return;}form.querySelector('button').disabled=true;try{for(let i=0;i<files.length;i++){const file=files[i];status.textContent=tr('catalog.uploading',{index:i+1,total:files.length,file:file.name});const data=new FormData();data.append('file',file,file.name);const uploadPath=products?'/application/products-upload':'/application/templates-upload';const response=await fetch(uploadPath+'?size='+file.size,{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||!result.ok){const stage=Number(result.stage||0);const reason=({1:tr('catalog.upload_stage.auth'),2:tr('catalog.upload_stage.file_size'),31:tr('catalog.upload_stage.start_invalid'),32:tr('catalog.upload_stage.channel_busy'),33:tr('catalog.upload_stage.application_timeout'),34:tr('catalog.upload_stage.start_rejected'),41:tr('catalog.upload_stage.start_validation'),42:tr('catalog.upload_stage.json_required'),43:tr('catalog.upload_stage.file_type'),44:tr('catalog.upload_stage.folder_create'),45:tr('catalog.upload_stage.temp_remove'),46:tr('catalog.upload_stage.temp_open'),3:tr('catalog.upload_stage.start_transfer'),4:tr('catalog.upload_stage.write'),5:tr('catalog.upload_stage.finish'),6:tr('catalog.upload_stage.aborted')})[stage]||tr('catalog.upload_stage.unknown',{stage:stage,detail:Number(result.detail||0)});throw Error(tr('catalog.upload_error',{file:file.name,status:response.status,reason:reason}));} }status.textContent=tr('catalog.upload_done_check');location.reload();}catch(error){status.textContent=tr('catalog.upload_error_prefix',{error:error.message});}finally{form.querySelector('button').disabled=false;}});})();</script>";
     if (!products)
-        html += "<script>(function(){const button=document.getElementById('template-clear'),status=document.getElementById('catalog-status');if(!button)return;button.addEventListener('click',async()=>{if(!confirm('Полностью очистить хранилище шаблонов? Будут удалены все записи, ZPL-файлы и изображения.'))return;button.disabled=true;status.textContent='Очистка хранилища шаблонов...';try{const p=new URLSearchParams({action:'template-clear',payload:''});const r=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p});const a=await r.json();if(!r.ok||!a.ok)throw Error('Команда отклонена');for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),v=await q.json();if(v.completed){if(!v.ok)throw Error('Не удалось полностью очистить хранилище');location.reload();return;}}throw Error('Истекло время ожидания');}catch(e){status.textContent='Ошибка очистки: '+e.message;button.disabled=false;}});})();</script>";
-    html += "<script>(async()=>{const products=";
+        html += "<script>(function(){const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};const button=document.getElementById('template-clear'),status=document.getElementById('catalog-status');if(!button)return;button.addEventListener('click',async()=>{if(!confirm(tr('catalog.clear_confirm')))return;button.disabled=true;status.textContent=tr('catalog.clearing');try{const p=new URLSearchParams({action:'template-clear',payload:''});const r=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p});const a=await r.json();if(!r.ok||!a.ok)throw Error(tr('catalog.command_rejected'));for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),v=await q.json();if(v.completed){if(!v.ok)throw Error(tr('catalog.clear_failed'));location.reload();return;}}throw Error(tr('catalog.timeout'));}catch(e){status.textContent=tr('catalog.clear_error',{error:e.message});button.disabled=false;}});})();</script>";
+    html += "<script>(async()=>{const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};const products=";
     html += products ? "true" : "false";
     html += R"HTML(;
 const kind=products?'product':'template',list=document.getElementById('catalog-list'),status=document.getElementById('catalog-status');
@@ -874,50 +940,50 @@ async function requestProductCatalog(){
  let offset=0,total=0;const chunks=[];
  while(offset===0||offset<total){
   const response=await fetch('/application/catalog-item?kind=product-json&offset='+offset,{cache:'no-store'});
-  if(!response.ok)throw Error('HTTP '+response.status+' при чтении каталога');
+  if(!response.ok)throw Error(tr('catalog.http_read_error',{status:response.status}));
   const bytes=new Uint8Array(await response.arrayBuffer());
-  if(bytes.length<5)throw Error('Некорректный блок каталога');
+  if(bytes.length<5)throw Error(tr('catalog.invalid_chunk'));
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),nextTotal=view.getUint32(0,true),chunk=bytes.subarray(4);
-  if(!nextTotal||nextTotal>20480||!chunk.length||(total&&total!==nextTotal))throw Error('Нарушена целостность каталога');
+  if(!nextTotal||nextTotal>20480||!chunk.length||(total&&total!==nextTotal))throw Error(tr('catalog.integrity'));
   total=nextTotal;chunks.push(chunk);offset+=chunk.length;
-  if(offset>total)throw Error('Размер каталога превышает объявленный');
+  if(offset>total)throw Error(tr('catalog.size_exceeded'));
  }
- if(offset!==total)throw Error('Получен не весь каталог');
+ if(offset!==total)throw Error(tr('catalog.incomplete'));
  const joined=new Uint8Array(total);let at=0;for(const chunk of chunks){joined.set(chunk,at);at+=chunk.length;}
  const root=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(joined));
  const records=Array.isArray(root)?root:root&&Array.isArray(root.products)?root.products:null;
- if(!records)throw Error('В JSON не найден массив товаров');
+ if(!records)throw Error(tr('catalog.no_products_array'));
  return records;
 }
 async function choose(card){
- status.textContent='Выбор...';
+ status.textContent=tr('catalog.select');
  const p=new URLSearchParams({action:products?'product-select':'template-select',payload:card.dataset.id});
  try{
   const r=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p}),a=await r.json();
-  if(!a.ok){status.textContent='Команда отклонена';return;}
-  for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),s=await q.json();if(s.completed){if(s.ok)location.href='/application';else status.textContent='Не удалось выбрать запись';return;}}
-  status.textContent='Истекло время ожидания';
- }catch(e){status.textContent='Ошибка соединения: '+e.message;}
+  if(!a.ok){status.textContent=tr('catalog.command_rejected');return;}
+  for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),s=await q.json();if(s.completed){if(s.ok)location.href='/application';else status.textContent=tr('catalog.select_failed');return;}}
+  status.textContent=tr('catalog.timeout');
+ }catch(e){status.textContent=tr('catalog.connection_error',{error:e.message});}
 }
 function addProduct(product){
  const card=document.createElement('div');card.className='catalog-card';card.dataset.id=String(product.id||'');
- if(!card.dataset.id)throw Error('У товара отсутствует ID');
- if(currentId&&card.dataset.id===currentId){card.classList.add('current');const badge=document.createElement('span');badge.className='catalog-current';badge.textContent='Выбран';card.append(badge);}
+ if(!card.dataset.id)throw Error(tr('catalog.missing_product_id'));
+ if(currentId&&card.dataset.id===currentId){card.classList.add('current');const badge=document.createElement('span');badge.className='catalog-current';badge.textContent=tr('catalog.selected_badge');card.append(badge);}
  const body=document.createElement('div'),title=document.createElement('b'),details=document.createElement('div');
- title.textContent=String(product.name||'Без названия');details.className='catalog-meta';
- const meta=[];if(product.productCode!==undefined)meta.push('Код товара: '+product.productCode);if(product.pricePerKg!==undefined&&product.pricePerKg!==null&&product.pricePerKg!=='')meta.push('Цена/кг: '+product.pricePerKg);
- details.textContent='ID: '+card.dataset.id+(meta.length?' · '+meta.join(' · '):'');
+ title.textContent=String(product.name||tr('catalog.unnamed_product'));details.className='catalog-meta';
+ const meta=[];if(product.productCode!==undefined)meta.push(tr('catalog.product_code',{code:product.productCode}));if(product.pricePerKg!==undefined&&product.pricePerKg!==null&&product.pricePerKg!=='')meta.push(tr('catalog.price_kg',{price:product.pricePerKg}));
+ details.textContent=tr('catalog.id_label',{id:card.dataset.id})+(meta.length?' · '+meta.join(' · '):'');
  body.append(title,details);
  const extra=document.createElement('div');extra.className='product-extra';extra.hidden=true;
  for(const [key,value] of Object.entries(product)){
   if(key==='id'||key==='name'||key==='productCode'||key==='pricePerKg')continue;
   const row=document.createElement('div');row.className='catalog-meta product-details';
-  const rendered=value===null?'не задан':(typeof value==='object'?JSON.stringify(value):String(value));
-  row.textContent=(key==='composition'?'Состав':key)+': '+rendered;extra.append(row);
+  const rendered=value===null?tr('catalog.unset'):(typeof value==='object'?JSON.stringify(value):String(value));
+  row.textContent=(key==='composition'?tr('catalog.composition'):key)+': '+rendered;extra.append(row);
  }
  if(extra.childNodes.length){
-  const toggle=document.createElement('button');toggle.type='button';toggle.className='product-details-toggle';toggle.textContent='Показать остальные данные';
-  toggle.addEventListener('click',event=>{event.stopPropagation();extra.hidden=!extra.hidden;toggle.textContent=extra.hidden?'Показать остальные данные':'Свернуть данные';});
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='product-details-toggle';toggle.textContent=tr('catalog.show_details');
+  toggle.addEventListener('click',event=>{event.stopPropagation();extra.hidden=!extra.hidden;toggle.textContent=extra.hidden?tr('catalog.show_details'):tr('catalog.hide_details');});
   body.append(toggle,extra);
  }
  card.append(body);card.addEventListener('click',()=>{if(selected)selected.classList.remove('selected');selected=card;card.classList.add('selected');});
@@ -933,14 +999,14 @@ try{
    const r=await fetch('/application/catalog-item?kind=template&index='+i,{cache:'no-store'});if(r.status===404)break;if(!r.ok)throw Error(r.status);
    const b=new Uint8Array(await r.arrayBuffer()),card=document.createElement('div');card.className='catalog-card';
    const id=field(b,0,64),name=field(b,64,256),meta=field(b,320,256),v=new DataView(b.buffer,b.byteOffset,b.byteLength),file=field(b,584,64),preview=field(b,648,64);
-   card.dataset.id=id;if(currentId&&id===currentId){card.classList.add('current');const badge=document.createElement('span');badge.className='catalog-current';badge.textContent='Выбран';card.append(badge);}
-   if(preview){const img=document.createElement('img');img.loading='lazy';img.alt='Предпросмотр '+name;img.src='/application/preview?name='+encodeURIComponent(preview);card.append(img);}
-   const body=document.createElement('div'),title=document.createElement('b'),details=document.createElement('div');title.textContent=name;details.className='catalog-meta';details.textContent=meta+' · '+v.getInt32(576,true)+' × '+v.getInt32(580,true)+' мм · ZPL: '+file+(preview?' · Эскиз: '+preview:' · Эскиз не задан');body.append(title,details);card.append(body);
+   card.dataset.id=id;if(currentId&&id===currentId){card.classList.add('current');const badge=document.createElement('span');badge.className='catalog-current';badge.textContent=tr('catalog.selected');card.append(badge);}
+   if(preview){const img=document.createElement('img');img.loading='lazy';img.alt=tr('catalog.preview_alt',{name:name});img.src='/application/preview?name='+encodeURIComponent(preview);card.append(img);}
+   const body=document.createElement('div'),title=document.createElement('b'),details=document.createElement('div');title.textContent=name;details.className='catalog-meta';details.textContent=meta+' · '+tr('catalog.dimensions',{width:v.getInt32(576,true),height:v.getInt32(580,true)})+' · '+tr('catalog.zpl_file',{file:file})+(preview?' · '+tr('catalog.preview_label',{file:preview}):' · '+tr('catalog.preview_absent'));body.append(title,details);card.append(body);
    card.addEventListener('click',()=>{if(selected)selected.classList.remove('selected');selected=card;card.classList.add('selected');});card.addEventListener('dblclick',()=>choose(card));list.append(card);
   }
  }
- status.textContent=list.children.length?'Записей: '+list.children.length:(products?'База товаров пуста. Выберите JSON-файл каталога выше.':'Каталог шаблонов пуст или недоступен.');
-}catch(e){status.textContent='Ошибка чтения каталога: '+e.message;}
+ status.textContent=list.children.length?tr('catalog.records_count',{count:list.children.length}):(products?tr('catalog.products_empty'):tr('catalog.templates_empty'));
+}catch(e){status.textContent=tr('catalog.read_error',{error:e.message});}
 })();</script>)HTML";
     htmlFooterStream(html);
     html.finish();
@@ -951,12 +1017,12 @@ inline void appSettingsPage()
 {
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, "Настройка ScalePrinter");
-    html += "<h1>Настройка</h1>";
-    html += "<section class='profile-card'><div class='profile-title'>Товары</div><p>Загрузка и выбор базы товаров.</p><a class='button' href='/products'>Настройка товаров</a></section>";
-    html += "<section class='profile-card'><div class='profile-title'>Шаблоны этикеток</div><p>Загрузка, создание и выбор шаблонов.</p><a class='button' href='/templates'>Настройка шаблонов</a></section>";
-    html += "<section class='profile-card'><div class='profile-title'>Профили весов</div><p>Выбор весов и настройка режима работы.</p><a class='button' href='/scale-profiles'>Настройка профилей весов</a></section>";
-    html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
+    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.page.settings"));
+    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.settings")); html += "</h1>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.products")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.products_help")); html += "</p><a class='button' href='/products'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.products_action")); html += "</a></section>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.templates")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.templates_help")); html += "</p><a class='button' href='/templates'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.templates_action")); html += "</a></section>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.profiles")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.profiles_help")); html += "</p><a class='button' href='/scale-profiles'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.profiles_action")); html += "</a></section>";
+    html += "<p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
     htmlFooterStream(html);
     html.finish();
 }
@@ -965,25 +1031,26 @@ inline void appTemplateBuilderPage()
 {
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, "Конструктор шаблонов");
-    html += "<h1>Сформировать шаблон</h1>";
-    html += "<p>Добавьте ZPL-файлы. Для каждой этикетки укажите размеры в миллиметрах. JSON будет сформирован в браузере. PNG/JPEG автоматически уменьшаются до JPEG не более 32 КБ, чтобы помещаться в файловую систему контроллера.</p>";
-    html += "<section class='profile-card'><label for='builder-files'>Файлы ZPL (можно выбрать несколько)</label><input id='builder-files' type='file' accept='.zpl' multiple><p class='profile-meta'>Максимум 10 шаблонов.</p></section>";
-    html += "<div style='overflow-x:auto'><table id='builder-table'><thead><tr><th>ZPL-файл</th><th>ID</th><th>Название</th><th>Ширина, мм</th><th>Высота, мм</th><th>Описание</th><th>Preview</th><th></th></tr></thead><tbody></tbody></table></div>";
-    html += "<p><button id='builder-json' type='button'>Сформировать JSON</button> <button id='builder-upload' type='button' disabled>Загрузить каталог в контроллер</button></p>";
-    html += "<textarea id='builder-output' rows='12' style='width:100%;font-family:monospace' readonly placeholder='Здесь появится JSON каталога'></textarea>";
-    html += "<div id='builder-status' class='info' aria-live='polite'></div><p><a class='button' href='/templates'>Назад к шаблонам</a></p>";
+    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.template.builder.title"));
+    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.title")); html += "</h1>";
+    html += "<p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.intro")); html += "</p>";
+    html += "<section class='profile-card'><label for='builder-files'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.files")); html += "</label><input id='builder-files' type='file' accept='.zpl' multiple><p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.limit")); html += "</p></section>";
+    html += "<div style='overflow-x:auto'><table id='builder-table'><thead><tr><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.file")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.id")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.name")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.width")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.height")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.description")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.preview")); html += "</th><th></th></tr></thead><tbody></tbody></table></div>";
+    html += "<p><button id='builder-json' type='button'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.generate_json")); html += "</button> <button id='builder-upload' type='button' disabled>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.upload")); html += "</button></p>";
+    html += "<textarea id='builder-output' rows='12' style='width:100%;font-family:monospace' readonly placeholder='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.output_placeholder")); html += "'></textarea>";
+    html += "<div id='builder-status' class='info' aria-live='polite'></div><p><a class='button' href='/templates'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back_templates")); html += "</a></p>";
     html += "<style>#builder-table{width:100%;border-collapse:collapse}#builder-table th,#builder-table td{padding:6px;border-bottom:1px solid #d8dee8;text-align:left}#builder-table input{min-width:85px;max-width:150px}#builder-table .file-name{overflow-wrap:anywhere;min-width:120px}</style>";
     html += R"HTML(<script>
 (function(){
+ const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};
  const input=document.getElementById('builder-files'),body=document.querySelector('#builder-table tbody');
  const output=document.getElementById('builder-output'),status=document.getElementById('builder-status');
  const make=document.getElementById('builder-json'),upload=document.getElementById('builder-upload'),rows=[];
  function field(value,type){const td=document.createElement('td'),el=document.createElement('input');el.type=type||'text';el.value=value||'';td.append(el);return {td,el};}
  function addRow(file){
-  if(rows.length>=10){status.textContent='Допускается не более 10 шаблонов';return;}
-  if(!file.name.toLowerCase().endsWith('.zpl')){status.textContent='Пропущен файл не с расширением .zpl: '+file.name;return;}
-  if(rows.some(r=>r.file.name.toLowerCase()===file.name.toLowerCase())){status.textContent='Файл с таким именем уже добавлен: '+file.name;return;}
+  if(rows.length>=10){status.textContent=tr('builder.max_templates');return;}
+  if(!file.name.toLowerCase().endsWith('.zpl')){status.textContent=tr('builder.invalid_zpl',{file:file.name});return;}
+  if(rows.some(r=>r.file.name.toLowerCase()===file.name.toLowerCase())){status.textContent=tr('builder.duplicate_file',{file:file.name});return;}
   const tr=document.createElement('tr'),base=file.name.replace(/\.zpl$/i,'');
   const fileTd=document.createElement('td');fileTd.className='file-name';fileTd.textContent=file.name;tr.append(fileTd);
   const id=field('tpl_'+Date.now().toString(36)+'_'+(rows.length+1));tr.append(id.td);
@@ -992,20 +1059,20 @@ inline void appTemplateBuilderPage()
   const height=field('','number');height.el.min='1';height.el.max='999';height.el.placeholder='60';tr.append(height.td);
   const description=field('');tr.append(description.td);
   const previewTd=document.createElement('td'),preview=document.createElement('input');preview.type='file';preview.accept='.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml';previewTd.append(preview);tr.append(previewTd);
-  const actionTd=document.createElement('td'),remove=document.createElement('button');remove.type='button';remove.textContent='Удалить';actionTd.append(remove);tr.append(actionTd);
+  const actionTd=document.createElement('td'),remove=document.createElement('button');remove.type='button';remove.textContent=tr('builder.remove');actionTd.append(remove);tr.append(actionTd);
   const row={file,id:id.el,name:name.el,width:width.el,height:height.el,description:description.el,preview,previewFile:null,previewBusy:false,tr};
   preview.addEventListener('change',async()=>{
    const selected=preview.files[0];row.previewFile=null;output.value='';upload.disabled=true;
    if(!selected){status.textContent='';return;}
-   row.previewBusy=true;make.disabled=true;status.textContent='Подготовка preview: '+selected.name;
+   row.previewBusy=true;make.disabled=true;status.textContent=tr('builder.preview_prepare',{file:selected.name});
    try{
     if(/\.svg$/i.test(selected.name)){
-     if(selected.size>32768)throw Error('SVG preview должен быть не больше 32 КБ');
+     if(selected.size>32768)throw Error(tr('builder.preview_svg_limit'));
      row.previewFile=selected;
     }else{
      const bitmap=await createImageBitmap(selected);
      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-     if(!ctx)throw Error('Не удалось подготовить изображение preview');
+     if(!ctx)throw Error(tr('builder.preview_prepare_failed'));
      let scale=Math.min(1,320/Math.max(bitmap.width,bitmap.height)),quality=0.72,blob=null;
      for(let attempt=0;attempt<8;attempt++){
       canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
@@ -1016,11 +1083,11 @@ inline void appTemplateBuilderPage()
       blob=null;
      }
      bitmap.close();
-     if(!blob||blob.size>32768)throw Error('Не удалось уменьшить preview до 32 КБ');
+     if(!blob||blob.size>32768)throw Error(tr('builder.preview_reduce_failed'));
      const jpgName=selected.name.replace(/\.(png|jpe?g)$/i,'.jpg');
      row.previewFile=new File([blob],jpgName,{type:'image/jpeg'});
     }
-    status.textContent='Preview подготовлен: '+row.previewFile.name+' ('+row.previewFile.size+' байт)';
+    status.textContent=tr('builder.preview_ready',{file:row.previewFile.name,bytes:row.previewFile.size});
    }catch(e){row.previewFile=null;status.textContent=e.message;}
    finally{row.previewBusy=false;make.disabled=false;}
   });
@@ -1029,26 +1096,26 @@ inline void appTemplateBuilderPage()
  }
  input.addEventListener('change',()=>{Array.from(input.files||[]).forEach(addRow);input.value='';});
  function build(){
-  if(!rows.length)throw Error('Сначала добавьте ZPL-файлы');
+  if(!rows.length)throw Error(tr('builder.add_files_first'));
   const ids=new Set(),templates=[];
   for(const r of rows){
    const id=r.id.value.trim(),name=r.name.value.trim(),w=Number(r.width.value),h=Number(r.height.value);
-   if(!id||id.length>=64)throw Error('ID должен содержать от 1 до 63 символов');
-   if(ids.has(id))throw Error('ID шаблонов должны быть уникальными: '+id);ids.add(id);
-   if(!name||name.length>=256)throw Error('Название пустое или слишком длинное');
-   if(!Number.isInteger(w)||w<1||w>999||!Number.isInteger(h)||h<1||h>999)throw Error('Для «'+name+'» задайте ширину и высоту целыми числами от 1 до 999 мм');
-   if(r.previewBusy)throw Error('Дождитесь завершения подготовки preview');
+   if(!id||id.length>=64)throw Error(tr('builder.id_length'));
+   if(ids.has(id))throw Error(tr('builder.ids_unique',{id:id}));ids.add(id);
+   if(!name||name.length>=256)throw Error(tr('builder.name_length'));
+   if(!Number.isInteger(w)||w<1||w>999||!Number.isInteger(h)||h<1||h>999)throw Error(tr('builder.dimensions',{name:name}));
+   if(r.previewBusy)throw Error(tr('builder.preview_wait'));
    const p=r.previewFile;
    templates.push({id,name,description:r.description.value,width:w,height:h,file:r.file.name,preview:p?p.name:''});
   }
   return {templates};
  }
- make.addEventListener('click',()=>{try{output.value=JSON.stringify(build(),null,2);upload.disabled=false;status.textContent='JSON сформирован. Проверьте его перед загрузкой.';}catch(e){output.value='';upload.disabled=true;status.textContent=e.message;}});
+ make.addEventListener('click',()=>{try{output.value=JSON.stringify(build(),null,2);upload.disabled=false;status.textContent=tr('builder.json_ready');}catch(e){output.value='';upload.disabled=true;status.textContent=e.message;}});
  async function send(file){
   const data=new FormData();data.append('file',file,file.name);
   const response=await fetch('/application/templates-upload?size='+file.size,{method:'POST',body:data,cache:'no-store'});
   let result={};try{result=await response.json();}catch(_){}
-  if(!response.ok||!result.ok){const stage=Number(result.stage||0),detail=Number(result.detail||0),reason=stage===4?({17:'APPLICATION: запрос записи без активного файла',18:'APPLICATION: превышен объявленный размер файла',19:'APPLICATION: LittleFS записала меньше байтов, чем получено'}[detail]||'APPLICATION не выполнила запись (код '+detail+')'):({41:'APPLICATION: неверные параметры START',42:'APPLICATION: ожидался JSON-каталог',43:'APPLICATION: неподдерживаемый тип файла',44:'APPLICATION: не удалось создать папку шаблонов',46:'APPLICATION: LittleFS не открыла временный файл'}[detail]||'этап '+stage+', код '+detail);throw Error('Ошибка загрузки '+file.name+' (HTTP '+response.status+': '+reason+')');}
+  if(!response.ok||!result.ok){const stage=Number(result.stage||0),detail=Number(result.detail||0);const reason=(stage===4?({17:tr('catalog.upload_stage.write_no_file'),18:tr('catalog.upload_stage.size_exceeded'),19:tr('catalog.upload_stage.short_write')}[detail]||tr('catalog.upload_stage.write_failed',{code:detail})):({41:tr('catalog.upload_stage.invalid_start'),42:tr('catalog.upload_stage.json_expected'),43:tr('catalog.upload_stage.unsupported_type'),44:tr('catalog.upload_stage.folder_failed'),46:tr('catalog.upload_stage.temp_failed')}[detail]))||tr('catalog.upload_stage.unknown',{stage:stage,detail:detail});throw Error(tr('catalog.upload_error',{file:file.name,status:response.status,reason:reason}));}
  }
  upload.addEventListener('click',async()=>{
   try{
@@ -1057,8 +1124,8 @@ inline void appTemplateBuilderPage()
    const json=new Blob([output.value],{type:'application/json'}),jsonFile=new File([json],'templates.json',{type:'application/json'});
    const assets=[];rows.forEach(r=>{assets.push(r.file);if(r.previewFile)assets.push(r.previewFile);});
    const files=[jsonFile,...assets];
-   for(let i=0;i<files.length;i++){status.textContent='Загрузка '+(i+1)+'/'+files.length+': '+files[i].name;await send(files[i]);}
-   status.textContent='Файлы переданы. Контроллер проверит и сохранит каталог.';location.href='/templates';
+   for(let i=0;i<files.length;i++){status.textContent=tr('builder.uploading',{index:i+1,total:files.length,file:files[i].name});await send(files[i]);}
+   status.textContent=tr('builder.upload_sent');location.href='/templates';
   }catch(e){status.textContent=e.message;upload.disabled=false;make.disabled=false;}
  });
 })();
@@ -1071,9 +1138,9 @@ inline void appScaleProfilesPage()
 {
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, "Профили весов");
-    html += "<h1>Профили весов</h1>";
-    html += "<p><a class='button' href='/application'>Назад к ScalePrinter</a></p>";
+    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.page.profiles"));
+    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.profiles")); html += "</h1>";
+    html += "<p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
     if (scaleprinter::profileSetLoaded) {
         const scaleprinter::ScaleProfileSet& profiles = scaleprinter::getApplicationProfiles();
         const scaleprinter::ScaleProfile* selected = scaleprinter::getSelectedScaleProfile();
@@ -1081,39 +1148,33 @@ inline void appScaleProfilesPage()
         if (selected != nullptr) {
             html += "<form class='profile-card' id='profile-edit-form' data-profile-id='";
             html += static_cast<int>(selected->id);
-            html += "'><div class='profile-title'>Выбранные весы</div>";
+            html += "'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.selected")); html += "</div>";
             html += "<div style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px'>";
-            html += "<div><label>Производитель</label><input name='manufacturer' maxlength='15' required value='";
+            html += "<div><label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.manufacturer")); html += "</label><input name='manufacturer' maxlength='15' required value='";
             html.writeEscaped(selected->manufacturer);
-            html += "'></div><div><label>Модель</label><input name='model' maxlength='23' required value='";
+            html += "'></div><div><label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.model")); html += "</label><input name='model' maxlength='23' required value='";
             html.writeEscaped(selected->model);
             html += "'></div></div>";
-            html += "<label>Режим работы</label><select id='profile-mode' name='mode'>";
+            const bool stableModeSupported =
+                selected->parser == scaleprinter::ParserId::PRII ||
+                selected->parser == scaleprinter::ParserId::DBH ||
+                selected->parser == scaleprinter::ParserId::DBIIE;
+            const bool requestModeSupported =
+                selected->parser == scaleprinter::ParserId::PRII;
+            html += "<label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode")); html += "</label><select id='profile-mode' name='mode'>";
             html += "<option value='1'";
+            if (!stableModeSupported) html += " disabled";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::STABLE) html += " selected";
-            html += ">По стабилизации веса</option><option value='2'";
+            html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_stable")); html += "</option><option value='2'";
+            if (!requestModeSupported) html += " disabled";
             if (selected->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST) html += " selected";
-            html += ">По запросу</option></select>";
-            html += "<input type='hidden' name='parser' value='";
-            html += static_cast<int>(selected->parser);
-            html += "'><input type='hidden' name='baud' value='";
-            html += static_cast<unsigned long>(selected->baud.value);
-            html += "'><input type='hidden' name='data' value='";
-            html += static_cast<int>(selected->dataBits.value);
-            html += "'><input type='hidden' name='parity' value='";
-            html += static_cast<int>(selected->parity.value);
-            html += "'><input type='hidden' name='stop' value='";
-            html += static_cast<int>(selected->stopBits.value);
-            html += "'><input type='hidden' name='flow' value='";
-            html += selected->flowControl.value ? "1" : "0";
-            html += "'><input type='hidden' id='profile-framing' name='framing' value='";
-            html += static_cast<int>(selected->framing.value);
-            html += "'><button type='submit'>Сохранить изменения</button></form>";
+            html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_request")); html += "</option></select>";
+            html += "<button type='submit'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.save_changes")); html += "</button></form>";
         } else {
-            html += "<section class='profile-card'><div class='profile-title'>Выбранные весы</div><div class='warning'>Профиль не выбран.</div></section>";
+            html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.selected")); html += "</div><div class='warning'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.not_selected")); html += "</div></section>";
         }
 
-        html += "<div class='profile-title' style='margin:8px 0 6px'>Список профилей</div>";
+        html += "<div class='profile-title' style='margin:8px 0 6px'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.list")); html += "</div>";
         for (uint8_t i = 0; i < profiles.count; ++i) {
             const scaleprinter::ScaleProfile& profile = profiles.profiles[i];
             char idText[8];
@@ -1124,11 +1185,11 @@ inline void appScaleProfilesPage()
                 : "<div class='profile-card' style='padding:7px 9px'>";
             html += "<div style='display:flex;align-items:center;gap:7px'>";
             if (isSelected) {
-                html += "<span aria-label='Выбран' style='font-weight:bold;min-width:24px;text-align:center'>✓</span>";
+                html += "<span aria-label='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.catalog.selected")); html += "' style='font-weight:bold;min-width:24px;text-align:center'>✓</span>";
             } else {
                 html += "<button type='button' data-profile-action='profile-select' data-profile-payload='";
                 html += idText;
-                html += "' aria-label='Выбрать профиль'>Выбрать</button>";
+                html += "' aria-label='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.select")); html += "'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.select")); html += "</button>";
             }
             html += "<div style='flex:1;min-width:0'><div class='profile-title'>";
             html.writeEscaped(profile.manufacturer);
@@ -1137,19 +1198,19 @@ inline void appScaleProfilesPage()
             html += "</div><div class='profile-meta'>";
             if (profile.mode.defined &&
                 profile.mode.value == scaleprinter::ScaleTransmissionMode::REQUEST)
-                html += "По запросу";
+                html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_request"));
             else
-                html += "По стабилизации веса";
+                html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_stable"));
             html += "</div></div>";
             if (profiles.count > 1) {
                 html += "<button type='button' data-profile-action='profile-delete' data-profile-payload='";
                 html += idText;
-                html += "' aria-label='Удалить профиль'>Удалить</button>";
+                html += "' aria-label='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.delete")); html += "'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.delete")); html += "</button>";
             }
             html += "</div></div>";
         }
 
-        html += "<form id='profile-add-form'><label>Добавить профиль из каталога</label><select name='preset'>";
+        html += "<form id='profile-add-form'><label>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.add_from_catalog")); html += "</label><select name='preset'>";
         for (uint8_t i = 0; i < scaleprinter::SCALE_PROFILE_COUNT; ++i) {
             html += "<option value='";
             html += static_cast<int>(i);
@@ -1157,13 +1218,13 @@ inline void appScaleProfilesPage()
             html.writeEscaped(scaleprinter::SCALE_PROFILE_CATALOG[i].model);
             html += "</option>";
         }
-        html += "</select><button type='submit'>Добавить профиль</button></form>";
+        html += "</select><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.add")); html += "</button></form>";
 
-        html += "<p id='profile-action-result' class='info'>Изменения выполняются в APPLICATION worker и сохраняются через A/B Storage.</p>";
+        html += "<p id='profile-action-result' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.status.profile_worker")); html += "</p>";
     } else {
-        html += "<div class='warning'>Каталог профилей недоступен: проверьте хранилище и выполните восстановление.</div>";
+        html += "<div class='warning'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.unavailable")); html += "</div>";
     }
-        html += "<script>(function(){const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent='Выполняется...';const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent='Команда отклонена: '+(data.error||'ошибка');return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent='Операция не выполнена';return false;}location.reload();return true;}}if(result)result.textContent='Истекло время ожидания команды';return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){const parser=edit.querySelector('[name=parser]'),mode=edit.querySelector('[name=mode]'),framing=edit.querySelector('[name=framing]');function updateAutomaticSettings(){if(mode.value==='2'){parser.value='0';framing.value='3';}else{framing.value=parser.value==='0'?'1':'2';}}updateAutomaticSettings();mode.addEventListener('change',updateAutomaticSettings);edit.addEventListener('submit',e=>{e.preventDefault();const id=edit.dataset.profileId;const d=new FormData(edit);send('profile-update',[id,d.get('manufacturer'),d.get('model'),d.get('parser'),d.get('baud'),d.get('data'),d.get('parity'),d.get('stop'),d.get('flow'),d.get('mode'),d.get('framing')].join('|'));});}})();</script>";
+        html += "<script>(function(){const tr=(key,values={})=>{let text=commonTranslateKey('scaleprinter.'+key);for(const name in values)text=text.split('{'+name+'}').join(String(values[name]));return text;};const result=document.getElementById('profile-action-result');async function send(action,payload){if(result)result.textContent=tr('profile.action_pending');const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:action,payload:payload})});const data=await response.json();if(!data.ok||!data.sequence){if(result)result.textContent=tr('profile.action_rejected',{error:data.error||tr('profile.action_error')});return false;}for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const status=await fetch('/application/action-status?sequence='+data.sequence,{cache:'no-store'});const state=await status.json();if(state.completed){if(!state.ok){if(result)result.textContent=tr('profile.action_failed');return false;}location.reload();return true;}}if(result)result.textContent=tr('profile.action_timeout');return false;}document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-action]');if(b){let payload=b.dataset.profilePayload;if(b.dataset.profileAction==='manual-print'){const input=document.getElementById('manual-weight');payload=input?input.value:'';}send(b.dataset.profileAction,payload);}});for(const [id,action] of [['product-select-form','product-select'],['template-select-form','template-select']]){const form=document.getElementById(id);if(form)form.addEventListener('submit',e=>{e.preventDefault();send(action,new FormData(form).get('id'));});}const add=document.getElementById('profile-add-form');if(add)add.addEventListener('submit',e=>{e.preventDefault();send('profile-add',new FormData(add).get('preset'));});const edit=document.getElementById('profile-edit-form');if(edit){edit.addEventListener('submit',e=>{e.preventDefault();const mode=edit.querySelector('[name=mode]');send('profile-mode',edit.dataset.profileId+'|'+mode.value);});}})();</script>";
     htmlFooterStream(html);
     html.finish();
 }
@@ -1173,33 +1234,33 @@ inline void appWebPage()
     commonWebSendHeader("Cache-Control", "no-store");
     beginHtmlStreamResponse();
     HtmlStreamWriter html;
-    htmlHeaderStream(html, "ScalePrinter");
+    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.page.main"));
 
-    html += "<h1>ScalePrinter</h1>";
-    html += "<p><a class='button' href='/application/settings'>Настройки</a></p>";
+    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.main")); html += "</h1>";
+    html += "<p><a class='button' href='/application/settings'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.settings")); html += "</a></p>";
 
-    html += "<section class='profile-card'><div class='profile-title'>Выбранные весы и режим работы</div>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.selected_scale")); html += "</div>";
     const scaleprinter::ScaleProfile* activeProfile = scaleprinter::getSelectedScaleProfile();
     if (activeProfile != nullptr) {
         html += "<div class='profile-meta'>";
         html.writeEscaped(activeProfile->manufacturer);
         html += " ";
         html.writeEscaped(activeProfile->model);
-        html += "</div><div class='profile-meta'>Режим: ";
+        html += "</div><div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode")); html += ": ";
         if (activeProfile->mode.defined &&
             activeProfile->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST)
-            html += "По запросу";
+            html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_request_short"));
         else
-            html += "По стабилизации веса";
+            html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.mode_stable_short"));
         html += "</div>";
     } else {
-        html += "<div class='warning'>Профиль весов не выбран или недоступен.</div>";
+        html += "<div class='warning'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.not_selected")); html += "</div>";
     }
     html += "</section>";
 
-    html += "<section class='profile-card'><div class='profile-title'>Шаблон</div>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.template")); html += "</div>";
     if (const scaleprinter::TemplateRecord* item = scaleprinter::getSelectedTemplateRecord()) {
-        html += "<div class='profile-meta'>Выбран: ";
+        html += "<div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.selected")); html += ": ";
         html.writeEscaped(item->name);
         html += " | ";
         html += static_cast<int>(item->width);
@@ -1207,37 +1268,39 @@ inline void appWebPage()
         html += static_cast<int>(item->height);
         html += " мм</div>";
     } else {
-        html += "<div class='profile-meta'>Шаблон не выбран</div>";
+        html += "<div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.not_selected")); html += "</div>";
     }
     html += "</section>";
 
-    html += "<section class='profile-card'><div class='profile-title'>Товар</div>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.product")); html += "</div>";
     if (const scaleprinter::ProductRecord* product = scaleprinter::getSelectedProductRecord()) {
-        html += "<div class='profile-meta'>Выбран: ";
+        html += "<div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.selected")); html += ": ";
         html.writeEscaped(product->name);
-        html += " | Код: ";
+        html += " | "; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.code_label")); html += " ";
         html.writeEscaped(product->productCode);
-        html += " | Цена/кг: ";
+        html += " | "; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.price_per_kg")); html += " ";
         html.writeEscaped(product->pricePerKg);
         html += "</div>";
     } else {
-        html += "<div class='profile-meta'>Товар не выбран</div>";
+        html += "<div class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.empty")); html += "</div>";
     }
     html += "</section>";
 
-    html += "<section class='profile-card'><div class='profile-title'>Параметры ввода веса и печать</div>";
+    html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.section.weight_print")); html += "</div>";
     html += "<div id='live-weight' class='profile-title'>— кг</div>";
-    html += "<div id='live-weight-status' class='profile-meta' aria-live='polite'>Ожидание показания весов</div>";
+    html += "<div id='live-weight-status' class='profile-meta' aria-live='polite'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.waiting")); html += "</div>";
     const scaleprinter::ScaleProfile* requestProfile = scaleprinter::getSelectedScaleProfile();
-    if (requestProfile != nullptr && requestProfile->mode.defined &&
-        requestProfile->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST)
-        html += "<button id='scale-read-button' type='button'>Считать вес</button>";
-    html += "<label for='manual-weight'>Ручной вес, кг</label>";
-    html += "<input id='manual-weight' type='text' inputmode='decimal' maxlength='9' placeholder='0.0000' value='0.0000'>";
-    html += "<button type='button' data-profile-action='manual-print' data-profile-payload=''>Напечатать по введённому весу</button>";
-    html += "<p id='print-result' class='info'>Результат последней ручной печати появится здесь.</p>";
-    html += "<p class='profile-meta'>Ввод: 0.0000–9999.9999 кг. Печать со штрихкодом доступна до 9.999 кг.</p></section>";
-        html += "<script>(function(){const weight=document.getElementById('live-weight'),state=document.getElementById('live-weight-status');let busy=false,requestInProgress=false;async function refreshWeight(){if(busy)return;busy=true;let requestTimeout=null;try{const controller=typeof AbortController==='function'?new AbortController():null;requestTimeout=controller?setTimeout(()=>controller.abort(),5000):null;const requestOptions={cache:'no-store',credentials:'same-origin'};if(controller)requestOptions.signal=controller.signal;const r=await fetch('/application/weight-status',requestOptions);if(r.status===401||r.status===403||r.redirected){state.textContent='Сессия истекла: войдите в систему повторно';return;}if(!r.ok){state.textContent='Ошибка HTTP: '+r.status;return;}const type=r.headers.get('content-type')||'';if(!type.includes('application/json')){state.textContent='Ответ контроллера не является JSON; проверьте авторизацию';return;}const v=await r.json();if(!v||v.ok!==true){state.textContent='Контроллер вернул ошибку состояния весов';return;}if(v.valid&&Number.isFinite(Number(v.weight))){weight.textContent=Number(v.weight).toFixed(4)+' кг';}else if(weight.textContent==='— кг'){weight.textContent='— кг';}if(!requestInProgress){if(v.requestMode&&v.requestState===5)state.textContent=v.timeoutPhase===1?'Нет подтверждения от весов (ACK). RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase(): 'Весы подтвердили запрос, но ответный кадр не поступил. RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase();else if(v.requestMode&&v.requestState===6)state.textContent='Ошибка обмена с весами. RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase();else state.textContent=!v.uart?'UART весов недоступен':(!v.valid?'Ожидание показания весов':(v.stable?'Стабильное показание':'Вес получен, показание нестабильно'));}}catch(e){state.textContent='Нет сетевого ответа от контроллера';}finally{if(requestTimeout!==null)clearTimeout(requestTimeout);busy=false;setTimeout(refreshWeight,1000);}}refreshWeight();const readButton=document.getElementById('scale-read-button');if(readButton)readButton.addEventListener('click',async()=>{if(requestInProgress)return;requestInProgress=true;readButton.disabled=true;state.textContent='Запрос веса: ожидание ответа весов...';try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'scale-read',payload:''})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||'Не удалось отправить запрос весам');for(let i=0;i<120;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/weight-status',{cache:'no-store',credentials:'same-origin'});if(!statusResponse.ok)throw Error('Не удалось получить состояние запроса');const v=await statusResponse.json();if(!v||v.ok!==true)throw Error('Некорректный ответ контроллера');if(v.valid&&Number.isFinite(Number(v.weight)))weight.textContent=Number(v.weight).toFixed(4)+' кг';if(v.requestState===4){state.textContent='Получено показание весов';return;}if(v.requestState===5){state.textContent=v.timeoutPhase===1?'Нет подтверждения от весов (ACK)':'Весы подтвердили запрос, но ответный кадр не поступил';state.textContent+='; RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase();return;}if(v.requestState===6){state.textContent='Ошибка обмена с весами; RX: '+v.rxBytes+' байт, последний: 0x'+Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase();return;}}state.textContent='Ожидание ответа продолжается; проверьте подключение весов';}catch(error){state.textContent='Ошибка запроса: '+error.message;}finally{requestInProgress=false;readButton.disabled=false;}});document.addEventListener('click',async e=>{const b=e.target.closest('[data-profile-action=manual-print]');if(!b)return;const input=document.getElementById('manual-weight');const n=document.getElementById('print-result');const payload=input?input.value:'';b.disabled=true;if(n)n.textContent='Отправка команды...';try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'manual-print',payload})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||'Команда отклонена');if(n)n.textContent='Команда принята контроллером; ожидание результата печати...';for(let i=0;i<100;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/action-status?sequence='+accepted.sequence,{cache:'no-store'});if(!statusResponse.ok)throw Error('Не удалось получить статус команды');const state=await statusResponse.json();if(state.completed){if(!state.ok){let message='Контроллер не выполнил печать';try{const diagnostic=await fetch('/application/catalog-item?kind=print-diagnostic',{cache:'no-store'});if(diagnostic.ok){const bytes=new Uint8Array(await diagnostic.arrayBuffer());const messages=['Нет ошибки','Некорректные параметры печати','Файл шаблона существует, но не удалось его открыть','ZPL-файл пустой или слишком короткий','В ZPL не найдена форма PRODUCT_NAME.ZPL','В ZPL не найдена форма WORKING.ZPL','Не удалось подключиться к принтеру по TCP','Ошибка чтения ZPL-файла из LittleFS','TCP передал не все данные','Ошибка TCP Flush','Ошибка закрытия TCP-соединения','Не удалось передать команду печати','Форма PRODUCT_NAME.ZPL повреждена или не завершена','Форма WORKING.ZPL повреждена или не завершена','Не удалось сформировать команду печати из данных товара и веса','Файл шаблона не найден в LittleFS'];const code=bytes[0];message=messages[code]||message;if((code===2||code===15)&&bytes.length>1)message+=': '+new TextDecoder().decode(bytes.subarray(1));}}catch(e){}throw Error(message);}if(n)n.textContent='Команда печати выполнена без ошибки передачи';return;}}throw Error('Истекло время ожидания результата печати');}catch(error){if(n)n.textContent='Ошибка печати: '+error.message;}finally{b.disabled=false;}});})();</script>";
+    const bool requestMode = requestProfile != nullptr && requestProfile->mode.defined &&
+        requestProfile->mode.value == scaleprinter::ScaleTransmissionMode::REQUEST;
+    html += "<button id='scale-read-button' type='button'";
+    if (!requestMode) html += " disabled";
+    html += ">"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.read")); html += "</button>";
+    html += "<label for='manual-weight'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.manual_label")); html += "</label>";
+    html += "<input id='manual-weight' type='text' inputmode='decimal' maxlength='9' placeholder='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.manual_placeholder")); html += "' value='0.0000'>";
+    html += "<button type='button' data-profile-action='manual-print' data-profile-payload=''>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.print_manual")); html += "</button>";
+    html += "<p id='print-result' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.print_result")); html += "</p>";
+    html += "<p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.weight.range_hint")); html += "</p></section>";
+        html += "<script>(function(){const weight=document.getElementById('live-weight'),state=document.getElementById('live-weight-status');let busy=false;const tr=(key,values={})=>{let text=commonTranslateKey('scaleprinter.'+key);for(const name in values)text=text.split('{'+name+'}').join(String(values[name]));return text;};async function refreshWeight(){if(busy)return;busy=true;let requestTimeout=null;try{const controller=typeof AbortController==='function'?new AbortController():null;requestTimeout=controller?setTimeout(()=>controller.abort(),5000):null;const requestOptions={cache:'no-store',credentials:'same-origin'};if(controller)requestOptions.signal=controller.signal;const r=await fetch('/application/weight-status',requestOptions);if(r.status===401||r.status===403||r.redirected){state.textContent=tr('weight.session_expired');return;}if(!r.ok){state.textContent=tr('weight.http_error',{status:r.status});return;}const type=r.headers.get('content-type')||'';if(!type.includes('application/json')){state.textContent=tr('weight.invalid_json');return;}const v=await r.json();if(!v||v.ok!==true){state.textContent=tr('weight.invalid_weight_state');return;}if(v.valid&&Number.isFinite(Number(v.weight))){weight.textContent=Number(v.weight).toFixed(4)+' кг';}else if(weight.textContent==='— кг'){weight.textContent='— кг';}if(v.requestMode&&v.requestState===5)state.textContent=v.timeoutPhase===1?tr('weight.request_ack_timeout',{bytes:v.rxBytes,byte:Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase()}): tr('weight.request_frame_timeout',{bytes:v.rxBytes,byte:Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase()});else if(v.requestMode&&v.requestState===6)state.textContent=tr('weight.request_exchange_error',{bytes:v.rxBytes,byte:Number(v.lastByte).toString(16).padStart(2,'0').toUpperCase()});else state.textContent=!v.uart?tr('weight.uart_unavailable'):(!v.valid?tr('weight.waiting'):(v.stable?tr('weight.stable'):tr('weight.unstable')));}catch(e){state.textContent=tr('weight.network_error');}finally{if(requestTimeout!==null)clearTimeout(requestTimeout);busy=false;setTimeout(refreshWeight,1000);}}refreshWeight();const readButton=document.getElementById('scale-read-button');if(readButton)readButton.addEventListener('click',async()=>{if(readButton.disabled)return;state.textContent=tr('weight.read_pending');try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'scale-read',payload:''})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||tr('weight.read_submit_failed'));}catch(error){state.textContent=tr('weight.read_error',{error:error.message});}});document.addEventListener('click',async e=>{const b=e.target.closest('[data-profile-action=manual-print]');if(!b)return;const input=document.getElementById('manual-weight');const n=document.getElementById('print-result');const payload=input?input.value:'';b.disabled=true;if(n)n.textContent=tr('weight.print_sending');try{const response=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'manual-print',payload})});const accepted=await response.json();if(!response.ok||!accepted.ok||!accepted.sequence)throw Error(accepted.error||tr('weight.command_rejected'));if(n)n.textContent=tr('weight.print_accepted');for(let i=0;i<100;i++){await new Promise(resolve=>setTimeout(resolve,100));const statusResponse=await fetch('/application/action-status?sequence='+accepted.sequence,{cache:'no-store'});if(!statusResponse.ok)throw Error(tr('weight.print_status_failed'));const state=await statusResponse.json();if(state.completed){if(!state.ok){let message=tr('weight.print_failed');try{const diagnostic=await fetch('/application/catalog-item?kind=print-diagnostic',{cache:'no-store'});if(diagnostic.ok){const bytes=new Uint8Array(await diagnostic.arrayBuffer());const messages=[tr('weight.diagnostic.none'),tr('weight.diagnostic.invalid_argument'),tr('weight.diagnostic.file_open_failed'),tr('weight.diagnostic.file_too_short'),tr('weight.diagnostic.product_form_missing'),tr('weight.diagnostic.working_form_missing'),tr('weight.diagnostic.connect_failed'),tr('weight.diagnostic.file_read_failed'),tr('weight.diagnostic.tcp_write_incomplete'),tr('weight.diagnostic.tcp_flush_failed'),tr('weight.diagnostic.tcp_release_failed'),tr('weight.diagnostic.command_write_failed'),tr('weight.diagnostic.product_form_invalid'),tr('weight.diagnostic.working_form_invalid'),tr('weight.diagnostic.command_build_failed'),tr('weight.diagnostic.file_not_found')];const code=bytes[0];message=messages[code]||message;if((code===2||code===15)&&bytes.length>1)message+=': '+new TextDecoder().decode(bytes.subarray(1));}}catch(e){}throw Error(message);}if(n)n.textContent=tr('weight.print_success');return;}}throw Error(tr('weight.print_timeout'));}catch(error){if(n)n.textContent=tr('weight.print_error',{error:error.message});}finally{b.disabled=false;}});})();</script>";
     htmlFooterStream(html);
     html.finish();
 }

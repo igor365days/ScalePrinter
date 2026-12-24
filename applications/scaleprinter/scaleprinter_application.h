@@ -394,8 +394,16 @@ inline bool startPRIIRequest(uint32_t now)
 {
     if (!uartReady || applicationConfig.mode != ScaleTransmissionMode::REQUEST ||
         applicationConfig.profileId != ScaleProfileId::CAS_PRII ||
-        applicationConfig.framing != ScaleFraming::PRII_REQUEST_15_BYTE ||
-        priiRequest.busy()) return false;
+        applicationConfig.framing != ScaleFraming::PRII_REQUEST_15_BYTE)
+        return false;
+
+    // Each manual click starts a fresh one-shot exchange instead of waiting
+    // for a previous unanswered request to reach its worker deadline.
+    if (priiRequest.busy() || priiRequest.state() == ScaleRequestState::TIMEOUT ||
+        priiRequest.state() == ScaleRequestState::ERROR ||
+        priiRequest.state() == ScaleRequestState::COMPLETE)
+        priiRequest.reset();
+    requestResultPublished = false;
     int available = 0;
     if (!commonUartAvailable(uartHandle, available)) {
         appendPRIIRequestDiagnostic("ERROR UART_AVAILABLE_START");

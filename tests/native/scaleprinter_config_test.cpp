@@ -133,6 +133,39 @@ int main()
            ScaleFraming::PRII_REQUEST_15_BYTE);
     assert(scaleProfileSetValid(profiles));
 
+    // The former browser serialized ScaleStopBits::ONE as 0, while the
+    // legacy full-update parser expected 1..2. Reproduce that rejection.
+    assert(makeDefaultScaleProfileSet(profiles));
+    const char oldBrowserPayload[] = "1|CAS|PR-II|0|9600|8|0|0|0|2|3";
+    assert(!profileEditorUpdate(profiles, oldBrowserPayload,
+                                sizeof(oldBrowserPayload) - 1));
+
+    // The browser exposes only mode. All protocol dependencies are
+    // resolved by APPLICATION and must survive a save/reload cycle.
+    assert(makeDefaultScaleProfileSet(profiles));
+    const char requestModeOnly[] = "1|2";
+    assert(profileEditorSetMode(profiles, requestModeOnly,
+                                sizeof(requestModeOnly) - 1));
+    assert(profiles.profiles[0].mode.value == ScaleTransmissionMode::REQUEST);
+    assert(profiles.profiles[0].parser == ParserId::PRII);
+    assert(profiles.profiles[0].framing.value ==
+           ScaleFraming::PRII_REQUEST_15_BYTE);
+    assert(profiles.profiles[0].baud.value == 9600);
+    assert(profiles.profiles[0].dataBits.value == 8);
+    assert(profiles.profiles[0].parity.value == ScaleParity::NONE);
+    assert(profiles.profiles[0].stopBits.value == ScaleStopBits::ONE);
+    assert(!profiles.profiles[0].flowControl.value);
+    assert(profileEditorSetMode(profiles, "1|1", 3));
+    assert(profiles.profiles[0].mode.value == ScaleTransmissionMode::STABLE);
+    assert(profiles.profiles[0].framing.value ==
+           ScaleFraming::CRLF_THREE_LINES_MIDDLE_WEIGHT);
+    assert(!profileEditorSetMode(profiles, "2|2", 3));
+    assert(!profileEditorSetMode(profiles, "1|3", 3));
+    assert(!profileEditorSetMode(profiles, "1|2|3", 5));
+    assert(scaleProfileSetValid(profiles));
+    assert(profileEditorSetMode(profiles, requestModeOnly,
+                                sizeof(requestModeOnly) - 1));
+
     // Exercise the complete profile persistence contract through the CT
     // storage interface: update, inactive-bank write, readback, commit marker,
     // simulated reboot, and reload of all REQUEST dependencies.
