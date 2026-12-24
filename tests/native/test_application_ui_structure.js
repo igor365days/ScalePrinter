@@ -82,7 +82,7 @@ assert.ok(catalog.includes('commonLocalizationTranslate("scaleprinter.template.s
   "template storage section heading must use shared compact profile-title typography");
 assert.doesNotMatch(catalog, /<h2>/,
   "catalog/template section headings must not use browser-default oversized H2 headings");
-assert.match(catalog, /if \(!products\) \{[\\s\\S]*?scaleprinter\\.template\\.storage_clear_help[\\s\\S]*?<\\/section>";\\s*\\}\\s*html \\+= "<div id='catalog-list'>/,
+assert.match(catalog, /if \(!products\) \{[\s\S]*?scaleprinter\.template\.storage_clear_help[\s\S]*?<\/section>";\s*\}\s*html \+= "<div id='catalog-list'>/,
   "template storage markup must be wholly conditional and close before the product list");
 
 
