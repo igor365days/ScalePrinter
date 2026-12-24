@@ -82,15 +82,8 @@ assert.ok(catalog.includes('commonLocalizationTranslate("scaleprinter.template.s
   "template storage section heading must use shared compact profile-title typography");
 assert.doesNotMatch(catalog, /<h2>/,
   "catalog/template section headings must not use browser-default oversized H2 headings");
-const storageTitle = catalog.indexOf("scaleprinter.template.storage_title");
-const storageIf = catalog.lastIndexOf("if (!products) {", storageTitle);
-const storageEnd = catalog.indexOf("\n    }\n    html += \"<div id='catalog-list'\">", storageIf);
-assert.ok(storageIf >= 0 && storageTitle > storageIf && storageEnd > storageTitle,
-  "complete template storage markup must close before the product list is emitted");
-const storageBlock = catalog.slice(storageIf, storageEnd);
-assert.ok(storageBlock.includes("scaleprinter.template.storage_clear_help") &&
-          storageBlock.includes("</section>"),
-  "template storage markup must be inside the products guard");
+assert.match(catalog, /if \(!products\) \{[\\s\\S]*?scaleprinter\\.template\\.storage_clear_help[\\s\\S]*?<\\/section>";\\s*\\}\\s*html \\+= "<div id='catalog-list'>/,
+  "template storage markup must be wholly conditional and close before the product list");
 
 
 assert.ok(catalog.includes("#catalog-list{display:block;width:100%;max-width:700px;min-width:0;margin:0 auto;box-sizing:border-box;overflow:hidden}"),
