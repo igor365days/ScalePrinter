@@ -268,3 +268,12 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - ScalePrinter workflow pin updated to the merged CT SHA. Application integration #221 passed both boards and package delivery.
 - Native #247 caught one stale test fixture: build metadata contract still asserted old CT SHA `c641039...`. All preceding native tests passed. Fixed expected SHA to `8d0995d...` in commit `b0c0492f5161cb4361ca2ddcb6eedafa1fe25496`.
 - Verify new native run before issuing a final complete validation statement. The firmware package from integration #221 was built with merged CT SHA, but physical language-switch testing remains outstanding.
+
+
+## Corrective firmware delivery handoff — 2026-12-24
+
+- Final tested app SHA `648689c17303454b2f3894a8e616ac028a53dd02`; exact CT SHA `8d0995d7108277168d22055625404622bf6c6536`.
+- Native workflow #224 PASS; integration workflow #224 PASS on ESP32-C3 and Classic ESP32; package job PASS.
+- Downloaded package artifact ID `17761011008`; extracted and verified every SHA256SUMS entry. Outer ZIP SHA-256 `e4db916de5d45f5e5b6e3c61816d925f2408baf0c7bad8f50c04e43ee1f522b0`.
+- PR #16 is open, ready for review, not merged. These are PR/dev binaries, not stable release firmware.
+- Physical tests remain: confirm catalog list width, file picker name feedback, locale switching/persistence across en/uk/ru on both boards, and scale/printer workflows.
