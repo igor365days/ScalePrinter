@@ -361,3 +361,11 @@ This section supersedes the earlier pending statements above.
 - Removed browser request-in-progress state and 1-second re-enable timer. Each click submits a new scale-read action immediately.
 - Worker admission replaces a previous unanswered/terminal REQUEST exchange and drains stale UART bytes before a fresh protocol start command. Existing asynchronous ACK -> 0x11 -> frame processing and bounded worker-side deadline remain diagnostic-only and do not lock the UI.
 - Regression tests, native CI, both-target integration CI and physical retest remain pending.
+
+
+## REQUEST button CI correction (2026-12-24)
+
+- Native run #296 exposed a stale JavaScript reference: `requestInProgress` had been removed from the UI but remained in `refreshWeight()`. The resulting ReferenceError was caught as a network failure and prevented live weight status updates.
+- Removed the obsolete guard. Live weight refresh no longer depends on manual-button lockout state. Correction commit: `c62b79fa0d9d1a54d017d99dcd42a289c144d48b`.
+- Previous integration run #270 compiled Classic ESP32 and ESP32-C3 and packaged both target images for parent APPLICATION SHA `ee259988ff40370f6ad61cebb047a34f25a76c44`. That package predates this correction and is not final delivery for corrected source.
+- Native and integration CI for the corrected source are pending.
