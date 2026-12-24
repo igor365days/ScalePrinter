@@ -210,6 +210,66 @@ inline bool profileEditorUpdate(ScaleProfileSet& set,
     return true;
 }
 
+inline bool profileEditorSetMode(ScaleProfileSet& set,
+                                  const char* payload, size_t length)
+{
+    if (payload == nullptr || length < 3 || !scaleProfileSetValid(set))
+        return false;
+    size_t separator = 0;
+    while (separator < length && payload[separator] != '|') ++separator;
+    if (separator == 0 || separator >= length - 1) return false;
+
+    uint32_t id = 0, mode = 0;
+    if (!profileEditorParseU32(payload, separator, 1, 65535, id) ||
+        !profileEditorParseU32(payload + separator + 1,
+            length - separator - 1,
+            static_cast<uint8_t>(ScaleTransmissionMode::STABLE),
+            static_cast<uint8_t>(ScaleTransmissionMode::REQUEST), mode))
+        return false;
+
+    const int8_t index = findScaleProfileIndex(set, static_cast<uint16_t>(id));
+    if (index < 0) return false;
+
+    ScaleProfile candidate = set.profiles[static_cast<uint8_t>(index)];
+    const ScaleTransmissionMode selectedMode =
+        static_cast<ScaleTransmissionMode>(mode);
+
+    ScaleFraming framing = ScaleFraming::UNKNOWN;
+    if (selectedMode == ScaleTransmissionMode::REQUEST) {
+        // REQUEST is currently supported only by the CAS PR-II protocol.
+        if (candidate.parser != ParserId::PRII) return false;
+        candidate.parser = ParserId::PRII;
+        framing = ScaleFraming::PRII_REQUEST_15_BYTE;
+    } else {
+        // Resolve the stable frame from the selected profile's parser.
+        // Do not invent a framing for models whose protocol is not defined.
+        switch (candidate.parser) {
+            case ParserId::PRII:
+                framing = ScaleFraming::CRLF_THREE_LINES_MIDDLE_WEIGHT;
+                break;
+            case ParserId::DBH:
+            case ParserId::DBIIE:
+                framing = ScaleFraming::CRLF_LINE;
+                break;
+            case ParserId::HDI:
+            case ParserId::SW:
+            default:
+                return false;
+        }
+    }
+
+    candidate.mode.value = selectedMode;
+    candidate.mode.defined = true;
+    candidate.mode.source = ProfileValueSource::PROFILE;
+    candidate.framing.value = framing;
+    candidate.framing.defined = true;
+    candidate.framing.source = ProfileValueSource::PROFILE;
+    if (!scaleProfileValid(candidate)) return false;
+
+    set.profiles[static_cast<uint8_t>(index)] = candidate;
+    return true;
+}
+
 inline bool handleScaleProfileEditorAction(ScaleProfileSet& set,
                                            const char* action,
                                            const char* payload,
@@ -234,7 +294,7 @@ inline bool handleScaleProfileEditorAction(ScaleProfileSet& set,
         return makePresetScaleProfile(id, static_cast<ScaleProfileId>(value), profile) &&
                addScaleProfile(set, profile) && selectScaleProfile(set, id);
     }
-    if (strcmp(action, "profile-update") == 0) return profileEditorUpdate(set, payload, length);
+    if (strcmp(action, "profile-mode") == 0) return profileEditorSetMode(set, payload, length);\n    if (strcmp(action, "profile-update") == 0) return profileEditorUpdate(set, payload, length);
     return strcmp(action, "profile-set") == 0 && profileEditorSet(set, payload, length);
 }
 
