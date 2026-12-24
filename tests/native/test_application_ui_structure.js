@@ -68,7 +68,7 @@ for (const field of ["parser", "baud", "data", "parity", "stop", "flow", "framin
   assert.doesNotMatch(profiles, new RegExp("type='hidden'[^>]*name='" + field + "'"),
     "profile editor must not submit hidden protocol parameters: " + field);
 }
-assert.match(profiles, /send\('profile-mode',edit\.dataset\.profileId\+'\\|'\+mode\.value\)/,
+assert.ok(profiles.includes("send('profile-mode',edit.dataset.profileId+'|'+mode.value)"),
   "profile editor must submit only the selected profile ID and operating mode");
 assert.match(profiles, /commonLocalizationTranslate\("scaleprinter\.profile\.mode"\)/,
   "operating mode remains editable");
