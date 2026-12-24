@@ -198,3 +198,11 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Visually accepted in the screenshot: centered catalog layout, upload panel, record count, bounded product cards and selected-card highlight. Catalog reports 10 records.
 - This closes the reported UI correction task. Scope of direct screenshot evidence is the Russian products page; do not describe it as a full en/uk/ru × both-board validation matrix.
 - Native and integration validation on source SHA `936fdc907fd287c41677f92969a54b33844ec330`: native PASS; ESP32-C3 PASS; Classic ESP32 PASS; package PASS. Run #239: https://github.com/igor365days/ScalePrinter/actions/runs/51576223976
+
+
+## Final physical verification — all locales and boards (user-confirmed, 2026-12-24)
+
+- User confirms physical verification complete for all supported locales: `en`, `uk`, `ru`, on both Classic ESP32 and ESP32-C3 (six locale/board combinations).
+- UI localization and reported layout/file-picker/language-switching corrections are accepted. No remaining physical localization checks are pending.
+- Latest documentation branch HEAD `f224a9d76efdefd0cdf2d00832f902f4c73573e5`: Native PASS #51577769204; integration PASS #51577769265, both targets and package validation.
+- PR #16 remains open/unmerged. Stable release has not been created. Firmware artifact contents correspond to application source SHA `b2df920f9ab03833d184da68f8279b46ae7c2a5d`; subsequent commits are documentation-only.
