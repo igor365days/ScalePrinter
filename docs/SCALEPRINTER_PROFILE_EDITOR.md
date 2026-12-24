@@ -41,6 +41,19 @@ APPLICATION resolves protocol dependencies atomically:
 The complete candidate profile is validated before replacing the in-memory
 profile. No intermediate mode/framing combination is persisted.
 
+## Mode transition transaction
+
+The web editor handles `profile-mode` as a dedicated transition:
+
+1. Snapshot the selected profile and stop its current UART lease.
+2. Apply the candidate mode and its derived parser/framing configuration.
+3. Acquire UART with the candidate configuration.
+4. Only after successful runtime activation, commit the profile through A/B storage.
+5. If activation fails, restore the previous in-memory profile and runtime configuration.
+6. If storage fails, stop the temporary runtime, reload the committed A/B profile, and restore the previous UART-running state.
+
+Thus a failed mode change is reported as failed and must not leave a newly persisted mode that the APPLICATION worker could not activate. A successful change returns only after both runtime activation and storage commit have succeeded.
+
 ## Runtime and storage safety
 
 - The APPLICATION worker stops its UART lease before mutating the catalog.
