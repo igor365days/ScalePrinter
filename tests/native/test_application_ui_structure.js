@@ -84,7 +84,7 @@ assert.doesNotMatch(catalog, /<h2>/,
   "catalog/template section headings must not use browser-default oversized H2 headings");
 const storageTitle = catalog.indexOf("scaleprinter.template.storage_title");
 const storageIf = catalog.lastIndexOf("if (!products) {", storageTitle);
-const storageEnd = catalog.indexOf("\\n    }\\n    html += \\"<div id='catalog-list'\\">", storageIf);
+const storageEnd = catalog.indexOf("\n    }\n    html += \"<div id='catalog-list'\">", storageIf);
 assert.ok(storageIf >= 0 && storageTitle > storageIf && storageEnd > storageTitle,
   "complete template storage markup must close before the product list is emitted");
 const storageBlock = catalog.slice(storageIf, storageEnd);
