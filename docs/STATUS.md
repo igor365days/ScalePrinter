@@ -278,3 +278,12 @@ ScalePrinter changes committed:
 - CT locale-submit guard candidate is in PR #50 at `319610da135e6134d066dfa832a0b52bf8d4f560`. CT localization validation PASS on this exact candidate; CT + ScalePrinter two-board integration remains in progress.
 - ScalePrinter integration for the current application HEAD remains in progress. It still pins CT `c641039...`, so it does not yet include the candidate locale-submit guard.
 - Do not deliver these corrective builds until the application integration matrix and the CT candidate integration have passed. Physical retest remains required.
+
+
+## CT #50 adoption — CI follow-up
+
+- CT PR #50 merged successfully; CT main merge SHA is `8d0995d7108277168d22055625404622bf6c6536`. CT localization validation and CT + ScalePrinter integration for both boards passed.
+- ScalePrinter workflow pin updated to that exact CT SHA.
+- ScalePrinter integration run #221 passed for both targets and package delivery.
+- Native run #247 failed only at `test_application_build_metadata_contract.js`: its expected CT SHA was still the previous `c641039...`. All preceding native tests, including the updated UI structure/file-picker assertions and localization catalog tests, passed.
+- Corrected the metadata contract test to expect merged CT SHA `8d0995d...`. A new native run is triggered by this commit; do not treat the full native suite as green until it completes.
