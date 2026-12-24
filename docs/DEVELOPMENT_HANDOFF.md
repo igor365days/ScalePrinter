@@ -260,3 +260,11 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - CT locale submission guard is implemented in CT PR #50, candidate SHA `319610da135e6134d066dfa832a0b52bf8d4f560`; CT localization validation is green. Wait for both CT target integration jobs before adopting it.
 - ScalePrinter integration run #51558132555 is compiling Classic ESP32; ESP32-C3 is still preparing the pinned core. Current ScalePrinter run does not yet include CT PR #50.
 - Do not use the prior December 22 firmware for retesting these corrections. Produce a new package after both integrations pass, then physically verify product-list width, file-picker name feedback, and repeated en/uk/ru language switching on both boards.
+
+
+## CT #50 adoption status
+
+- CT #50 merged successfully; exact CT main SHA `8d0995d7108277168d22055625404622bf6c6536`. CT localization validation and CT + ScalePrinter integration passed for both boards.
+- ScalePrinter workflow pin updated to the merged CT SHA. Application integration #221 passed both boards and package delivery.
+- Native #247 caught one stale test fixture: build metadata contract still asserted old CT SHA `c641039...`. All preceding native tests passed. Fixed expected SHA to `8d0995d...` in commit `b0c0492f5161cb4361ca2ddcb6eedafa1fe25496`.
+- Verify new native run before issuing a final complete validation statement. The firmware package from integration #221 was built with merged CT SHA, but physical language-switch testing remains outstanding.
