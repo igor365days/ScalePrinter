@@ -341,3 +341,15 @@ This section supersedes the earlier pending statements above.
 - Latest branch HEAD: `f224a9d76efdefd0cdf2d00832f902f4c73573e5`. Native tests PASS run #51577769204; APPLICATION integration PASS run #51577769265 (both targets and delivery package). CI links: https://github.com/igor365days/ScalePrinter/actions/runs/51577769204 and https://github.com/igor365days/ScalePrinter/actions/runs/51577769265.
 - Firmware artifact from validated application source `b2df920f9ab03833d184da68f8279b46ae7c2a5d` remains the delivery package recorded above; documentation-only commits after that do not change firmware contents. PR #16 remains open and unmerged; stable release not created.
 - Localization implementation and physical verification are complete. Remaining release-management action is intentionally separate: merge/close PR and publish stable release only with explicit user authorization.
+
+
+## Scale profile mode-save defect — correction in validation (2026-12-24)
+
+- User reported that selecting REQUEST on the selected CAS PR-II profile and saving returned the generic “Operation not completed” status.
+- Root cause confirmed in the old web payload: the form submitted hidden parser/baud/data/parity/stop/flow/framing fields together with mode. The profile model stores `ScaleStopBits::ONE` as enum value `0`, while the legacy full-update parser required stop values `1..2`; therefore the request was rejected before persistence even though the user changed only mode.
+- Replaced web editor submission with `profile-mode` payload `ID|mode`. APPLICATION now atomically resolves parser/framing: REQUEST only for PR-II => PR-II parser + `PRII_REQUEST_15_BYTE`; STABLE maps PR-II to `CRLF_THREE_LINES_MIDDLE_WEIGHT`, DB-H/DBII-E to `CRLF_LINE`. Unknown model framing is rejected, not guessed. Serial parameters are preserved from the profile.
+- Removed all hidden protocol fields from the web form. Unsupported mode choices are disabled in the UI.
+- Native tests now reproduce the old stop-bit payload rejection and verify mode-only selection, automatic dependencies, unsupported combinations, and existing profile storage/reload behavior.
+- Documentation: `docs/SCALEPRINTER_PROFILE_EDITOR.md` updated. Code commits: `5ce87d4`, `c68e8e8`, `9eb5fa0`, `08cd40b`, `ef128c6`, `9e8c7a3`, `4f24607`, `d46ab74`, `9e90c1d`, `5879aa3`, `8181b01`, `9946c3f`, `fb59217` (see live branch history for exact sequence).
+- Latest source at this note: `fb5921735ae2105794d2d14513cd9d0fe4bd7df6`. Native tests PASS run #51581568451. Integration run #51581568470 is still building both targets; do not issue firmware until Classic ESP32, ESP32-C3 and package job pass on final SHA.
+- Physical validation of changing mode, successful save, reload after page refresh/reboot, and actual REQUEST scale exchange remains pending for the new firmware. Previous locale/UI physical acceptance remains complete.
