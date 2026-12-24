@@ -31,24 +31,22 @@ assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_
   "profile editor must use a user-facing stabilization label");
 assert.match(source, /commonLocalizationTranslate\("scaleprinter\.profile\.mode_request_short"\)/,
   "profile editor must use a user-facing request label");
-assert.match(source, /input type='hidden' id='profile-framing' name='framing'/,
-  "protocol framing must be hidden from ordinary profile editing");
+for (const field of ["parser", "baud", "data", "parity", "stop", "flow", "framing"]) {
+  assert.doesNotMatch(source, new RegExp("type='hidden'[^>]*name='" + field + "'"),
+    "profile editor must not submit hidden protocol settings: " + field);
+}
 assert.doesNotMatch(source, /<label>Формат кадра<\/label><select name='framing'>/,
   "profile editor must not expose the protocol framing selector");
-assert.match(source, /<input type='hidden' name='parser' value='/,
-  "parser must be retained internally without a visible selector");
 assert.doesNotMatch(source, /<label>Parser[^<]*<\/label><select name='parser'>/,
   "profile editor must not expose parser selection");
 assert.doesNotMatch(source, /Parser:|Framing:/,
   "profile cards must not reveal internal parser or framing fields");
 assert.doesNotMatch(source, /Формат обмена/,
   "profile editor must not mention internal frame-format concepts");
-assert.match(source, /function updateAutomaticSettings\(\)/,
-  "mode changes must resolve internal protocol settings automatically");
-assert.match(source, /if\(mode.value==='2'\)\{parser.value='0';framing.value='3';\}/,
-  "request mode must force the internal PR-II configuration");
-assert.match(source, /framing.value=parser.value==='0'\?'1':'2'/,
-  "stable mode must derive framing from the profile's internal parser");
+assert.match(source, /send\('profile-mode',edit\.dataset\.profileId\+'\\|'\+mode\.value\)/,
+  "mode-only action must send only profile ID and selected mode");
+assert.match(source, /profileEditorSetMode/,
+  "APPLICATION must resolve dependent protocol settings from mode");
 
 async function execute(fetchImpl, triggerRequestTimeout = false) {
   const elements = {
@@ -173,8 +171,8 @@ assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.mod
   "model must be editable in selected scale section");
 assert.ok(source.includes('commonLocalizationTranslate("scaleprinter.profile.mode")') && source.includes("<select id='profile-mode'"),
   "mode must be editable in selected scale section");
-assert.ok(source.includes("<input type='hidden' name='baud'"),
-  "UART settings must remain preserved in profile update payload");
+assert.ok(!source.includes("<input type='hidden' name='baud'"),
+  "UART settings must not be browser-submitted as hidden form fields");
 assert.ok(!source.includes("Проверка связи с весами"),
   "the scale communication diagnostics panel must be removed from profiles page");
 assert.ok(!source.includes("profile-scale-read-button"),
