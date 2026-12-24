@@ -181,3 +181,12 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Historical comparison identified malformed HTML, not a board-specific rendering issue: unbraced `if (!products)` emitted template-storage closing markup on the products page and prematurely closed the CT page container.
 - Braced the full template-storage conditional in `appCatalogPage()`; kept the catalog list bounded and centered. Added native checks for conditional block structure and CSS.
 - Native passed at `0fba39e`; final test-only changes `9dcb427` / `7a88945` and final integration are pending. No firmware issued for this correction yet.
+
+
+## Final CI/package checkpoint — 2026-12-24
+
+- Final source SHA `b2df920f9ab03833d184da68f8279b46ae7c2a5d`; CT pin `8d0995d7108277168d22055625404622bf6c6536` (CT v1.1.0).
+- Native tests #264 PASS; integration #238 PASS on Classic ESP32 and ESP32-C3; delivery packaging PASS.
+- Artifact `17764320420` contains both OTA images, common source ZIP, manifest and checksums. All SHA256SUMS entries verified; source ZIP integrity test passed.
+- Firmware hashes: C3 `551b271f30723ebe867d6e731e7c94e47fe60791143391dcc763f10fc966d8b8`; Classic `4ef3b797745d8001fb5b5eb6f85f788fd40fd24442583531ff885c13d6f6e5ef`. Source archive hash `1d04b0c1e62c509bef9a35366d5de7c92a10dfd046488515d7a61b48b7316e98`.
+- This supersedes earlier notes that final tests/integration were pending. Physical verification of exact localized build remains outstanding.
