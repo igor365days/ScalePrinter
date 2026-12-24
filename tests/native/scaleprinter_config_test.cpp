@@ -133,6 +133,13 @@ int main()
            ScaleFraming::PRII_REQUEST_15_BYTE);
     assert(scaleProfileSetValid(profiles));
 
+    // The former browser serialized ScaleStopBits::ONE as 0, while the
+    // legacy full-update parser expected 1..2. Reproduce that rejection.
+    assert(makeDefaultScaleProfileSet(profiles));
+    const char oldBrowserPayload[] = "1|CAS|PR-II|0|9600|8|0|0|0|2|3";
+    assert(!profileEditorUpdate(profiles, oldBrowserPayload,
+                                sizeof(oldBrowserPayload) - 1));
+
     // The browser exposes only mode. All protocol dependencies are
     // resolved by APPLICATION and must survive a save/reload cycle.
     assert(makeDefaultScaleProfileSet(profiles));
