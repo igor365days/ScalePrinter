@@ -19,19 +19,27 @@ after a successful operation.
 | `profile-select` | Decimal profile ID | Select existing profile |
 | `profile-add` | Preset index 0..4 | Clone preset to lowest free ID and select it |
 | `profile-delete` | Decimal profile ID | Delete profile; cannot delete the last profile |
-| `profile-update` | `ID|manufacturer|model|parser|baud|data|parity|stop|flow|mode|framing` | Atomically replace editable profile fields |
-| `profile-set` | `ID|field|value` | Change one field; retained for bounded single-field operations |
+| `profile-mode` | `ID|mode` | Change only the selected profile's operating mode; protocol dependencies are resolved by APPLICATION |
+| `profile-set` | `ID|field|value` | Retained for bounded internal single-field operations |
+| `profile-update` | Legacy full-field payload | Retained for compatibility/tests; not used by the web editor |
 
-The mailbox payload limit is 191 bytes. Profile IDs are decimal integers.
-Parser values are 0=PRII, 1=DBH, 2=DBIIE, 3=HDI, 4=SW. Data bits are 7 or 8;
-parity is 0=NONE, 1=EVEN, 2=ODD; stop bits are 1 or 2; flow control is 0 or 1.
-Transmission mode is 1=STABLE, 2=REQUEST, 3=CONTINUOUS. Framing is
-1=CRLF_THREE_LINES_MIDDLE_WEIGHT, 2=CRLF_LINE, 3=PRII_REQUEST_15_BYTE.
+The web editor exposes only two operating modes: 1=STABLE and 2=REQUEST.
+It sends only the selected profile ID and the selected mode. Parser, framing,
+baud rate, data bits, parity, stop bits and flow control are not browser
+inputs and are never copied from hidden form fields.
 
-The `mode-framing` single-field command updates both protocol fields together. The update command validates the complete candidate profile before changing
-the in-memory catalog. Mode and framing are therefore changed together, so an
-intermediate invalid combination is never persisted. Profile text is bounded
-by the existing model capacities and cannot contain the command separator.
+APPLICATION resolves protocol dependencies atomically:
+- REQUEST is supported only for PR-II; it selects the PR-II parser and
+  `PRII_REQUEST_15_BYTE` framing.
+- STABLE resolves PR-II to `CRLF_THREE_LINES_MIDDLE_WEIGHT`.
+- STABLE resolves DB-H and DBII-E to `CRLF_LINE`.
+- Models with undocumented/unknown framing are rejected rather than assigned
+  an invented protocol configuration.
+- Existing serial parameters from the profile are preserved; the editor does
+  not expose them as independent choices.
+
+The complete candidate profile is validated before replacing the in-memory
+profile. No intermediate mode/framing combination is persisted.
 
 ## Runtime and storage safety
 
@@ -39,16 +47,17 @@ by the existing model capacities and cannot contain the command separator.
 - The repository's A/B storage writer verifies the inactive bank before
   switching the active marker.
 - A failed save reloads the committed catalog instead of keeping unsaved edits.
-- After a successful edit, the selected profile is reapplied. A profile with
-  unknown or unsupported runtime parameters is retained but leaves UART
-  disabled and reports the existing DEGRADED lifecycle state.
-- A failed UART reacquisition reports FAULTED.
+- After a successful save, the selected profile is reapplied and UART is
+  reacquired using the existing worker flow.
+- Unsupported protocol combinations are rejected before storage is changed.
 - Invalid commands do not change the catalog; if UART had been running, the
   previous profile is reapplied and UART is reacquired.
 
-## Current scope
+## Regression addressed
 
-The web page supports listing, selecting, adding, deleting, and editing the
-manufacturer, model, parser, baud, data bits, parity, stop bits, flow control,
-transmission mode, and framing. Product-specific protocol parameters beyond
-these model fields are not inferred or added by the editor.
+The former browser form submitted hidden parser/serial/framing fields alongside
+the visible mode. Its stop-bit representation did not match the update parser's
+expected range (the model stores ONE as enum value 0, while the legacy update
+payload expected 1), so an otherwise valid mode change could be rejected.
+The new mode-only action removes this coupled payload entirely and makes the
+APPLICATION the sole authority for dependent settings.
