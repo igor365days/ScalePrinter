@@ -750,7 +750,19 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
     if (action != nullptr && strcmp(action, "scale-read") == 0)
         return payloadLength == 0 && scaleprinter::startPRIIRequest(millis());
 
+    const bool modeOnly = action != nullptr && strcmp(action, "profile-mode") == 0;
     const bool uartWasRunning = scaleprinter::isUartReady();
+    scaleprinter::ScaleProfile previousModeProfile = {};
+    int8_t previousModeIndex = -1;
+    if (modeOnly) {
+        previousModeIndex = scaleprinter::findScaleProfileIndex(
+            scaleprinter::applicationProfiles,
+            scaleprinter::applicationProfiles.selectedId);
+        if (previousModeIndex < 0) return false;
+        previousModeProfile =
+            scaleprinter::applicationProfiles.profiles[static_cast<uint8_t>(previousModeIndex)];
+    }
+
     if (uartWasRunning && !scaleprinter::stopUart()) {
         commonReportApplicationState(
             ApplicationLifecycleState::FAULTED,
@@ -770,6 +782,53 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
             );
         }
         return false;
+    }
+
+    if (modeOnly) {
+        // Mode changes are a runtime transition, not just a catalog write:
+        // validate and acquire the new protocol before committing it to A/B
+        // storage. This prevents a saved mode that the worker could not start.
+        const bool supported = scaleprinter::applySelectedProfileConfig();
+        if (!supported || !scaleprinter::startUart()) {
+            scaleprinter::applicationProfiles.profiles[
+                static_cast<uint8_t>(previousModeIndex)] = previousModeProfile;
+            const bool restored = scaleprinter::applySelectedProfileConfig();
+            const bool restarted = restored &&
+                (!uartWasRunning || scaleprinter::startUart());
+            if (!restarted) {
+                commonReportApplicationState(
+                    ApplicationLifecycleState::FAULTED,
+                    scaleprinter::ERROR_UART_ACQUIRE
+                );
+            } else if (!supported) {
+                commonReportApplicationState(
+                    ApplicationLifecycleState::DEGRADED,
+                    scaleprinter::ERROR_SCALE_PROFILE_UNAVAILABLE
+                );
+            }
+            return false;
+        }
+
+        if (!scaleprinter::saveProfiles()) {
+            // The old A/B commit remains authoritative. Stop the temporary
+            // runtime, reload that committed profile, and restore its UART
+            // state before reporting failure to the browser.
+            (void)scaleprinter::stopUart();
+            const bool loaded = scaleprinter::loadProfiles();
+            const bool restored = loaded && scaleprinter::applySelectedProfileConfig();
+            const bool restarted = restored &&
+                (!uartWasRunning || scaleprinter::startUart());
+            if (!restarted) {
+                commonReportApplicationState(
+                    ApplicationLifecycleState::DEGRADED,
+                    scaleprinter::ERROR_SCALE_PROFILE_UNAVAILABLE
+                );
+            }
+            return false;
+        }
+
+        commonReportApplicationState(ApplicationLifecycleState::RUNNING, 0);
+        return true;
     }
 
     if (!scaleprinter::saveProfiles()) {
