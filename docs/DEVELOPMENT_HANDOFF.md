@@ -284,3 +284,14 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Compared historical renderer at `5756638` with current code. The root cause was an unbraced `if (!products)` in `appCatalogPage()`: only the first statement was conditional, while subsequent template-storage HTML was emitted on /products. This malformed markup caused the browser to close the CT container before the product list on both boards.
 - Fixed the complete conditional with braces (commit `0fba39e`). Added bounded/centered list CSS and native regression assertions.
 - Native suite passed on `0fba39e`; final test refinements through `7a88945` and both-target integration must finish before producing replacement firmware.
+
+
+## Latest validated localization build handoff (2026-12-24)
+
+- Exact application SHA `b2df920f9ab03833d184da68f8279b46ae7c2a5d`; CT SHA `8d0995d7108277168d22055625404622bf6c6536` (CT v1.1.0); ScalePrinter v0.1.0-dev; PR #16 open/unmerged.
+- Native tests #264 PASS. Integration #238 PASS for ESP32-C3, Classic ESP32, and complete two-target package. CI: https://github.com/igor365days/ScalePrinter/actions/runs/51574795645
+- Complete artifact ID `17764320420`, expires 2027-01-07. Package includes two OTA images, common source ZIP, manifest and checksums. Every SHA256SUMS entry and source archive integrity test verified locally.
+- ESP32-C3 OTA SHA-256: `551b271f30723ebe867d6e731e7c94e47fe60791143391dcc763f10fc966d8b8`.
+- Classic ESP32 OTA SHA-256: `4ef3b797745d8001fb5b5eb6f85f788fd40fd24442583531ff885c13d6f6e5ef`.
+- Source ZIP SHA-256: `1d04b0c1e62c509bef9a35366d5de7c92a10dfd046488515d7a61b48b7316e98`.
+- This is a PR/dev build, not a stable release. Physical validation of the corrected catalog layout and locale behavior on both devices remains outstanding; do not mark the UI regression closed until user verifies it.
