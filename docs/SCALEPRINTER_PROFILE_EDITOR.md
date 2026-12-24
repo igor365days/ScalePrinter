@@ -84,3 +84,8 @@ scale response or the worker's protocol timeout. The button is re-enabled
 after 1 second, including when the scale is silent or the submission fails.
 Live weight/status continues to be refreshed independently by the existing
 weight-status poll. No extra worker, timer, endpoint or protocol retry is added.
+
+
+## Manual REQUEST button availability
+
+The weight-read button is always rendered and disabled only for STABLE mode. In REQUEST mode it remains continuously enabled. Each click submits a new APPLICATION action immediately, without browser debounce, lockout timer, or waiting for a scale response. A new request replaces any previous unanswered/terminal REQUEST exchange; stale UART bytes are drained before the new protocol start command. Protocol processing remains asynchronous and retains its bounded worker-side ACK/frame deadline for diagnostics; it never blocks the button or APPLICATION loop.

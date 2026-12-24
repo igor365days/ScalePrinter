@@ -353,3 +353,11 @@ This section supersedes the earlier pending statements above.
 - Documentation: `docs/SCALEPRINTER_PROFILE_EDITOR.md` updated. Code commits: `5ce87d4`, `c68e8e8`, `9eb5fa0`, `08cd40b`, `ef128c6`, `9e8c7a3`, `4f24607`, `d46ab74`, `9e90c1d`, `5879aa3`, `8181b01`, `9946c3f`, `fb59217` (see live branch history for exact sequence).
 - Latest source at this note: `fb5921735ae2105794d2d14513cd9d0fe4bd7df6`. Native tests PASS run #51581568451. Integration run #51581568470 is still building both targets; do not issue firmware until Classic ESP32, ESP32-C3 and package job pass on final SHA.
 - Physical validation of changing mode, successful save, reload after page refresh/reboot, and actual REQUEST scale exchange remains pending for the new firmware. Previous locale/UI physical acceptance remains complete.
+
+
+## REQUEST button — no UI lockout (2026-12-24)
+
+- Button is rendered in every mode and disabled only for STABLE.
+- Removed browser request-in-progress state and 1-second re-enable timer. Each click submits a new scale-read action immediately.
+- Worker admission replaces a previous unanswered/terminal REQUEST exchange and drains stale UART bytes before a fresh protocol start command. Existing asynchronous ACK -> 0x11 -> frame processing and bounded worker-side deadline remain diagnostic-only and do not lock the UI.
+- Regression tests, native CI, both-target integration CI and physical retest remain pending.
