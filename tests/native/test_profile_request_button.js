@@ -44,13 +44,13 @@ const modeTransition = profileAction.slice(
   profileAction.indexOf("if (modeOnly)"),
   profileAction.indexOf("if (!scaleprinter::saveProfiles())")
 );
-assert.match(profileAction, /const bool modeOnly = action != nullptr && strcmp\\(action, "profile-mode"\\) == 0/,
+assert.match(profileAction, /const bool modeOnly = action != nullptr && strcmp\(action, "profile-mode"\) == 0/,
   "mode-only changes must use the dedicated runtime transaction");
-assert.match(modeTransition, /applySelectedProfileConfig\\(\\)[\\s\\S]*?startUart\\(\\)/,
+assert.match(modeTransition, /applySelectedProfileConfig\(\)[\\s\\S]*?startUart\(\)/,
   "the new mode must be applied and UART reacquired before its profile is committed");
-assert.match(modeTransition, /applicationProfiles\\.profiles\\[[\\s\\S]*?previousModeProfile/,
+assert.match(modeTransition, /applicationProfiles\.profiles\[[\\s\\S]*?previousModeProfile/,
   "failed mode activation must restore the previous in-memory profile");
-assert.match(profileAction, /if \\(!scaleprinter::saveProfiles\\(\\)\\)[\\s\\S]*?stopUart\\(\\)[\\s\\S]*?loadProfiles\\(\\)[\\s\\S]*?applySelectedProfileConfig\\(\\)/,
+assert.match(profileAction, /if \(!scaleprinter::saveProfiles\(\)\)[\\s\\S]*?stopUart\(\)[\\s\\S]*?loadProfiles\(\)[\\s\\S]*?applySelectedProfileConfig\(\)/,
   "failed persistence must stop the temporary mode and restore the committed profile");
 
 process.stdout.write("Profile REQUEST UI tests: PASS\n");
