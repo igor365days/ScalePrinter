@@ -252,3 +252,11 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - ScalePrinter branch fixes: bounded catalog list/card layout; CT-style catalog file picker and selected filename feedback; native source assertions added.
 - CT locale selector race: unguarded delegated change handler submits every change. Candidate fix in CT PR #50 (`2680fedda2959ef3254251138ff414d345f1f113`) adds an in-flight guard; do not update application CT pin until CT PR is validated/merged and an exact approved SHA is available.
 - Earlier firmware artifacts are stale for these corrections. Rebuild both boards on the current branch after CI validation; physical retest is required.
+
+
+## Corrective UI validation handoff — 2026-12-24
+
+- ScalePrinter native tests passed on `9462aa30b58c3ccbb2e66efeb2752c81b7465765` (run #51558132610).
+- CT locale submission guard is implemented in CT PR #50, candidate SHA `319610da135e6134d066dfa832a0b52bf8d4f560`; CT localization validation is green. Wait for both CT target integration jobs before adopting it.
+- ScalePrinter integration run #51558132555 is compiling Classic ESP32; ESP32-C3 is still preparing the pinned core. Current ScalePrinter run does not yet include CT PR #50.
+- Do not use the prior December 22 firmware for retesting these corrections. Produce a new package after both integrations pass, then physically verify product-list width, file-picker name feedback, and repeated en/uk/ru language switching on both boards.
