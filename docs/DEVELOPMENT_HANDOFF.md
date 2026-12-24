@@ -304,3 +304,12 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Consider the reported UI correction task complete. Evidence is a user-supplied live screenshot of the Russian products page; it is not a full independent matrix test of every locale on both boards or a repeat of all peripheral tests.
 - Exact validated source at this checkpoint: `936fdc907fd287c41677f92969a54b33844ec330`. Native run #239 PASS; integration run #239 PASS for both targets and package: https://github.com/igor365days/ScalePrinter/actions/runs/51576223976
 - PR #16 remains open and unmerged; no stable release.
+
+
+## Localization completion — physical verification confirmed (2026-12-24)
+
+- User explicitly confirms physical checks completed for English, Ukrainian and Russian on both Classic ESP32 and ESP32-C3. All six locale/board combinations are user-verified; no physical UI checks remain pending for this task.
+- Previously reported products-page layout, file-picker display and locale switching behavior are confirmed corrected. User accepts the completed result.
+- Latest branch HEAD `f224a9d76efdefd0cdf2d00832f902f4c73573e5`: native PASS run #51577769204; CT + APPLICATION integration PASS run #51577769265, including Classic ESP32, ESP32-C3 and package validation.
+- Firmware payload remains the previously validated artifact built from application SHA `b2df920f9ab03833d184da68f8279b46ae7c2a5d`; later commits in this checkpoint only update documentation. PR #16 is open/unmerged. Do not merge or publish stable without explicit approval.
+- Localization work is complete; proceed to the next reported issue as a separate task.
