@@ -287,3 +287,14 @@ ScalePrinter changes committed:
 - ScalePrinter integration run #221 passed for both targets and package delivery.
 - Native run #247 failed only at `test_application_build_metadata_contract.js`: its expected CT SHA was still the previous `c641039...`. All preceding native tests, including the updated UI structure/file-picker assertions and localization catalog tests, passed.
 - Corrected the metadata contract test to expect merged CT SHA `8d0995d...`. A new native run is triggered by this commit; do not treat the full native suite as green until it completes.
+
+
+## Corrective firmware delivery — verified 2026-12-24
+
+- Latest tested application source SHA: `648689c17303454b2f3894a8e616ac028a53dd02`; CT pin: `8d0995d7108277168d22055625404622bf6c6536`.
+- Native tests run #224: PASS. Integration run #224: PASS for ESP32-C3, Classic ESP32 and complete delivery packaging.
+- Downloaded artifact `scaleprinter-complete-delivery-648689c17303454b2f3894a8e616ac028a53dd02` (artifact ID `17761011008`).
+- Extracted package and verified every SHA256SUMS entry, including both OTA images, source archive and manifest. Outer ZIP SHA-256: `e4db916de5d45f5e5b6e3c61816d925f2408baf0c7bad8f50c04e43ee1f522b0`.
+- Firmware SHA-256: ESP32-C3 `f857b98bcbccec35ca2791bb3a733c885e5b9505badcf30da3fcbccc61e7e9bb`; Classic ESP32 `38512143224429be0bf0265dd6dba7ccd4f03a5bcaff4c41b23d8df00be71959`.
+- Build profile: C3 80% flash / 56,760 B globals; Classic 74% flash / 66,360 B globals. Build type is `pull_request`, PR #16 remains open/unmerged.
+- Physical testing of product-list width, file picker, locale switching, scales and printer remains outstanding.
