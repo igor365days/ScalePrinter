@@ -174,3 +174,10 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Extracted all package contents and verified SHA256SUMS successfully. Outer ZIP digest: `e4db916de5d45f5e5b6e3c61816d925f2408baf0c7bad8f50c04e43ee1f522b0`.
 - Includes Classic ESP32 and ESP32-C3 OTA images, combined CT + ScalePrinter source archive, manifest and checksums.
 - Physical retest of reported UI issues and hardware peripherals remains outstanding.
+
+
+## Catalog layout regression investigation
+
+- Historical comparison identified malformed HTML, not a board-specific rendering issue: unbraced `if (!products)` emitted template-storage closing markup on the products page and prematurely closed the CT page container.
+- Braced the full template-storage conditional in `appCatalogPage()`; kept the catalog list bounded and centered. Added native checks for conditional block structure and CSS.
+- Native passed at `0fba39e`; final test-only changes `9dcb427` / `7a88945` and final integration are pending. No firmware issued for this correction yet.
