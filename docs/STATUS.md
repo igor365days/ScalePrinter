@@ -306,3 +306,20 @@ ScalePrinter changes committed:
 - The unbraced `if (!products)` guarded only the first C++ statement; remaining template-storage markup was emitted on the products page, unbalancing the document and causing the browser to close the central container before `#catalog-list`.
 - Fixed by bracing the complete template-storage block (commit `0fba39e`). Retained bounded/centered `#catalog-list` CSS (commit `bc47ff7`) and added native structural assertions (latest test commits `9dcb427`, `7a88945`).
 - Native tests passed on source commit `0fba39e`; final updated test commit `7a88945` and both-board integration are pending. Do not issue firmware until both complete.
+
+
+## Corrected catalog layout — final CI and delivery validation (2026-12-24)
+
+This section supersedes the earlier pending statements above.
+
+- Final application source SHA: `b2df920f9ab03833d184da68f8279b46ae7c2a5d`, branch `feat/application-localization`, PR #16 remains open and unmerged.
+- Native tests: PASS, run #264.
+- CT + APPLICATION integration: PASS, run #238. Classic ESP32 PASS; ESP32-C3 PASS; complete two-target delivery package PASS.
+- CI run: https://github.com/igor365days/ScalePrinter/actions/runs/51574795645
+- CT version/SHA: `1.1.0` / `8d0995d7108277168d22055625404622bf6c6536`. APPLICATION version: `0.1.0-dev`.
+- Complete package artifact ID `17764320420`, name `scaleprinter-complete-delivery-b2df920f9ab03833d184da68f8279b46ae7c2a5d`, 2,077,113 bytes; expires 2027-01-07.
+- Package contents: OTA images for ESP32-C3 and Classic ESP32, common CT + ScalePrinter source ZIP, manifest and SHA256SUMS. Extracted package; all checksum entries PASS; source ZIP integrity test PASS.
+- OTA SHA-256: ESP32-C3 `551b271f30723ebe867d6e731e7c94e47fe60791143391dcc763f10fc966d8b8`; Classic ESP32 `4ef3b797745d8001fb5b5eb6f85f788fd40fd24442583531ff885c13d6f6e5ef`.
+- Source ZIP SHA-256: `1d04b0c1e62c509bef9a35366d5de7c92a10dfd046488515d7a61b48b7316e98`.
+- Compile-time resource profile: C3 80% flash / 56,760 B globals; Classic ESP32 74% flash / 66,360 B globals.
+- Physical retest of this exact localized firmware has not yet been performed. CI compile/package success is not physical acceptance. In particular, verify product list centering/width, native file-picker presentation, and locale switching/persistence on both boards, then recheck scale/printer workflows as appropriate.
