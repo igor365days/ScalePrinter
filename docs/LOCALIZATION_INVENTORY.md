@@ -157,3 +157,11 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Native suite PASS on application HEAD `9462aa30b58c3ccbb2e66efeb2752c81b7465765`, run #51558132610; new static assertions for the custom file picker and bounded catalog cards are included.
 - CT PR #50 locale-submit guard candidate `319610da135e6134d066dfa832a0b52bf8d4f560`: CT localization validation passed. CT + ScalePrinter integration remains in progress.
 - ScalePrinter integration for this branch is still compiling both target builds with the currently pinned CT base SHA, without the candidate race guard.
+
+
+## CT PR #50 integration and test correction
+
+- CT PR #50 merged at `8d0995d7108277168d22055625404622bf6c6536`; CT localization validation and both-board CT integration passed.
+- ScalePrinter workflow now pins that exact CT SHA; integration run #221 passed for Classic ESP32 and ESP32-C3 and the delivery package job.
+- Native run #247 failed at the build metadata contract assertion because the test still expected the former CT SHA `c641039...`. All earlier tests passed, including UI layout/file picker and catalog checks.
+- Updated the expected pin to `8d0995d...`; awaiting rerun of the complete native suite.
