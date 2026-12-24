@@ -1156,6 +1156,16 @@
       "en": "ID",
       "uk": "ID",
       "ru": "ID"
+    },
+    "scaleprinter.file.choose": {
+      "en": "Choose file",
+      "uk": "Вибрати файл",
+      "ru": "Выбрать файл"
+    },
+    "scaleprinter.file.none": {
+      "en": "No file selected",
+      "uk": "Файл не вибрано",
+      "ru": "Файл не выбран"
     }
   }
 }
