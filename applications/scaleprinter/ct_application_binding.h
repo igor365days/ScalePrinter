@@ -764,9 +764,14 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
     }
 
     if (uartWasRunning && !scaleprinter::stopUart()) {
+        // stopUart invalidates a rejected local handle. Make one bounded
+        // reacquisition attempt with the still-committed old configuration;
+        // never begin a mode transition while release status is uncertain.
+        const bool restored = scaleprinter::startUart();
         commonReportApplicationState(
-            ApplicationLifecycleState::FAULTED,
-            scaleprinter::ERROR_UART_RELEASE
+            restored ? ApplicationLifecycleState::RUNNING
+                     : ApplicationLifecycleState::FAULTED,
+            restored ? 0 : scaleprinter::ERROR_UART_RELEASE
         );
         return false;
     }
