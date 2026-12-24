@@ -190,3 +190,11 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Artifact `17764320420` contains both OTA images, common source ZIP, manifest and checksums. All SHA256SUMS entries verified; source ZIP integrity test passed.
 - Firmware hashes: C3 `551b271f30723ebe867d6e731e7c94e47fe60791143391dcc763f10fc966d8b8`; Classic `4ef3b797745d8001fb5b5eb6f85f788fd40fd24442583531ff885c13d6f6e5ef`. Source archive hash `1d04b0c1e62c509bef9a35366d5de7c92a10dfd046488515d7a61b48b7316e98`.
 - This supersedes earlier notes that final tests/integration were pending. Physical verification of exact localized build remains outstanding.
+
+
+## UI correction acceptance — 2026-12-24
+
+- User confirmed the pending UI corrections are implemented and supplied a live screenshot of `/products` with Russian selected.
+- Visually accepted in the screenshot: centered catalog layout, upload panel, record count, bounded product cards and selected-card highlight. Catalog reports 10 records.
+- This closes the reported UI correction task. Scope of direct screenshot evidence is the Russian products page; do not describe it as a full en/uk/ru × both-board validation matrix.
+- Native and integration validation on source SHA `936fdc907fd287c41677f92969a54b33844ec330`: native PASS; ESP32-C3 PASS; Classic ESP32 PASS; package PASS. Run #239: https://github.com/igor365days/ScalePrinter/actions/runs/51576223976
