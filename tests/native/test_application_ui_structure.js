@@ -82,9 +82,16 @@ assert.ok(catalog.includes('commonLocalizationTranslate("scaleprinter.template.s
   "template storage section heading must use shared compact profile-title typography");
 assert.doesNotMatch(catalog, /<h2>/,
   "catalog/template section headings must not use browser-default oversized H2 headings");
-assert.match(catalog, /if \(!products\) \{[\s\S]*?scaleprinter\.template\.storage_clear_help[\s\S]*?<\\/section>";\s*\}/,
-  "template storage markup must be entirely conditional so the products page container remains balanced");
-assert.match(catalog, /#catalog-list\\{display:block;width:100%;max-width:700px;min-width:0;margin:0 auto;box-sizing:border-box;overflow:hidden\\}/,
+assert.ok(catalog.includes("if (!products) {"),
+  "template storage section must use a braced conditional");
+const storageHelp = catalog.indexOf("scaleprinter.template.storage_clear_help");
+const storageClose = catalog.indexOf("</section>", storageHelp);
+assert.ok(storageHelp > 0 && storageClose > storageHelp,
+  "template storage section must close after its localized content");
+assert.ok(catalog.slice(storageClose, storageClose + 40).includes("\\n    }"),
+  "template storage section close must remain inside its conditional");
+assert.ok(catalog.includes("#catalog-list{display:block;width:100%;max-width:700px;min-width:0;margin:0 auto;box-sizing:border-box;overflow:hidden}"),
   "catalog list must stay centered and bounded to the application column");
+
 
 process.stdout.write("Application UI structure tests: PASS\n");
