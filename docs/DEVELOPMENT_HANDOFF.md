@@ -295,3 +295,12 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Classic ESP32 OTA SHA-256: `4ef3b797745d8001fb5b5eb6f85f788fd40fd24442583531ff885c13d6f6e5ef`.
 - Source ZIP SHA-256: `1d04b0c1e62c509bef9a35366d5de7c92a10dfd046488515d7a61b48b7316e98`.
 - This is a PR/dev build, not a stable release. Physical validation of the corrected catalog layout and locale behavior on both devices remains outstanding; do not mark the UI regression closed until user verifies it.
+
+
+## User confirmation of UI corrections — 2026-12-24
+
+- User confirmed the outstanding UI corrections are applied and supplied a live `/products` screenshot running CT v1.1.0 + ScalePrinter v0.1.0-dev.
+- The screenshot visibly confirms Russian locale, centered/contained catalog column, upload panel, record count, bounded product cards and selected-card styling (10 records).
+- Consider the reported UI correction task complete. Evidence is a user-supplied live screenshot of the Russian products page; it is not a full independent matrix test of every locale on both boards or a repeat of all peripheral tests.
+- Exact validated source at this checkpoint: `936fdc907fd287c41677f92969a54b33844ec330`. Native run #239 PASS; integration run #239 PASS for both targets and package: https://github.com/igor365days/ScalePrinter/actions/runs/51576223976
+- PR #16 remains open and unmerged; no stable release.
