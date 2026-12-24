@@ -298,3 +298,11 @@ ScalePrinter changes committed:
 - Firmware SHA-256: ESP32-C3 `f857b98bcbccec35ca2791bb3a733c885e5b9505badcf30da3fcbccc61e7e9bb`; Classic ESP32 `38512143224429be0bf0265dd6dba7ccd4f03a5bcaff4c41b23d8df00be71959`.
 - Build profile: C3 80% flash / 56,760 B globals; Classic 74% flash / 66,360 B globals. Build type is `pull_request`, PR #16 remains open/unmerged.
 - Physical testing of product-list width, file picker, locale switching, scales and printer remains outstanding.
+
+
+## Product catalog layout regression — root cause and correction
+
+- Compared current catalog renderer with pre-localization revision `5756638` and traced the regression to malformed HTML in `appCatalogPage()`.
+- The unbraced `if (!products)` guarded only the first C++ statement; remaining template-storage markup was emitted on the products page, unbalancing the document and causing the browser to close the central container before `#catalog-list`.
+- Fixed by bracing the complete template-storage block (commit `0fba39e`). Retained bounded/centered `#catalog-list` CSS (commit `bc47ff7`) and added native structural assertions (latest test commits `9dcb427`, `7a88945`).
+- Native tests passed on source commit `0fba39e`; final updated test commit `7a88945` and both-board integration are pending. Do not issue firmware until both complete.
