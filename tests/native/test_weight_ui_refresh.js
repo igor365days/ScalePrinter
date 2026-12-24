@@ -6,6 +6,10 @@ const source = fs.readFileSync(
   "applications/scaleprinter/ct_application_binding.h",
   "utf8"
 );
+const profileEditor = fs.readFileSync(
+  "applications/scaleprinter/scale_profile_editor.h",
+  "utf8"
+);
 const line = source.split("\n").find((value) =>
   value.includes("async function refreshWeight()")
 );
@@ -45,7 +49,7 @@ assert.doesNotMatch(source, /Формат обмена/,
   "profile editor must not mention internal frame-format concepts");
 assert.ok(source.includes("send('profile-mode',edit.dataset.profileId+'|'+mode.value)"),
   "mode-only action must send only profile ID and selected mode");
-assert.match(source, /profileEditorSetMode/,
+assert.match(profileEditor, /profileEditorSetMode/,
   "APPLICATION must resolve dependent protocol settings from mode");
 
 async function execute(fetchImpl, triggerRequestTimeout = false) {
