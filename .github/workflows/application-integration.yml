@@ -162,6 +162,15 @@ jobs:
           for file in "$APP"/*.h; do
             [ "$(basename "$file")" = "ct_application_binding.h" ] || cp "$file" "$DEST/"
           done
+          # Fail fast if the staged APPLICATION binding differs from the exact
+          # checked-out APPLICATION source. This guards against stale/mis-staged
+          # headers being compiled into the integrated firmware.
+          cmp "$APP/ct_application_binding.h" "$DEST/ct_application_binding.h"
+          grep -nF 'scalePrinterLastTemplatePath[0] = 0;' "$DEST/ct_application_binding.h"
+          if grep -nF "scalePrinterLastTemplatePath[0] = '\\\\0';" "$DEST/ct_application_binding.h"; then
+            echo "Staged APPLICATION binding contains an obsolete multi-character null literal" >&2
+            exit 1
+          fi
 
       - name: Generate combined CT + ScalePrinter localization resources
         working-directory: external/CT
