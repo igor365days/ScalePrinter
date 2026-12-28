@@ -16,7 +16,7 @@ on:
       - ".github/workflows/application-integration.yml"
       - "tests/native/**"
   push:
-    branches: [main, develop]
+    branches: [main, develop, release/v0.1.0]
     tags: ["v*"]
     paths:
       - "applications/scaleprinter/**"
@@ -111,7 +111,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             PR_NUMBER="${{ github.event.pull_request.number }}"
             BUILD_TYPE="pull_request"
-          elif [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+          elif [[ "${GITHUB_REF_TYPE:-}" == "tag" || "$GITHUB_REF_NAME" == "release/v0.1.0" ]]; then
             BUILD_TYPE="release"
           fi
           {
