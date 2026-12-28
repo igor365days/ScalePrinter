@@ -1,6 +1,6 @@
 # ScalePrinter — current project status
 
-Updated: 2026-12-28. GitHub is authoritative. This is the current operational status, not a chronological development log.
+Updated: 2026-12-28 (documentation reconciliation). GitHub is authoritative. This is the current operational status, not a chronological development log.
 
 ## Current state
 
@@ -14,7 +14,7 @@ Updated: 2026-12-28. GitHub is authoritative. This is the current operational st
 - ScalePrinter `main` contains the release preparation and all completed application fixes. Query GitHub for the live HEAD before each task; do not treat a historical SHA below as a substitute for the live branch tip.
 - Branch policy: `main` is verified/integrated; `develop` is the active development branch; isolated work uses `feature/*`, `fix/*`, or `release/*` branches based on `develop`.
 - ScalePrinter PR #16 (application localization and mode/read behavior) was merged through the completed integration sequence. PR #17 prepared v0.1.0; PR #18 integrated that preparation into `main`. Both release-preparation PRs are closed/merged. Verify live PR state if needed.
-- The v0.1.0 release firmware was built from branch `release/v0.1.0`, not from a Git tag. The user physically verified the resulting firmware on Classic ESP32 and ESP32-C3. At the last confirmed release check, the Git tag `v0.1.0` and public GitHub Release had not been published. Do not describe the public GitHub release as published unless GitHub confirms the tag and release now exist.
+- The v0.1.0 release firmware was built from branch `release/v0.1.0`, not from a Git tag. The user physically verified the resulting firmware on Classic ESP32 and ESP32-C3. The live tag/release state was not independently confirmed during this documentation reconciliation. Do not claim public publication unless the actual Git tag and GitHub Release are verified on GitHub.
 
 ## Stable firmware v0.1.0 — accepted
 
@@ -77,7 +77,7 @@ Preserve known-good scale protocols, printer exchanges, UART settings and wiring
 
 ## Open release-bookkeeping item
 
-The accepted v0.1.0 firmware was produced from the release branch, not a Git tag. At last confirmed check, tag `v0.1.0` and the public GitHub Release were not published. This does not invalidate the tested firmware or block application development. If release publication is requested, first inspect live tags/releases; then create/publish only through an available, verified GitHub operation.
+The accepted v0.1.0 firmware was produced from the release branch, not a Git tag. The live tag/release state was not independently confirmed during this documentation reconciliation. This does not invalidate the tested firmware or block application development. If release publication is requested, first inspect live tags/releases; then create/publish only through an available, verified GitHub operation.
 
 ## Historical record
 
