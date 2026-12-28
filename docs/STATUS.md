@@ -1,38 +1,37 @@
 # ScalePrinter — current project status
 
-Updated: 2026-12-28. GitHub is authoritative. This is the current operational status, not a chronological development log.
+Updated: 2026-12-28. GitHub is authoritative. This document describes the current operational state; historical development notes belong in Git history or explicitly labeled historical sections.
 
 ## Current state
 
-**ScalePrinter v0.1.0 release firmware is built, packaged, and physically verified by the user on both supported boards.** The application changes are integrated into `main`. Continue ordinary development from `develop`.
+**ScalePrinter 0.1.0 firmware is built, packaged, and physically verified by the user on Classic ESP32 and ESP32-C3.** The completed application changes are integrated into `main`. Ordinary development continues from `develop`.
 
-- Application repository: https://github.com/igor365days/ScalePrinter
-- CT repository: https://github.com/igor365days/CT
-- Application version in source: `0.1.0`.
-- CT version used for the accepted release firmware: `1.1.0`.
-- Current CT integration pin in `.github/workflows/application-integration.yml`: `8d0995d7108277168d22055625404622bf6c6536`.
-- ScalePrinter `main` contains the release preparation and all completed application fixes. Query GitHub for the live HEAD before each task; do not treat a historical SHA below as a substitute for the live branch tip.
-- Branch policy: `main` is verified/integrated; `develop` is the active development branch; isolated work uses `feature/*`, `fix/*`, or `release/*` branches based on `develop`.
-- ScalePrinter PR #16 (application localization and mode/read behavior) was merged through the completed integration sequence. PR #17 prepared v0.1.0; PR #18 integrated that preparation into `main`. Both release-preparation PRs are closed/merged. Verify live PR state if needed.
-- The v0.1.0 release firmware was built from branch `release/v0.1.0`, not from a Git tag. The user physically verified the resulting firmware on Classic ESP32 and ESP32-C3. At the last confirmed release check, the Git tag `v0.1.0` and public GitHub Release had not been published. Do not describe the public GitHub release as published unless GitHub confirms the tag and release now exist.
+- Application repository: `igor365days/ScalePrinter`.
+- Platform repository: `igor365days/CT`.
+- Application version: `0.1.0`.
+- CT version used by the accepted firmware: `1.1.0`.
+- CT SHA used by the accepted firmware: `8d0995d7108277168d22055625404622bf6c6536`.
+- Branch policy: `main` is the verified integration baseline; `develop` is the active development branch; isolated work uses `feature/*`, `fix/*`, or `release/*` branches created from `develop`.
+- PR #16 delivered application localization and mode/read behavior. PR #17 prepared v0.1.0; PR #18 integrated the release preparation into `main`. These changes are merged; verify live PR state rather than relying on this note for current PR status.
+- The accepted v0.1.0 firmware was built from branch `release/v0.1.0`, not from a Git tag. Firmware acceptance and public GitHub Release publication are separate facts. Before reporting tag/release publication, inspect live GitHub tags and releases.
 
-## Stable firmware v0.1.0 — accepted
+## Accepted firmware: ScalePrinter 0.1.0 / CT 1.1.0
 
-- ScalePrinter source: `e78d0ec3a0d635e09b8b5c39ab50faeb62b34aef` (branch `release/v0.1.0`).
-- CT source: `8d0995d7108277168d22055625404622bf6c6536`.
-- CI release workflow: run #52293580142 — Classic ESP32 PASS, ESP32-C3 PASS, complete package PASS.
-- Native tests: run #52293586660 — PASS.
-- Manifest reports `build_type: release`, ScalePrinter `0.1.0`, CT `1.1.0`.
-- Complete artifact: #18050106175, `ScalePrinter-v0.1.0-stable-delivery.zip`; includes both OTA images, SOURCE ZIP, `manifest.json`, and `SHA256SUMS`.
+- ScalePrinter source SHA: `e78d0ec3a0d635e09b8b5c39ab50faeb62b34aef` (branch `release/v0.1.0`).
+- CT source SHA: `8d0995d7108277168d22055625404622bf6c6536`.
+- Release CI run #52293580142: Classic ESP32 PASS, ESP32-C3 PASS, complete package PASS.
+- Native tests run #52293586660: PASS.
+- Manifest: `build_type=release`, ScalePrinter `0.1.0`, CT `1.1.0`.
+- Complete artifact #18050106175: `ScalePrinter-v0.1.0-stable-delivery.zip`; includes both OTA images, SOURCE ZIP, `manifest.json`, and `SHA256SUMS`.
 - Classic ESP32 OTA: 1,468,288 bytes; SHA-256 `6c9273788b4c03968318fa8523a4df542dc65dc1dbc2232ee484c94b98f0a374`.
 - ESP32-C3 OTA: 1,574,256 bytes; SHA-256 `9f15e9f3ec01f0d982a8ea86483a7021602700c9c194b90f48903c983cae0cba`.
 - SOURCE ZIP SHA-256: `2285059d588f31ec6dba4a282e06883e911769645e567363aa3a96b8207e75a8`.
-- User explicitly confirmed physical verification of both release firmware images on both supported boards. Physical acceptance for this firmware is complete.
+- User explicitly confirmed physical verification of both release images on both supported boards. Physical acceptance for this firmware is complete; no retest is pending for v0.1.0.
 
 ## Implemented application behavior
 
 ### Localization
-- Full application UI localization: English, Ukrainian, Russian.
+- Complete APPLICATION UI localization: English, Ukrainian, Russian.
 - English is the default/fallback.
 - CT owns locale selection, persistence, runtime, API and generated resource composition.
 - ScalePrinter owns only `localization/scaleprinter.json` and application-specific strings.
@@ -41,9 +40,9 @@ Updated: 2026-12-28. GitHub is authoritative. This is the current operational st
 
 ### Scale profiles and operating modes
 - The editor exposes only STABLE and REQUEST mode selection.
-- APPLICATION resolves dependent parser/framing settings automatically; the user does not choose hidden protocol parameters.
+- APPLICATION derives dependent parser/framing settings automatically; the user does not select hidden protocol parameters.
 - Mode and dependent settings are validated and persisted as one operation.
-- REQUEST ↔ STABLE runtime transitions were corrected, including UART reacquisition and session-state reset.
+- REQUEST ↔ STABLE transitions were corrected, including UART reacquisition and session-state reset.
 - User confirmed physical operation on Classic ESP32 and ESP32-C3.
 
 ### REQUEST read button
@@ -75,10 +74,10 @@ Preserve known-good scale protocols, printer exchanges, UART settings and wiring
 5. Distinguish compilation/CI from runtime and physical acceptance.
 6. Update this file, `docs/DEVELOPMENT_HANDOFF.md`, and any affected contract/inventory document in the same logical change.
 
-## Open release-bookkeeping item
+## Release publication bookkeeping
 
-The accepted v0.1.0 firmware was produced from the release branch, not a Git tag. At last confirmed check, tag `v0.1.0` and the public GitHub Release were not published. This does not invalidate the tested firmware or block application development. If release publication is requested, first inspect live tags/releases; then create/publish only through an available, verified GitHub operation.
+The accepted v0.1.0 firmware was built from branch `release/v0.1.0`, not from a Git tag. This does not invalidate the tested firmware or block application development. The public tag/release state is deliberately not inferred from the firmware artifact. If publication is requested, inspect live GitHub tags/releases and use only a verified operation; then update this section with the confirmed tag, release URL and exact target commit.
 
-## Historical record
+## Historical records
 
-Older dated entries and their test results are retained in Git history. They describe the state at the time they were written and must not be interpreted as current open issues or current branch/PR state. The current sections above are authoritative.
+Older dated checkpoints in supporting documents describe the state at the time they were written. They are retained as historical evidence, not as current backlog. Current open defects and required actions must be stated only in the sections above.
