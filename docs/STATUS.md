@@ -86,9 +86,8 @@ Older dated checkpoints in supporting documents describe the state at the time t
 ## Branch synchronization and cleanup
 
 Verified against GitHub on 2026-12-28:
-- `main`: `bbc5dcd606da25122838e65097f01b8c79c0456d`.
-- `develop`: exact live compare confirms `main` is its merge base; `develop` is 28 commits ahead, 0 behind, and has no file differences from `main`.
+- The post-documentation synchronization was merged through PRs #19 and #20. A fresh live compare after those merges confirms `main` is the merge base of `develop`, with 0 commits behind and no file differences. The ahead count is intentionally not treated as a durable project fact; always query live refs.
 - Therefore `develop` is the sole normal development branch; `main` is the integrated baseline. Continue work from `develop`. Do not reset or force-push either branch.
-- The previous note citing 27 commits and merge commit `21f570a...` was stale. The verified relationship is the live compare above; do not use the old tree SHA or count.
+- Earlier fixed ahead counts, old branch-tip SHAs, and the isolated `21f570a...` note are historical only. Use the live GitHub compare, not copied counts, to establish the current relationship.
 
 There are no open ScalePrinter pull requests at this check. A live inventory of remaining remote branches and their comparison to `main` is maintained in [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md). Branch cleanup is not complete: behind-only branches are deletion candidates, but remote deletion has not been performed. Preserve branches with unique commits or release provenance until their content is accounted for. Never merge an old diverged branch wholesale merely to clean it up.
