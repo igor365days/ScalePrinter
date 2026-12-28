@@ -837,7 +837,7 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
         // frame can be mistaken for a frame handled in the previous mode.
         scalePrinterHandledWeightCount = 0;
         scalePrinterLastPrintDiagnostic = scaleprinter::PrintDiagnostic::NONE;
-        scalePrinterLastTemplatePath[0] = '\\0';
+        scalePrinterLastTemplatePath[0] = 0;
         scalePrinterPublishWeightSnapshot();
         commonReportApplicationState(ApplicationLifecycleState::RUNNING, 0);
         return true;
