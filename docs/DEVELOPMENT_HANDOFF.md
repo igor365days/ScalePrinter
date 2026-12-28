@@ -1,6 +1,6 @@
 # ScalePrinter — development handoff
 
-Updated: 2026-12-28. This is the operational starting point for the next iteration. GitHub is authoritative; query live branch tips and CI before changing code.
+Updated: 2026-12-28 (documentation reconciliation). This is the operational starting point for the next iteration. GitHub is authoritative; query live branch tips and CI before changing code.
 
 ## 1. Starting point
 
