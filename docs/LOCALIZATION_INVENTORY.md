@@ -1,6 +1,6 @@
 # ScalePrinter localization inventory
 
-Status: COMPLETED. This is a source/catalog reference inventory, not an active migration backlog. The full application UI migration is integrated; English, Ukrainian and Russian were physically verified on Classic ESP32 and ESP32-C3. The application catalog is `localization/scaleprinter.json`; namespace `scaleprinter.*`; locales `en`, `uk`, `ru`.
+Status: COMPLETED. This is a source/catalog reference inventory, not an active migration backlog. Dated checkpoints below are historical snapshots; their pending statements, old CT pins, old PR states and old branch SHAs are superseded by the completion record at the end of this file and by `docs/STATUS.md`. The full application UI migration is integrated; English, Ukrainian and Russian were physically verified on Classic ESP32 and ESP32-C3. The application catalog is `localization/scaleprinter.json`; namespace `scaleprinter.*`; locales `en`, `uk`, `ru`.
 
 ## Ownership and exclusions
 
@@ -43,7 +43,7 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - CT generator validates CT + APPLICATION catalogs together for `en,uk,ru`.
 - Native tests validate duplicate JSON properties, schema, namespace, locale set, placeholder parity and source coverage.
 - C++ and browser UI use CT APIs and CT-selected locale only.
-- Both Classic ESP32 and ESP32-C3 integration builds pass against exact CT SHA `c641039f4c81f65dc463746ce0cf2486802a7b9e`.
+- Both Classic ESP32 and ESP32-C3 integration builds passed against the accepted CT 1.1.0 pin `8d0995d7108277168d22055625404622bf6c6536`.
 - Physical UI check covers all three locales on both boards; CI compilation is not physical acceptance.
 
 
@@ -205,4 +205,4 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - User confirms physical verification complete for all supported locales: `en`, `uk`, `ru`, on both Classic ESP32 and ESP32-C3 (six locale/board combinations).
 - UI localization and reported layout/file-picker/language-switching corrections are accepted. No remaining physical localization checks are pending.
 - Latest documentation branch HEAD `f224a9d76efdefd0cdf2d00832f902f4c73573e5`: Native PASS #51577769204; integration PASS #51577769265, both targets and package validation.
-- PR #16 remains open/unmerged. Stable release has not been created. Firmware artifact contents correspond to application source SHA `b2df920f9ab03833d184da68f8279b46ae7c2a5d`; subsequent commits are documentation-only.
+- Historical note, superseded: PR #16 was subsequently merged. Localization is integrated and physically verified on both boards. Stable v0.1.0 firmware was later built and physically accepted. See `docs/STATUS.md` for accepted firmware SHA, CI evidence and current publication bookkeeping.
