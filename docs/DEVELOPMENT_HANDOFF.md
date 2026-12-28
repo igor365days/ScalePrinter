@@ -98,8 +98,7 @@ The v0.1.0 firmware has passed CI and user physical acceptance. Its build source
 
 ## Branch state and cleanup — verified 2026-12-28
 
-- `main` HEAD: `bbc5dcd606da25122838e65097f01b8c79c0456d`.
-- `develop` contains `main` as its merge base, is 28 commits ahead and 0 behind, and has no file differences. The old 27-commit / `21f570a...` note is superseded by this live comparison.
+- Documentation synchronization PRs #19 and #20 were merged. A fresh live compare confirms `main` is the merge base of `develop`, with 0 commits behind and no file differences. Ahead counts and branch-tip SHAs are transient; query GitHub at task start rather than copying them from this file.
 - Work from `develop`; treat `main` as the integrated baseline. Never reset or force-push either branch.
 - No open ScalePrinter PRs were found on 2026-12-28.
 - Read [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md) before branch cleanup. It classifies all remaining remote branches against `main`. Cleanup is still pending; no remote branches were deleted. Do not merge diverged historical branches wholesale. Preserve release provenance and any unique source until explicitly accounted for.
