@@ -87,7 +87,7 @@ Older dated checkpoints in supporting documents describe the state at the time t
 
 Verified against GitHub on 2026-12-28:
 - The post-documentation synchronization was merged through PRs #19 and #20. A fresh live compare after those merges confirms `main` is the merge base of `develop`, with 0 commits behind and no file differences. The ahead count is intentionally not treated as a durable project fact; always query live refs.
-- Therefore `develop` is the sole normal development branch; `main` is the integrated baseline. Continue work from `develop`. Do not reset or force-push either branch.
+- **`main` is the authoritative current development state and the starting point for all further development.** Create new feature/fix branches from `main`, or work directly on `main` only when the task explicitly calls for it. `develop` currently mirrors the same file tree, but is not the source-of-truth branch and must not be treated as the default starting point. Do not reset or force-push either branch.
 - Earlier fixed ahead counts, old branch-tip SHAs, and the isolated `21f570a...` note are historical only. Use the live GitHub compare, not copied counts, to establish the current relationship.
 
 There are no open ScalePrinter pull requests at this check. A live inventory of remaining remote branches and their comparison to `main` is maintained in [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md). Branch cleanup is not complete: behind-only branches are deletion candidates, but remote deletion has not been performed. Preserve branches with unique commits or release provenance until their content is accounted for. Never merge an old diverged branch wholesale merely to clean it up.
