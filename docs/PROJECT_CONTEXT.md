@@ -1,7 +1,7 @@
 # ScalePrinter Project Context
 
 ## Current baseline
-- Repository: `igor365days/ScalePrinter`, default branch: `main`.
+- Repository: `igor365days/ScalePrinter`. Ordinary development branch: `develop`; `main` is the verified integration baseline.
 - Snapshot source: `igor365days/CT-Modular`, branch `feature/print-full-product-text-from-9d48cc`, source commit `1cc6022d222b39d77e9a84d1255b3139522e1034`.
 - Application source: `applications/scaleprinter/`.
 
