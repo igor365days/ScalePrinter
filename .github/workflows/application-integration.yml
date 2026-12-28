@@ -166,11 +166,16 @@ jobs:
           # checked-out APPLICATION source. This guards against stale/mis-staged
           # headers being compiled into the integrated firmware.
           cmp "$APP/ct_application_binding.h" "$DEST/ct_application_binding.h"
-          grep -nF 'scalePrinterLastTemplatePath[0] = 0;' "$DEST/ct_application_binding.h"
-          if grep -nF "scalePrinterLastTemplatePath[0] = '\\\\0';" "$DEST/ct_application_binding.h"; then
-            echo "Staged APPLICATION binding contains an obsolete multi-character null literal" >&2
-            exit 1
-          fi
+          python3 - "$DEST/ct_application_binding.h" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1]).read_text()
+          expected = "scalePrinterLastTemplatePath[0] = 0;"
+          obsolete = "scalePrinterLastTemplatePath[0] = '\\\\0';"
+          if expected not in source or obsolete in source:
+              raise SystemExit("Staged APPLICATION binding has an unexpected template-path reset")
+          print("Staged APPLICATION binding source verification: PASS")
+          PY
 
       - name: Generate combined CT + ScalePrinter localization resources
         working-directory: external/CT
