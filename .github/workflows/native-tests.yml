@@ -2,7 +2,7 @@ name: ScalePrinter native tests
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, release/v0.1.0]
     paths:
       - "applications/scaleprinter/**"
       - "tools/**"
