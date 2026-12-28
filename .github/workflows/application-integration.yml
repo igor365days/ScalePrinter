@@ -9,14 +9,15 @@ on:
         default: "8d0995d7108277168d22055625404622bf6c6536"
         type: string
   pull_request:
-    branches: [main, docs/scale-rs-operating-modes, ui/merge-selected-profile-editor, feat/application-localization]
+    branches: [main, develop, release/0.1.0]
     paths:
       - "applications/scaleprinter/**"
       - "tools/**"
       - ".github/workflows/application-integration.yml"
       - "tests/native/**"
   push:
-    branches: [main]
+    branches: [main, develop]
+    tags: ["v*"]
     paths:
       - "applications/scaleprinter/**"
       - "tools/**"
