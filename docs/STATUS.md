@@ -369,3 +369,10 @@ This section supersedes the earlier pending statements above.
 - Removed the obsolete guard. Live weight refresh no longer depends on manual-button lockout state. Correction commit: `c62b79fa0d9d1a54d017d99dcd42a289c144d48b`.
 - Previous integration run #270 compiled Classic ESP32 and ESP32-C3 and packaged both target images for parent APPLICATION SHA `ee259988ff40370f6ad61cebb047a34f25a76c44`. That package predates this correction and is not final delivery for corrected source.
 - Native and integration CI for the corrected source are pending.
+
+
+## Stable-mode transition follow-up (2026-12-28)
+
+- Found a session-boundary defect in REQUEST → STABLE: `startUart()` resets the decoder's `decodedWeightCount`, but APPLICATION's `scalePrinterHandledWeightCount` print-deduplication watermark remained from the previous session. Depending on that previous count, the first stable frame could be mistaken for an already handled frame.
+- Successful mode-only transition now resets the print watermark and stale print diagnostic, publishes a fresh weight snapshot, and only then reports RUNNING.
+- Native source regression assertions added. Firmware CI and physical validation are still required.
