@@ -96,7 +96,11 @@ Historical checkpoints must be visibly labeled as historical and must not appear
 The v0.1.0 firmware has passed CI and user physical acceptance. Its build source was branch `release/v0.1.0`, not a Git tag. Public tag/release publication must be verified against live GitHub state; firmware acceptance does not imply publication. This is release bookkeeping, not an application defect.
 
 
-## Branch synchronization — resolved 2026-12-28
+## Branch state and cleanup — verified 2026-12-28
 
-The prior `main` / `develop` divergence was caused by equivalent changes recorded through separate commit histories. Both branch tips had the exact same Git tree (`6e05e2c30b3ee8f4c2090832cfec08c22b379f15`); no source or documentation content was missing. The histories were joined without rewriting either one by merge commit `21f570a6608243d1c4686f37027e8f42be3c7123` on `develop`. Current relationship at reconciliation: `develop` contains `main` as an ancestor, is 27 commits ahead and 0 behind, and has no file differences. Continue from `develop`; do not reset or force-push either branch.
+- `main` HEAD: `bbc5dcd606da25122838e65097f01b8c79c0456d`.
+- `develop` contains `main` as its merge base, is 28 commits ahead and 0 behind, and has no file differences. The old 27-commit / `21f570a...` note is superseded by this live comparison.
+- Work from `develop`; treat `main` as the integrated baseline. Never reset or force-push either branch.
+- No open ScalePrinter PRs were found on 2026-12-28.
+- Read [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md) before branch cleanup. It classifies all remaining remote branches against `main`. Cleanup is still pending; no remote branches were deleted. Do not merge diverged historical branches wholesale. Preserve release provenance and any unique source until explicitly accounted for.
 
