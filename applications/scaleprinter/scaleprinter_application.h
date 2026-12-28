@@ -11,7 +11,7 @@
 namespace scaleprinter {
 
 static const char APPLICATION_NAME[] = "ScalePrinter";
-static const char APPLICATION_VERSION[] = "0.1.0-dev";
+static const char APPLICATION_VERSION[] = "0.1.0";
 
 // Minimal APPLICATION-owned UART consumer. It does not know physical pins,
 // Serial1, or the Arduino UART object.

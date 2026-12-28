@@ -2,14 +2,14 @@ name: ScalePrinter native tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - "applications/scaleprinter/**"
       - "tools/**"
       - "tests/native/**"
       - ".github/workflows/native-tests.yml"
   pull_request:
-    branches: [main, docs/scale-rs-operating-modes, docs/ecosystem-operating-model, ui/merge-selected-profile-editor, feat/application-localization]
+    branches: [main, develop, release/0.1.0]
   workflow_dispatch:
 
 permissions:
