@@ -80,10 +80,11 @@ APPLICATION the sole authority for dependent settings.
 
 The main-page «Read weight» command is a one-shot request. The browser submits
 it once to the existing APPLICATION action endpoint and does not wait for the
-scale response or the worker's protocol timeout. The button is re-enabled
-after 1 second, including when the scale is silent or the submission fails.
-Live weight/status continues to be refreshed independently by the existing
-weight-status poll. No extra worker, timer, endpoint or protocol retry is added.
+scale response or the worker's protocol timeout. In REQUEST mode the button
+remains continuously enabled; it is disabled only in STABLE mode. There is no
+browser timeout, debounce or response wait. Live weight/status continues to
+be refreshed independently by the existing weight-status poll. No extra
+worker, timer, endpoint or protocol retry is added.
 
 
 ## Manual REQUEST button availability
