@@ -832,6 +832,13 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
             return false;
         }
 
+        // startUart() resets the decoder's per-session count. Reset the
+        // APPLICATION print-deduplication watermark too, or the first stable
+        // frame can be mistaken for a frame handled in the previous mode.
+        scalePrinterHandledWeightCount = 0;
+        scalePrinterLastPrintDiagnostic = scaleprinter::PrintDiagnostic::NONE;
+        scalePrinterLastTemplatePath[0] = '\\0';
+        scalePrinterPublishWeightSnapshot();
         commonReportApplicationState(ApplicationLifecycleState::RUNNING, 0);
         return true;
     }
