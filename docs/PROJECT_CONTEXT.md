@@ -23,8 +23,13 @@ Current runtime/build selects one primary APPLICATION. Multiple applications on 
 - Full product name and composition handling.
 - Do not change UART pins, scale mode or parser strategy without evidence and controlled tests.
 
-## Known issue
-Live weight endpoint returns valid stable weight, but the page updates only after manual refresh. This remains open until physically/reproducibly retested and documented as fixed.
+## Current accepted baseline
+- Application version: ScalePrinter 0.1.0; CT 1.1.0.
+- Full application UI localization (English, Ukrainian, Russian) is implemented and physically verified on Classic ESP32 and ESP32-C3.
+- Scale operating-mode selection, automatic dependent protocol configuration, persistence, and REQUEST ↔ STABLE transitions are implemented and physically verified on both boards.
+- In REQUEST mode the main-page read button stays enabled and sends one-shot commands without browser lockout or response wait; physically verified on both boards.
+- Stable v0.1.0 release firmware was built with `build_type=release` and physically accepted by the user on both boards. Exact source revisions, CI runs and checksums are in `docs/STATUS.md`.
+- Do not treat the old live-weight refresh note below as an open defect; it was superseded by the completed UI/runtime work. The current authoritative open-defect list is `docs/STATUS.md`.
 
 ## Development
 CT repository is the platform source of truth. Never copy/fork CT implementation into ScalePrinter. The CT integration workflow builds the combined firmware; each tested build must identify exact CT and ScalePrinter revisions. See `docs/STATUS.md` for current verified state.
