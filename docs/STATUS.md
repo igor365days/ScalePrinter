@@ -83,7 +83,12 @@ The accepted v0.1.0 firmware was built from branch `release/v0.1.0`, not from a 
 Older dated checkpoints in supporting documents describe the state at the time they were written. They are retained as historical evidence, not as current backlog. Current open defects and required actions must be stated only in the sections above.
 
 
-## Branch synchronization
+## Branch synchronization and cleanup
 
-Checked 2026-12-28. The prior divergence was historical commit-graph divergence only; `main` and `develop` had identical Git tree `6e05e2c30b3ee8f4c2090832cfec08c22b379f15`. It was reconciled with merge commit `21f570a6608243d1c4686f37027e8f42be3c7123` on `develop`, preserving both histories and leaving all files unchanged. `main` is an ancestor of `develop`; compare reports `develop` ahead by 27 commits, behind by 0, with no changed files. Continue ordinary work from `develop`. Do not reset or force-push either branch.
+Verified against GitHub on 2026-12-28:
+- `main`: `bbc5dcd606da25122838e65097f01b8c79c0456d`.
+- `develop`: exact live compare confirms `main` is its merge base; `develop` is 28 commits ahead, 0 behind, and has no file differences from `main`.
+- Therefore `develop` is the sole normal development branch; `main` is the integrated baseline. Continue work from `develop`. Do not reset or force-push either branch.
+- The previous note citing 27 commits and merge commit `21f570a...` was stale. The verified relationship is the live compare above; do not use the old tree SHA or count.
 
+There are no open ScalePrinter pull requests at this check. A live inventory of remaining remote branches and their comparison to `main` is maintained in [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md). Branch cleanup is not complete: behind-only branches are deletion candidates, but remote deletion has not been performed. Preserve branches with unique commits or release provenance until their content is accounted for. Never merge an old diverged branch wholesale merely to clean it up.
