@@ -1,6 +1,6 @@
 # ScalePrinter localization inventory
 
-Status: active migration inventory. The application catalog is `localization/scaleprinter.json`; namespace `scaleprinter.*`; locales `en`, `uk`, `ru`.
+Status: COMPLETED. This is a source/catalog reference inventory, not an active migration backlog. The full application UI migration is integrated; English, Ukrainian and Russian were physically verified on Classic ESP32 and ESP32-C3. The application catalog is `localization/scaleprinter.json`; namespace `scaleprinter.*`; locales `en`, `uk`, `ru`.
 
 ## Ownership and exclusions
 
@@ -10,7 +10,7 @@ Do not translate product data, profile/user-entered manufacturer and model names
 
 Browser text must use `textContent`, form values or text nodes; never inject translated or user data through `innerHTML`. Server-rendered HTML must escape translated text and dynamic values. Catalog lookup does not perform HTML escaping or placeholder substitution. Use bounded named-placeholder substitution; never pass catalog text as a printf format string.
 
-## Source inventory
+## Source inventory (reference; migration completed)
 
 | Source | User-facing content to migrate | Exclusions / notes |
 |---|---|---|
