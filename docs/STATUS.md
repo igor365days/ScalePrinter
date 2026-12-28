@@ -1,6 +1,6 @@
 # ScalePrinter — current project status
 
-Updated: 2026-12-28. GitHub is authoritative. This document describes the current operational state; historical development notes belong in Git history or explicitly labeled historical sections.
+Updated: 2026-12-28 (documentation reconciliation). GitHub is authoritative. This document describes the current operational state; historical development notes belong in Git history or explicitly labeled historical sections.
 
 ## Current state
 
