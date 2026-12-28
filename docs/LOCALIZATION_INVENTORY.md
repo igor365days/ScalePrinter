@@ -44,8 +44,12 @@ Dynamic messages must use named placeholders in the catalog and bounded substitu
 - Native tests validate duplicate JSON properties, schema, namespace, locale set, placeholder parity and source coverage.
 - C++ and browser UI use CT APIs and CT-selected locale only.
 - Both Classic ESP32 and ESP32-C3 integration builds passed against the accepted CT 1.1.0 pin `8d0995d7108277168d22055625404622bf6c6536`.
-- Physical UI check covers all three locales on both boards; CI compilation is not physical acceptance.
+- Physical UI check covers all three locales on both boards; this criterion is COMPLETED and user-confirmed. CI compilation is not physical acceptance.
 
+
+## Historical migration log — completed
+
+> All dated checkpoints below are retained as development history. Their pending/remaining statements describe only the state at each historical checkpoint; they are not current tasks or defects. Current localization status is COMPLETED as stated at the top of this document. The final user-confirmed physical matrix covers `en`, `uk`, `ru` on Classic ESP32 and ESP32-C3.
 
 ## Migration checkpoint — 2026-12-22
 
