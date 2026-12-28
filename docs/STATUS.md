@@ -1,17 +1,17 @@
 # ScalePrinter — current project status
 
-Updated: 2026-12-28 (documentation reconciliation). GitHub is authoritative. This document describes the current operational state; historical development notes belong in Git history or explicitly labeled historical sections.
+Updated: 2026-12-28. GitHub is authoritative. This document describes the current operational state; historical development notes belong in Git history or explicitly labeled historical sections.
 
 ## Current state
 
-**ScalePrinter 0.1.0 firmware is built, packaged, and physically verified by the user on Classic ESP32 and ESP32-C3.** The completed application changes are integrated into `main`. Ordinary development continues from `develop`.
+**ScalePrinter 0.1.0 firmware is built, packaged, and physically verified by the user on Classic ESP32 and ESP32-C3.** The completed application changes are integrated into `main`. **`main` is the authoritative current development state and the starting point for all new work.**
 
 - Application repository: `igor365days/ScalePrinter`.
 - Platform repository: `igor365days/CT`.
 - Application version: `0.1.0`.
 - CT version used by the accepted firmware: `1.1.0`.
 - CT SHA used by the accepted firmware: `8d0995d7108277168d22055625404622bf6c6536`.
-- Branch policy: `main` is the verified integration baseline; `develop` is the active development branch; isolated work uses `feature/*`, `fix/*`, or `release/*` branches created from `develop`.
+- Branch policy: `main` is authoritative and is the starting point for all new work. Create `feature/*` and `fix/*` branches from the live `main` HEAD. `develop` is secondary and currently has no file differences from `main`; it is not the default starting point.
 - PR #16 delivered application localization and mode/read behavior. PR #17 prepared v0.1.0; PR #18 integrated the release preparation into `main`. These changes are merged; verify live PR state rather than relying on this note for current PR status.
 - The accepted v0.1.0 firmware was built from branch `release/v0.1.0`, not from a Git tag. Firmware acceptance and public GitHub Release publication are separate facts. Before reporting tag/release publication, inspect live GitHub tags and releases.
 
@@ -90,4 +90,4 @@ Verified against GitHub on 2026-12-28:
 - **`main` is the authoritative current development state and the starting point for all further development.** Create new feature/fix branches from `main`, or work directly on `main` only when the task explicitly calls for it. `develop` currently mirrors the same file tree, but is not the source-of-truth branch and must not be treated as the default starting point. Do not reset or force-push either branch.
 - Earlier fixed ahead counts, old branch-tip SHAs, and the isolated `21f570a...` note are historical only. Use the live GitHub compare, not copied counts, to establish the current relationship.
 
-There are no open ScalePrinter pull requests at this check. A live inventory of remaining remote branches and their comparison to `main` is maintained in [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md). Branch cleanup is not complete: behind-only branches are deletion candidates, but remote deletion has not been performed. Preserve branches with unique commits or release provenance until their content is accounted for. Never merge an old diverged branch wholesale merely to clean it up.
+Live GitHub check on 2026-12-28: no open ScalePrinter pull requests. `main` HEAD is `c7957a2e9e380b977c7330e8848ecba2c7e1fafe`. `develop` is 33 commits ahead of `main`, 0 behind, with no file differences in the compare response; the extra commits do not make `develop` the authoritative branch. A live inventory of remaining remote branches is maintained in [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md). Branch cleanup is not complete: no remote branch deletions have been performed. Preserve branches with unique commits or release provenance until their content is accounted for. Never merge an old diverged branch wholesale merely to clean it up.

@@ -1,6 +1,6 @@
 # ScalePrinter — remote branch inventory
 
-Verified against GitHub on 2026-12-28. Comparison base: `main` at `bbc5dcd606da25122838e65097f01b8c79c0456d`. This inventory is a point-in-time record; recheck live refs before any deletion.
+Verified against GitHub on 2026-12-28. `main` HEAD at verification: `c7957a2e9e380b977c7330e8848ecba2c7e1fafe`. Branch-by-branch ahead/behind figures below are historical snapshots from earlier comparisons and are not current measurements. Re-query live refs and compare results before any deletion.
 
 ## Canonical branches
 
@@ -17,7 +17,7 @@ Use `main` as the starting point for ordinary work. Do not reset or force-push e
 
 ### Behind-only — deletion candidates
 
-These branches have zero commits ahead of main and no file differences in the compare result. They contain no unique commit history relative to main and are candidates for deletion after a final check for active use:
+These were classified as behind-only candidates in an earlier comparison snapshot. The figures and zero-unique-commit conclusions are not asserted as current. Re-compare each branch against live `main` and inspect open PR/workflow/release references before considering deletion:
 
 - `chore/align-scalepinter-with-ct-platform` (0 ahead, 332 behind)
 - `docs/ecosystem-operating-model` (0 ahead, 364 behind)
@@ -29,9 +29,9 @@ These branches have zero commits ahead of main and no file differences in the co
 - `refactor/application-web-boundary` (0 ahead, 341 behind)
 - `ui/merge-selected-profile-editor` (0 ahead, 47 behind)
 
-No open PRs were found at the time of this inventory. These refs have not been deleted.
+No open PRs were found on 2026-12-28. These refs have not been deleted.
 
-### Unique documentation — reconcile, then retire
+### Documentation branches — reconcile, then retire
 
 - `docs/build-artifact-delivery-policy` (1 ahead, 339 behind): unique file `docs/BUILD_ARTIFACT_DELIVERY.md`. The file is present in main and contains the current integration artifact-delivery contract. The branch itself is not needed for that document.
 - `docs/localization-adoption-guide` (5 ahead, 32 behind): unique files relative to main include `docs/APPLICATION_LOCALIZATION.md`, `docs/DEVELOPMENT_HANDOFF.md`, and `docs/STATUS.md`. Main contains `docs/APPLICATION_LOCALIZATION.md`, now rewritten as the accepted ScalePrinter implementation record and linked to the normative CT standard. The old branch version is superseded; do not merge it. The branch's remaining historical changes should be reviewed only for provenance before retirement.
@@ -65,4 +65,4 @@ No open PRs were found at the time of this inventory. These refs have not been d
 
 ## Current cleanup result
 
-No branch deletions have been performed. The connected GitHub operations available during this check did not expose a branch/ref deletion action. The inventory therefore records candidates and preservation requirements; it does not claim cleanup is complete.
+No branch deletions have been performed. This inventory is a cleanup worklist, not proof that any branch is currently safe to delete. Revalidate all branch tips, unique commits, active workflow references, PRs and release provenance immediately before cleanup.
