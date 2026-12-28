@@ -1,4 +1,7 @@
-# ScalePrinter APPLICATION — migration matrix
+# ScalePrinter APPLICATION — migration matrix (HISTORICAL)
+
+> This matrix documents the earlier CT APPLICATION migration phase. It is retained as historical design/implementation context; its dated branches, baselines, and planned work are not current status. The migration is complete. Use `docs/STATUS.md` for current accepted behavior and open work.
+
 
 > Architecture correction (2026-11-19): CT is the reusable platform. The checked-in CT binding is an inert stub; ScalePrinter is selected only by the CT + ScalePrinter build composition. Earlier sections describing ScalePrinter as already connected to the base CT sketch are superseded by `docs/CT_BUILD_COMPOSITIONS.md`.
 
