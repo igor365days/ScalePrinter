@@ -51,7 +51,9 @@ ScalePrinter использует только публичные API CT. Оно
 
 ## Актуальное состояние
 
-См. [docs/STATUS.md](docs/STATUS.md). Известные дефекты и ограничения должны браться из актуального статуса, а не предполагаться исправленными.
+Текущая версия приложения — **0.1.0**. Стабильная release-сборка CT 1.1.0 + ScalePrinter 0.1.0 прошла CI для Classic ESP32 и ESP32-C3 и физически проверена пользователем на обеих платах. Состояние публичного Git-тега и GitHub Release проверяйте по live GitHub; release firmware acceptance не означает автоматическую публикацию GitHub Release.
+
+Обычная разработка ведётся в ветке `develop`; `main` содержит проверенное интегрированное состояние. Подробности: [docs/STATUS.md](docs/STATUS.md) и [docs/DEVELOPMENT_HANDOFF.md](docs/DEVELOPMENT_HANDOFF.md).
 
 ## APPLICATION build metadata
 
@@ -71,7 +73,7 @@ The generic compile-time contract belongs to CT; ScalePrinter only supplies buil
 ScalePrinter supplies CT's generic compile-time `CT_APP_BUILD_*` inputs through its integration workflow. CT owns the system `/status` page and displays both CT and APPLICATION identity separately. ScalePrinter does not create or alter that page and adds no runtime identity mechanism.
 
 - Contract: https://github.com/igor365days/CT/blob/main/docs/BUILD_METADATA.md. CT PR #18 has been merged as `1405cfc1d135c4bfc281f1be7341e66b5e9f4db3`; the integration default pins that exact CT merge commit until a compatible release tag is selected.
-- APPLICATION name and version are taken from `scaleprinter::APPLICATION_NAME` and `scaleprinter::APPLICATION_VERSION` in `applications/scaleprinter/scaleprinter_application.h`; current version is `0.1.0-dev`.
+- APPLICATION name and version are taken from `scaleprinter::APPLICATION_NAME` and `scaleprinter::APPLICATION_VERSION` in `applications/scaleprinter/scaleprinter_application.h`; current version is `0.1.0`.
 - The workflow verifies that both checkouts resolve to the requested refs, generates the seven `CT_APP_BUILD_*` values in `build-src/`, and retains the original CT build identity/defaults. No CT source or APPLICATION source file is modified by staging.
 - Each target gets an `application-build-manifest.json` describing exact CT/Application SHA, refs, app version, branch/PR, build type, run, UTC build time, target and all macro values. It is included in the target firmware artifact and in GitHub Step Summary.
 - PR is empty for non-PR events. Local build path does not run the metadata generator or require CI variables, GitHub API, credentials or network; CT defaults remain `APPLICATION not selected` / `standalone`.
@@ -83,7 +85,7 @@ ScalePrinter supplies CT's generic compile-time `CT_APP_BUILD_*` inputs through 
 ScalePrinter supplies the CT-owned compile-time `CT_APP_BUILD_*` values only from the application integration workflow. CT owns and renders the system `/status` page; ScalePrinter does not modify it or create a parallel identity mechanism.
 
 - Contract: https://github.com/igor365days/CT/blob/main/docs/BUILD_METADATA.md. CT PR #18 merged as `1405cfc1d135c4bfc281f1be7341e66b5e9f4db3`; integration checks out that immutable CT SHA by default. An explicit `workflow_dispatch` ref is also supported and is recorded in the manifest.
-- APPLICATION name/version are read from `scaleprinter::APPLICATION_NAME` and `scaleprinter::APPLICATION_VERSION` in `applications/scaleprinter/scaleprinter_application.h` (version `0.1.0-dev`). Commit SHA and source branch come from the exact checkout; PR is supplied only for pull-request events and otherwise remains empty.
+- APPLICATION name/version are read from `scaleprinter::APPLICATION_NAME` and `scaleprinter::APPLICATION_VERSION` in `applications/scaleprinter/scaleprinter_application.h` (version `0.1.0`). Commit SHA and source branch come from the exact checkout; PR is supplied only for pull-request events and otherwise remains empty.
 - The workflow checks that requested CT and ScalePrinter refs resolve to the checked-out full SHAs. It generates the CT build header and per-target manifest only in a staging directory. CT build identity remains in `CT_BUILD_*`; APPLICATION identity remains in `CT_APP_BUILD_*`.
 - Each target artifact contains `application-build-manifest.json`, compile output and resource profile. The Step Summary records both full source SHAs, refs, version, branch/PR, build type, run and target.
 - Local application build is independent of GitHub Actions and this generator. The unmodified CT defaults retain empty optional APPLICATION metadata and `CT_APP_BUILD_TYPE=standalone`; no GitHub API or network access is needed.
