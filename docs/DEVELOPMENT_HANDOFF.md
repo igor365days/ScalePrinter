@@ -1,6 +1,6 @@
 # ScalePrinter — development handoff
 
-Updated: 2026-12-28 (documentation reconciliation). This is the operational starting point for the next iteration. GitHub is authoritative; always query live branch tips and CI before changing code.
+Updated: 2026-12-28 (documentation reconciliation). This is the operational starting point for the next iteration. GitHub is authoritative; query live branch tips and CI before changing code.
 
 ## 1. Starting point
 
@@ -9,9 +9,9 @@ Updated: 2026-12-28 (documentation reconciliation). This is the operational star
 - `main`: verified/integrated baseline.
 - Isolated changes: create `feature/*` or `fix/*` from `develop`; use PRs for substantial changes.
 - CT repository: `igor365days/CT`.
-- CT pin used by the current integration workflow and accepted v0.1.0 release firmware: `8d0995d7108277168d22055625404622bf6c6536` (CT 1.1.0).
+- CT SHA used by the accepted v0.1.0 firmware: `8d0995d7108277168d22055625404622bf6c6536` (CT 1.1.0).
 - ScalePrinter application version: `0.1.0`.
-- Before work, query live `main` and `develop` HEADs, open PRs, workflow runs, and read `docs/STATUS.md`. Do not rely on the historical SHAs in older notes as current branch tips.
+- Before work, query live `main` and `develop` HEADs, open PRs, workflow runs, and read `docs/STATUS.md`. Historical SHAs below identify completed artifacts, not current branch tips.
 
 ## 2. Accepted v0.1.0 firmware
 
@@ -26,11 +26,11 @@ Updated: 2026-12-28 (documentation reconciliation). This is the operational star
 - ESP32-C3 OTA: 1,574,256 bytes; SHA-256 `9f15e9f3ec01f0d982a8ea86483a7021602700c9c194b90f48903c983cae0cba`.
 - SOURCE ZIP SHA-256: `2285059d588f31ec6dba4a282e06883e911769645e567363aa3a96b8207e75a8`.
 - User physically verified both OTA images on both boards and confirmed operation. No physical retest remains open for v0.1.0.
-- Important: build came from branch `release/v0.1.0`, not a Git tag. The live tag/release state was not independently confirmed during this documentation reconciliation. Verify live GitHub before making any statement about publication.
+- Important provenance: the accepted build came from branch `release/v0.1.0`, not from a Git tag. Do not infer public tag or GitHub Release publication from this artifact. Check live GitHub tags/releases whenever publication status matters.
 
 ## 3. Completed application work — do not reopen without a new defect
 
-- Full application UI localization: English/Ukrainian/Russian; CT owns locale runtime and persistence.
+- Full APPLICATION UI localization: English/Ukrainian/Russian; CT owns locale runtime and persistence.
 - Scale profile editor exposes only STABLE and REQUEST mode. APPLICATION derives parser/framing dependencies and persists the complete mode transition atomically.
 - REQUEST ↔ STABLE transitions corrected and physically verified.
 - Main-page «Read weight» stays enabled in REQUEST and is disabled only in STABLE. No browser debounce, lockout timeout or wait for scale response.
@@ -76,9 +76,11 @@ For every relevant code change:
 
 Before handing over firmware, read `docs/BUILD_ARTIFACT_DELIVERY.md` and the firmware delivery contract in `docs/STATUS.md`. Required package: both OTA images, SOURCE ZIP, `manifest.json`, `SHA256SUMS`, and complete archive. Verify exact CT and APPLICATION SHAs, build type, sizes and checksums. Never invent or reuse unverified sandbox paths.
 
-## 8. Documentation
+## 8. Documentation maintenance
 
-Update `docs/STATUS.md`, this handoff, and affected contract/inventory documents with each completed logical change. Record actual commit, branch, tests, both target builds, physical status and remaining limitations. Keep historical logs clearly labeled as historical; do not let old pending statements appear as current status.
+Update `docs/STATUS.md`, this handoff, and affected contract/inventory documents with each completed logical change. Record actual commit, branch, tests, both target builds, physical status and remaining limitations.
+
+Historical checkpoints must be visibly labeled as historical and must not appear as active backlog. Keep one authoritative current-state section per operational document; remove duplicated or superseded instructions rather than appending another contradictory summary.
 
 ## 9. First action in a new task
 
@@ -89,6 +91,6 @@ Update `docs/STATUS.md`, this handoff, and affected contract/inventory documents
 5. Read only task-relevant code/docs.
 6. Continue from `develop`; do not restart completed localization or mode-transition work.
 
-## 10. Remaining release bookkeeping
+## 10. Release publication bookkeeping
 
-The v0.1.0 firmware has passed CI and user physical acceptance. Its build source was the `release/v0.1.0` branch, not a tag. Public tag/release state was not independently confirmed during this documentation reconciliation. This is release bookkeeping, not an application defect. Verify current GitHub state if the user asks to publish it.
+The v0.1.0 firmware has passed CI and user physical acceptance. Its build source was branch `release/v0.1.0`, not a Git tag. Public tag/release publication must be verified against live GitHub state; firmware acceptance does not imply publication. This is release bookkeeping, not an application defect.
