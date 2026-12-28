@@ -99,7 +99,7 @@ The v0.1.0 firmware has passed CI and user physical acceptance. Its build source
 ## Branch state and cleanup — verified 2026-12-28
 
 - Documentation synchronization PRs #19 and #20 were merged. A fresh live compare confirms `main` is the merge base of `develop`, with 0 commits behind and no file differences. Ahead counts and branch-tip SHAs are transient; query GitHub at task start rather than copying them from this file.
-- Work from `develop`; treat `main` as the integrated baseline. Never reset or force-push either branch.
+- **Start all further development from `main`.** It is the authoritative current state of the application. Create feature/fix branches from the live `main` HEAD. `develop` currently has the same file tree, but is secondary and is not the default development starting point. Never reset or force-push either branch.
 - No open ScalePrinter PRs were found on 2026-12-28.
 - Read [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md) before branch cleanup. It classifies all remaining remote branches against `main`. Cleanup is still pending; no remote branches were deleted. Do not merge diverged historical branches wholesale. Preserve release provenance and any unique source until explicitly accounted for.
 
