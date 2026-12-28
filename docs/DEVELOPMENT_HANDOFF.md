@@ -1,13 +1,13 @@
 # ScalePrinter — development handoff
 
-Updated: 2026-12-28 (documentation reconciliation). This is the operational starting point for the next iteration. GitHub is authoritative; query live branch tips and CI before changing code.
+Updated: 2026-12-28. This is the operational starting point for the next iteration. GitHub is authoritative; query live branch tips and CI before changing code.
 
 ## 1. Starting point
 
 - Repository: `igor365days/ScalePrinter`.
-- Normal working branch: `develop`.
-- `main`: verified/integrated baseline.
-- Isolated changes: create `feature/*` or `fix/*` from `develop`; use PRs for substantial changes.
+- **Authoritative current state and starting branch: `main`.** Create every new `feature/*` or `fix/*` branch from the live `main` HEAD.
+- `develop` is secondary. Its current tree matches `main`, but its additional commit history does not change the source-of-truth rule.
+- Use PRs for substantial changes; do not reset or force-push canonical branches.
 - CT repository: `igor365days/CT`.
 - CT SHA used by the accepted v0.1.0 firmware: `8d0995d7108277168d22055625404622bf6c6536` (CT 1.1.0).
 - ScalePrinter application version: `0.1.0`.
@@ -84,12 +84,13 @@ Historical checkpoints must be visibly labeled as historical and must not appear
 
 ## 9. First action in a new task
 
-1. Query live ScalePrinter `main` and `develop` HEADs.
-2. Query CT `main` HEAD and compare it with the integration workflow's pinned CT SHA.
-3. Inspect open PRs and latest exact-SHA CI.
-4. Read this file and `docs/STATUS.md`.
-5. Read only task-relevant code/docs.
-6. Continue from `develop`; do not restart completed localization or mode-transition work.
+1. Query live ScalePrinter `main` HEAD and create the task branch from it.
+2. Query `develop` only to understand synchronization; do not use it as the default base.
+3. Query CT `main` HEAD and compare it with the integration workflow's pinned CT SHA.
+4. Inspect open PRs and latest exact-SHA CI.
+5. Read this file and `docs/STATUS.md`.
+6. Read only task-relevant code/docs.
+7. Do not restart completed localization or mode-transition work.
 
 ## 10. Release publication bookkeeping
 
