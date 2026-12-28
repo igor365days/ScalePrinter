@@ -1,6 +1,6 @@
 # ScalePrinter — development handoff
 
-Updated: 2026-12-28. This is the operational starting point for the next iteration. GitHub is authoritative; always query live branch tips and CI before changing code.
+Updated: 2026-12-28 (documentation reconciliation). This is the operational starting point for the next iteration. GitHub is authoritative; always query live branch tips and CI before changing code.
 
 ## 1. Starting point
 
@@ -26,7 +26,7 @@ Updated: 2026-12-28. This is the operational starting point for the next iterati
 - ESP32-C3 OTA: 1,574,256 bytes; SHA-256 `9f15e9f3ec01f0d982a8ea86483a7021602700c9c194b90f48903c983cae0cba`.
 - SOURCE ZIP SHA-256: `2285059d588f31ec6dba4a282e06883e911769645e567363aa3a96b8207e75a8`.
 - User physically verified both OTA images on both boards and confirmed operation. No physical retest remains open for v0.1.0.
-- Important: build came from branch `release/v0.1.0`, not a Git tag. At last confirmed check, Git tag `v0.1.0` and public GitHub Release were not published. Verify live GitHub before making any statement about publication.
+- Important: build came from branch `release/v0.1.0`, not a Git tag. The live tag/release state was not independently confirmed during this documentation reconciliation. Verify live GitHub before making any statement about publication.
 
 ## 3. Completed application work — do not reopen without a new defect
 
@@ -91,4 +91,4 @@ Update `docs/STATUS.md`, this handoff, and affected contract/inventory documents
 
 ## 10. Remaining release bookkeeping
 
-The v0.1.0 firmware has passed CI and user physical acceptance. Its build source was the `release/v0.1.0` branch, not a tag. At last confirmed check, public tag/release publication remained outstanding. This is release bookkeeping, not an application defect. Verify current GitHub state if the user asks to publish it.
+The v0.1.0 firmware has passed CI and user physical acceptance. Its build source was the `release/v0.1.0` branch, not a tag. Public tag/release state was not independently confirmed during this documentation reconciliation. This is release bookkeeping, not an application defect. Verify current GitHub state if the user asks to publish it.
