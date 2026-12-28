@@ -55,6 +55,10 @@ assert.doesNotMatch(source, /Формат обмена/,
   "profile editor must not mention internal frame-format concepts");
 assert.ok(source.includes("send('profile-mode',edit.dataset.profileId+'|'+mode.value)"),
   "mode-only action must send only profile ID and selected mode");
+assert.match(source, /scalePrinterHandledWeightCount = 0;/,
+  "successful mode transition must reset stable-weight print deduplication");
+assert.match(source, /scalePrinterPublishWeightSnapshot\(\);[\s\S]*commonReportApplicationState\(ApplicationLifecycleState::RUNNING, 0\);/,
+  "new runtime snapshot must be published before mode transition success");
 assert.match(profileEditor, /profileEditorSetMode/,
   "APPLICATION must resolve dependent protocol settings from mode");
 
