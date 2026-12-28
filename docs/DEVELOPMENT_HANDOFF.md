@@ -324,3 +324,16 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
 - Updated `docs/SCALEPRINTER_PROFILE_EDITOR.md`.
 - Native tests PASS on `fb5921735ae2105794d2d14513cd9d0fe4bd7df6` (run #51581568451). Integration run #51581568470 is pending both boards/package. Await final CI before delivering firmware.
 - Physical check of the new mode-save behavior is still required after installing the replacement firmware; previous localization/UI acceptance is unaffected.
+
+
+## Final mode-transition firmware acceptance — 2026-12-28
+
+- Final firmware source: ScalePrinter 1eaca9e4fa52370e27bb1a14d495b707516d8273; CT 8d0995d7108277168d22055625404622bf6c6536.
+- Native tests run #52268612835 PASS.
+- APPLICATION integration run #52268612780 PASS: Classic ESP32 job #161639712015, ESP32-C3 job #161639712278, package job #161640841851.
+- Downloaded complete package artifact #18037814326. Contains OTA images for both boards, source archive, manifest.json, and SHA256SUMS; extracted locally and verified package structure.
+- OTA images:
+  - Classic ESP32: CT-v1.1.0_ScalePrinter-v0.1.0-dev_ESP32_1eaca9e4.bin, 1,468,416 bytes, SHA-256 ab1a22d2698fa097097b1eddffc78036824f3b8dd7d2898a268668686b1b1445.
+  - ESP32-C3: CT-v1.1.0_ScalePrinter-v0.1.0-dev_ESP32-C3_1eaca9e4.bin, 1,574,384 bytes, SHA-256 ecc4809b5034fc439fd34cbe56997f9b40dbc78897f6c8deee10c9f8c30efbf6.
+- User confirms physical verification of both boards on this final firmware; mode switching and REQUEST operation work. No physical validation remains pending for this change set.
+- PR #16 remains open/unmerged; no stable release. Do not merge or publish without explicit user authorization.
