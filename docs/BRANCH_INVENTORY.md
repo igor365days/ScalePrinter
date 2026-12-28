@@ -4,12 +4,14 @@ Verified against GitHub on 2026-12-28. Comparison base: `main` at `bbc5dcd606da2
 
 ## Canonical branches
 
+**Source of truth: `main`.** It is the real current development state and the starting point for all new work. Create new feature/fix branches from live `main`. `develop` is currently content-synchronized but secondary; do not infer that it is the preferred development branch from its commit graph.
+
 | Branch | Role | Verified state |
 |---|---|---|
-| `main` | Integrated baseline | HEAD `bbc5dcd606da25122838e65097f01b8c79c0456d` |
-| `develop` | Normal development branch | 28 commits ahead of main, 0 behind, no file differences; main is its merge base |
+| `main` | **Authoritative current development state and starting point** | Re-query live HEAD before work; old recorded SHA is historical only |
+| `develop` | Secondary synchronized branch | Re-query live compare; current file tree matches main, but it is not the default starting point |
 
-Use `develop` for ordinary work. Do not reset or force-push either canonical branch.
+Use `main` as the starting point for ordinary work. Do not reset or force-push either canonical branch.
 
 ## Remote branch classification
 
