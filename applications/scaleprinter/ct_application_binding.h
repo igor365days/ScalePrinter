@@ -117,7 +117,7 @@ inline bool appPrintWeightText(const char* weight)
     const scaleprinter::TemplateRecord* label =
         scaleprinter::getSelectedTemplateRecord();
     scalePrinterLastPrintDiagnostic = scaleprinter::PrintDiagnostic::NONE;
-    scalePrinterLastTemplatePath[0] = '\0';
+    scalePrinterLastTemplatePath[0] = 0;
     if (product == nullptr || label == nullptr || weight == nullptr) {
         scalePrinterLastPrintDiagnostic = scaleprinter::PrintDiagnostic::INVALID_ARGUMENT;
         Serial.println("ScalePrinter PRINT: нет выбранного товара/шаблона или веса");
