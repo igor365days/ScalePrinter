@@ -1,4 +1,7 @@
-# ScalePrinter — Stage 1 implementation plan
+# ScalePrinter — Stage 1 implementation plan (COMPLETED / HISTORICAL)
+
+> This is the original Stage 1 plan and is retained for project history. It is not an active backlog. Stage 1 and subsequent application integration work have been completed; consult `docs/STATUS.md` for the current implementation baseline.
+
 
 Date: 2026-11-20
 Branch: `feature/on-demand-memory-report`
