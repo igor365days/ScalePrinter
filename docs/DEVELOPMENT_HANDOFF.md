@@ -337,3 +337,13 @@ Documentation PR #15 was merged into ScalePrinter main as `da5bb5d2966cf7fe8513b
   - ESP32-C3: CT-v1.1.0_ScalePrinter-v0.1.0-dev_ESP32-C3_1eaca9e4.bin, 1,574,384 bytes, SHA-256 ecc4809b5034fc439fd34cbe56997f9b40dbc78897f6c8deee10c9f8c30efbf6.
 - User confirms physical verification of both boards on this final firmware; mode switching and REQUEST operation work. No physical validation remains pending for this change set.
 - PR #16 remains open/unmerged; no stable release. Do not merge or publish without explicit user authorization.
+
+
+## ScalePrinter v0.1.0 release firmware — physical acceptance (2026-12-28)
+
+- User physically tested the delivered release OTA firmware on both Classic ESP32 and ESP32-C3 and confirmed both work.
+- Release workflow #52293580142 / run #293: Classic ESP32 PASS, ESP32-C3 PASS, package job PASS. Native tests #52293586660 PASS.
+- ScalePrinter source: e78d0ec3a0d635e09b8b5c39ab50faeb62b34aef, branch release/v0.1.0. CT source: 8d0995d7108277168d22055625404622bf6c6536. Manifest build_type=release, versions ScalePrinter 0.1.0 / CT 1.1.0.
+- Complete delivery archive artifact #18050106175 includes both OTA images, SOURCE ZIP, manifest.json and SHA256SUMS. Physical acceptance is complete.
+- Firmware SHA-256: Classic ESP32 6c9273788b4c03968318fa8523a4df542dc65dc1dbc2232ee484c94b98f0a374; ESP32-C3 9f15e9f3ec01f0d982a8ea86483a7021602700c9c194b90f48903c983cae0cba.
+- The build was produced from release branch release/v0.1.0, not from tag v0.1.0. Public Git tag and GitHub Release remain to be published. Keep this distinction explicit.
