@@ -3,7 +3,7 @@
 > Operational baseline: ScalePrinter 0.1.0 / CT 1.1.0. The user physically verified the release firmware on Classic ESP32 and ESP32-C3. Ordinary development uses `develop`; `main` is the verified integration baseline. `docs/STATUS.md` is authoritative for current branch tips, tests, release bookkeeping and open work. Dated migration material below is historical context, not an active backlog.
 
 ## Current baseline
-- Repository: `igor365days/ScalePrinter`, default branch: `main`.
+- Repository: `igor365days/ScalePrinter`. Ordinary development branch: `develop`; `main` is the verified integration baseline.
 - Snapshot source: `igor365days/CT-Modular`, branch `feature/print-full-product-text-from-9d48cc`, source commit `1cc6022d222b39d77e9a84d1255b3139522e1034`.
 - Application source: `applications/scaleprinter/`.
 
