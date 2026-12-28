@@ -376,3 +376,16 @@ This section supersedes the earlier pending statements above.
 - Found a session-boundary defect in REQUEST → STABLE: `startUart()` resets the decoder's `decodedWeightCount`, but APPLICATION's `scalePrinterHandledWeightCount` print-deduplication watermark remained from the previous session. Depending on that previous count, the first stable frame could be mistaken for an already handled frame.
 - Successful mode-only transition now resets the print watermark and stale print diagnostic, publishes a fresh weight snapshot, and only then reports RUNNING.
 - Native source regression assertions added. Firmware CI and physical validation are still required.
+
+
+## Mode switching and REQUEST operation — final firmware physically verified (2026-12-28)
+
+- User completed physical verification of the final firmware on both Classic ESP32 and ESP32-C3 and confirmed that all tested behavior works. This closes the remaining physical validation for the operating-mode transition and REQUEST-button work.
+- Mode selection is the only user-editable mode parameter. The browser sends profile-mode as ID|mode; APPLICATION resolves the required parser/framing automatically, validates the complete candidate, activates UART and commits through A/B storage as one transaction. Existing serial settings are preserved.
+- REQUEST → STABLE transition resets the session's handled-weight watermark and stale print diagnostic, publishes a fresh weight snapshot, and reports RUNNING only after the new runtime is ready.
+- In REQUEST mode, «Read weight» remains continuously enabled and sends a new one-shot command on each click. It is disabled only in STABLE mode. The browser does not wait for a scale response and has no lockout timeout; worker-side protocol deadlines remain diagnostic/runtime bounded behavior.
+- Final application SHA: 1eaca9e4fa52370e27bb1a14d495b707516d8273; CT SHA: 8d0995d7108277168d22055625404622bf6c6536.
+- Native tests PASS: run #52268612835. Integration PASS: run #52268612780, including Classic ESP32, ESP32-C3 and complete delivery package. Both target jobs and package job succeeded.
+- Complete delivery artifact ID 18037814326; artifact digest sha256:dd7a480127677e3867259c17b57200322d2f00679176be7da4858ac7a955ea8d. Package contains both OTA images, source ZIP, manifest and SHA256SUMS. Local extraction confirmed all five expected files.
+- Physical verification: USER-VERIFIED on both boards after installing this exact firmware package. Mode switching and REQUEST behavior accepted.
+- This entry supersedes earlier notes in this file that marked the mode transition or REQUEST-button physical validation as pending. PR #16 remains open and unmerged; no stable release was created.
