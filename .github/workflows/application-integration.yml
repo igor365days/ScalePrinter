@@ -8,8 +8,6 @@ on:
         required: true
         default: "8d0995d7108277168d22055625404622bf6c6536"
         type: string
-  push:
-    tags: ["v*"]
   pull_request:
     branches: [main, develop, release/0.1.0]
     paths:
@@ -19,6 +17,7 @@ on:
       - "tests/native/**"
   push:
     branches: [main, develop]
+    tags: ["v*"]
     paths:
       - "applications/scaleprinter/**"
       - "tools/**"
