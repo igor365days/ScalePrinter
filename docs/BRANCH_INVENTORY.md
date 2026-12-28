@@ -32,7 +32,7 @@ No open PRs were found at the time of this inventory. These refs have not been d
 ### Unique documentation — reconcile, then retire
 
 - `docs/build-artifact-delivery-policy` (1 ahead, 339 behind): unique file `docs/BUILD_ARTIFACT_DELIVERY.md`. The file is present in main and contains the current integration artifact-delivery contract. The branch itself is not needed for that document.
-- `docs/localization-adoption-guide` (5 ahead, 32 behind): unique files relative to main include `docs/APPLICATION_LOCALIZATION.md`, `docs/DEVELOPMENT_HANDOFF.md`, and `docs/STATUS.md`. Main contains an `APPLICATION_LOCALIZATION.md`, but its contents are an obsolete pre-implementation guide and conflict with the completed localization state. Do not delete this branch until its useful normative material is reconciled with the current CT localization standard and current ScalePrinter state.
+- `docs/localization-adoption-guide` (5 ahead, 32 behind): unique files relative to main include `docs/APPLICATION_LOCALIZATION.md`, `docs/DEVELOPMENT_HANDOFF.md`, and `docs/STATUS.md`. Main contains `docs/APPLICATION_LOCALIZATION.md`, now rewritten as the accepted ScalePrinter implementation record and linked to the normative CT standard. The old branch version is superseded; do not merge it. The branch's remaining historical changes should be reviewed only for provenance before retirement.
 
 ### Historical implementation branches — do not merge wholesale
 
