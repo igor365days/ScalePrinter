@@ -1,4 +1,7 @@
-# ScalePrinter development log
+# ScalePrinter development log — HISTORICAL ARCHIVE
+
+> This file records the original ScalePrinter work in the legacy CT-Modular repository. It is historical provenance only, not the current repository, branch, firmware version, or open-issue tracker. Its old pending items and environment details must not be interpreted as current ScalePrinter status. For current state use `docs/STATUS.md` and `docs/DEVELOPMENT_HANDOFF.md`.
+
 
 This file is the durable engineering record for the ScalePrinter work in CT-Modular.
 Update it in the same change as every material implementation, diagnosis, test,
