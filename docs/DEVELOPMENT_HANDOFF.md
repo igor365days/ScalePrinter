@@ -94,3 +94,8 @@ Historical checkpoints must be visibly labeled as historical and must not appear
 ## 10. Release publication bookkeeping
 
 The v0.1.0 firmware has passed CI and user physical acceptance. Its build source was branch `release/v0.1.0`, not a Git tag. Public tag/release publication must be verified against live GitHub state; firmware acceptance does not imply publication. This is release bookkeeping, not an application defect.
+
+
+## Branch synchronization warning (checked 2026-12-28)
+
+`main` and `develop` are currently diverged; they are not a simple fast-forward pair. GitHub compare reports merge base `b0a7cdbfe9730bacc6381f69680df39c47ca9abd`, with `develop` 24 commits ahead of `main` and 21 commits behind it at the time of this check. This count is a dated snapshot and changes as commits are added. Do not merge either branch wholesale or assume `develop` contains all of `main`. Before the next integration, inspect the commit lists and changed files, reconcile the release/build-metadata changes deliberately, and then restore the agreed `main` → `develop` flow. Ordinary new application work should remain paused on `develop` until this divergence is understood if it could affect the next task.
