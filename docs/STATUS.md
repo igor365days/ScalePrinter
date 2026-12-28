@@ -389,3 +389,16 @@ This section supersedes the earlier pending statements above.
 - Complete delivery artifact ID 18037814326; artifact digest sha256:dd7a480127677e3867259c17b57200322d2f00679176be7da4858ac7a955ea8d. Package contains both OTA images, source ZIP, manifest and SHA256SUMS. Local extraction confirmed all five expected files.
 - Physical verification: USER-VERIFIED on both boards after installing this exact firmware package. Mode switching and REQUEST behavior accepted.
 - This entry supersedes earlier notes in this file that marked the mode transition or REQUEST-button physical validation as pending. PR #16 remains open and unmerged; no stable release was created.
+
+
+## ScalePrinter v0.1.0 release firmware — physical acceptance (2026-12-28)
+
+- Release build completed successfully on workflow run #52293580142 (run #293): Classic ESP32, ESP32-C3, and complete delivery packaging all PASS. Native tests on release branch PASS (run #52293586660).
+- Build type in manifest: release. ScalePrinter 0.1.0; CT 1.1.0.
+- Exact ScalePrinter source commit: e78d0ec3a0d635e09b8b5c39ab50faeb62b34aef (branch release/v0.1.0). Exact CT commit: 8d0995d7108277168d22055625404622bf6c6536.
+- User confirms physical verification of the release firmware on both Classic ESP32 and ESP32-C3; both boards work. This closes physical acceptance for v0.1.0.
+- Release package artifact #18050106175, complete archive `ScalePrinter-v0.1.0-stable-delivery.zip`. Contents: OTA images for both targets, SOURCE ZIP, manifest.json, SHA256SUMS.
+- Classic ESP32 OTA: 1,468,288 bytes; SHA-256 `6c9273788b4c03968318fa8523a4df542dc65dc1dbc2232ee484c94b98f0a374`.
+- ESP32-C3 OTA: 1,574,256 bytes; SHA-256 `9f15e9f3ec01f0d982a8ea86483a7021602700c9c194b90f48903c983cae0cba`.
+- SOURCE ZIP SHA-256 `2285059d588f31ec6dba4a282e06883e911769645e567363aa3a96b8207e75a8`.
+- Important release bookkeeping: this verified build was generated from branch `release/v0.1.0`, not a Git tag. Manifest correctly records `build_type: release`. Git tag `v0.1.0` and public GitHub Release are not yet published; do not claim public release publication.
