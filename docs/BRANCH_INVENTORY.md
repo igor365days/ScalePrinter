@@ -57,6 +57,10 @@ No open PRs were found at the time of this inventory. These refs have not been d
 5. After cleanup, update this inventory and the branch-state sections in STATUS and DEVELOPMENT_HANDOFF.
 6. A branch deletion is complete only after GitHub confirms the ref no longer exists.
 
+## Open repository tracking item
+
+- GitHub issue #3, “Bring ScalePrinter repository and build lifecycle in line with CT platform”, remains open. It predates the completed CT integration, localization, release delivery and physical acceptance documented in STATUS. It is an issue, not an open PR. Its original checklist includes a per-target Flash/static-RAM report; this inventory does not claim that specific report is complete. Before treating issue #3 as active backlog or closing it, reconcile that remaining measurement criterion against current evidence. Do not restart the completed migration work described in STATUS.
+
 ## Current cleanup result
 
 No branch deletions have been performed. The connected GitHub operations available during this check did not expose a branch/ref deletion action. The inventory therefore records candidates and preservation requirements; it does not claim cleanup is complete.
