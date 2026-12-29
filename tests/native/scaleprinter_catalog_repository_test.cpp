@@ -362,11 +362,45 @@ static void testCatalogCommitRollback()
     assert(files.find("/products.bak") == files.end());
 }
 
+static void testTemplateCatalogUpsert()
+{
+    resetFiles(wrappedCatalog);
+    scaleprinter::TemplateRecord record = {};
+    strcpy(record.id, "delete");
+    strcpy(record.name, "Updated label");
+    strcpy(record.description, "TAR V1");
+    record.width = 464;
+    record.height = 480;
+    strcpy(record.file, "tpl00001.zpl");
+    strcpy(record.preview, "tpl00001.png");
+    strcpy(record.manifest, "tpl00001.json");
+    scaleprinter::TemplateRecord previous = {};
+    bool existed = false;
+    assert(scaleprinter::upsertTemplateRecord(record, previous, existed));
+    assert(existed);
+    assert(strcmp(previous.file, "delete.zpl") == 0);
+    assert(strcmp(previous.preview, "delete.png") == 0);
+    assert(previous.manifest[0] == '\\0');
+    const std::string& catalog = files["/templates.json"];
+    assert(catalog.find("\\"database\\":\\"ScalePrinter\\"") != std::string::npos);
+    assert(catalog.find("\\"checksum\\":{\\"source\\":\\"legacy\\"}") != std::string::npos);
+    assert(catalog.find("\\"vendor\\":{\\"x\\":1}") != std::string::npos);
+    assert(catalog.find("\\"custom\\":[1,2,3]") == std::string::npos);
+    assert(catalog.find("\\"manifest\\":\\"tpl00001.json\\"") != std::string::npos);
+    scaleprinter::TemplateRecord loaded = {};
+    assert(scaleprinter::loadTemplateAtIndex(1, loaded));
+    assert(strcmp(loaded.id, "delete") == 0);
+    assert(strcmp(loaded.name, "Updated label") == 0);
+    assert(strcmp(loaded.manifest, "tpl00001.json") == 0);
+    assert(loaded.width == 464 && loaded.height == 480);
+}
+
 int main()
 {
     testProductSelection();
     testInterruptedUploadRecovery();
     testCatalogCommitRollback();
+    testTemplateCatalogUpsert();
 
     resetFiles(flatCatalog);
     assert(scaleprinter::deleteTemplateById("delete"));
