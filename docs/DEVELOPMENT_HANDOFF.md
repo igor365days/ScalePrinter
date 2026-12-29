@@ -58,7 +58,7 @@ The normative shared contract is in docs/TEMPLATE_FORMAT.md in both repositories
 
 - ScalePrinter native suite PASS, exact SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250051. Coverage includes malformed TAR cases, JSON passport, catalog upsert, install/export round-trip, replacement, commit rollback and interrupted-install recovery.
 - LabelEditor automated tests PASS, exact SHA 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac, run #52463391636. Coverage includes generated TAR, PNG signature/dimensions, ZPL form semantics and reopening/restoring the package.
-- CT integration build run #52463250058 is in progress for Classic ESP32 and ESP32-C3 on the implementation SHA above. Verify both jobs complete successfully before declaring firmware compilation complete.
+- CT integration build PASS on exact application source SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250058: Classic ESP32 PASS, ESP32-C3 PASS, verified two-target package step PASS. Later PR commits are documentation-only; the current PR-head documentation rerun is not a new firmware-source change.
 - No physical TAR V1 label test has been done on HPRT HD600. Build success is not hardware acceptance.
 - No firmware delivery artifact or release has been generated for this feature.
 
