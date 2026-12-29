@@ -131,3 +131,10 @@ Planned behavior:
 - Next contract revision: separate package-format and project-schema versions, classify fatal errors versus warnings, and define SHA-256 integrity verification for package members. Unknown JSON properties remain byte-for-byte preserved.
 
 This is a roadmap, not implemented functionality. Implementation must include native tests for power loss/restart during add, replacement, deletion, registry update and cleanup, plus both CT target builds. Physical printer acceptance remains separate.
+
+
+## Shared TAR V1 contract — final coordinated specification
+
+On 2026-12-29 the shared contract was finalized in both repositories on their active feature branches. The final contract now defines independent `package_format_version` and `project_schema_version`, SHA-256 for all three members (including the JSON self-digest masking rule), fatal errors versus warnings, TAR V1-only installed-template policy, automatic `/templates.json` maintenance, startup completeness checks, explicit non-destructive-unless-committed full cleanup, and bounded power-loss recovery. ScalePrinter contract commit: `bf07ab97045d846239e7655d021d4164d7bda8ca`; matching LabelEditor contract commit: `00416bc63e2240b55fc529bd075494a8145a296a`.
+
+**Important implementation boundary:** current PR #28 code predates this final contract and still retains standalone-ZPL compatibility. The current LabelEditor code in PR #1 also predates the final JSON version/hash requirements. Neither implementation is yet compliant with the final contract. The next coordinated implementation must update both sides against these exact contract documents before merging or accepting the format. No firmware or physical printer acceptance is implied.
