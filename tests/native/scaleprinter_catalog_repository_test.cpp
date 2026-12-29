@@ -549,6 +549,15 @@ static void testTemplateTarInstallAndRollback()
         exported.insert(exported.end(),chunk,chunk+bytes);
         offset+=bytes;if(offset==total)break;
     }
+    // Export must refuse a template whose stored preview was damaged
+    // after installation; restore the byte before subsequent test steps.
+    const std::string originalPng = files["/templates/tpl00001.png"];
+    files["/templates/tpl00001.png"][32] ^= 0x01;
+    uint8_t rejectedChunk[512]; size_t rejectedTotal=0,rejectedBytes=0;
+    assert(!scaleprinter::templateTarExportChunkById("58x60_standard",0,
+        rejectedChunk,sizeof(rejectedChunk),rejectedTotal,rejectedBytes));
+    files["/templates/tpl00001.png"] = originalPng;
+
     scaleprinter::TemplateTarInfo exportedInfo={};
     assert(scaleprinter::templateTarValidate(testVectorRead,&exported,
         exported.size(),exportedInfo));
