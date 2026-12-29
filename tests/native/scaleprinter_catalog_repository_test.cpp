@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 #include <stdint.h>
+#include <stdio.h>
+#include <zlib.h>
 #include <stddef.h>
 
 static std::map<std::string, std::string> files;
@@ -15,6 +17,7 @@ static bool failOpenRead = false;
 static bool failRemove = false;
 static bool failProductInstallRename = false;
 static bool failProductRestoreRename = false;
+static bool failTemplateCatalogRename = false;
 
 bool commonAppFilePathValid(const char* path);
 bool commonAppFileOpenRead(const char* path, size_t& fileSize);
@@ -133,6 +136,7 @@ bool commonAppFileRename(const char* from, const char* to)
     if (!commonAppFilePathValid(from) || !commonAppFilePathValid(to)) return false;
     if (failProductInstallRename && strcmp(from, "/products.tmp") == 0) return false;
     if (failProductRestoreRename && strcmp(from, "/products.bak") == 0) return false;
+    if (failTemplateCatalogRename && strcmp(from, "/templates.tmp") == 0) return false;
     const auto found = files.find(from);
     if (found == files.end() || files.find(to) != files.end()) return false;
     files[to] = found->second;
@@ -369,6 +373,163 @@ static void testCatalogCommitRollback()
     assert(files.find("/products.bak") == files.end());
 }
 
+static void testAppendBe32(std::vector<uint8_t>& out,uint32_t value)
+{
+    out.push_back(static_cast<uint8_t>(value>>24));
+    out.push_back(static_cast<uint8_t>(value>>16));
+    out.push_back(static_cast<uint8_t>(value>>8));
+    out.push_back(static_cast<uint8_t>(value));
+}
+static uint32_t testPngCrc(const uint8_t* data,size_t length)
+{
+    uint32_t crc=0xFFFFFFFFUL;
+    for(size_t i=0;i<length;++i)crc=scaleprinter::templateTarCrcUpdate(crc,data[i]);
+    return crc^0xFFFFFFFFUL;
+}
+static void testAppendPngChunk(std::vector<uint8_t>& png,const char* type,
+                               const std::vector<uint8_t>& data)
+{
+    testAppendBe32(png,static_cast<uint32_t>(data.size()));
+    const size_t start=png.size();png.insert(png.end(),type,type+4);
+    png.insert(png.end(),data.begin(),data.end());
+    testAppendBe32(png,testPngCrc(png.data()+start,png.size()-start));
+}
+static std::vector<uint8_t> testMakeValidPng()
+{
+    const uint32_t width=464,height=480;
+    std::vector<uint8_t> png={137,80,78,71,13,10,26,10};
+    std::vector<uint8_t> ihdr;testAppendBe32(ihdr,width);testAppendBe32(ihdr,height);
+    ihdr.push_back(8);ihdr.push_back(6);ihdr.push_back(0);ihdr.push_back(0);ihdr.push_back(0);
+    testAppendPngChunk(png,"IHDR",ihdr);
+    std::vector<uint8_t> raw(static_cast<size_t>(height)*(1+static_cast<size_t>(width)*4),255);
+    for(uint32_t y=0;y<height;++y)raw[static_cast<size_t>(y)*(1+static_cast<size_t>(width)*4)]=0;
+    uLongf compressedLength=compressBound(static_cast<uLong>(raw.size()));
+    std::vector<uint8_t> compressed(compressedLength);
+    assert(compress2(compressed.data(),&compressedLength,raw.data(),
+        static_cast<uLong>(raw.size()),Z_BEST_SPEED)==Z_OK);
+    compressed.resize(compressedLength);testAppendPngChunk(png,"IDAT",compressed);
+    testAppendPngChunk(png,"IEND",{});
+    return png;
+}
+static void testTarOctal(uint8_t* field,size_t length,size_t value)
+{
+    char text[32];snprintf(text,sizeof(text),"%0*lo",static_cast<int>(length-1),
+        static_cast<unsigned long>(value));
+    memset(field,0,length);memcpy(field,text,length-1);field[length-1]=' ';
+}
+static std::vector<uint8_t> testTarHeader(const std::string& name,size_t size)
+{
+    std::vector<uint8_t> header(512,0);memcpy(header.data(),name.c_str(),name.size());
+    testTarOctal(header.data()+100,8,0644);testTarOctal(header.data()+108,8,0);
+    testTarOctal(header.data()+116,8,0);testTarOctal(header.data()+124,12,size);
+    testTarOctal(header.data()+136,12,0);memset(header.data()+148,' ',8);
+    header[156]='0';memcpy(header.data()+257,"ustar",5);header[262]=0;
+    header[263]='0';header[264]='0';
+    size_t sum=0;for(uint8_t byte:header)sum+=byte;
+    char checksum[8];snprintf(checksum,sizeof(checksum),"%06lo",static_cast<unsigned long>(sum));
+    memcpy(header.data()+148,checksum,6);header[154]=' ';header[155]=0;
+    return header;
+}
+static void testTarAddFile(std::vector<uint8_t>& archive,const std::string& name,
+                           const std::vector<uint8_t>& data)
+{
+    std::vector<uint8_t> header=testTarHeader(name,data.size());
+    archive.insert(archive.end(),header.begin(),header.end());
+    archive.insert(archive.end(),data.begin(),data.end());
+    while(archive.size()%512)archive.push_back(0);
+}
+static std::vector<uint8_t> testMakeTemplateArchive()
+{
+    const std::string zpl=
+        "^XA\n^PW464\n^LL480\n^CI33\n^DFE:PRODUCT_NAME.ZPL\n^TBN,444,60,0,0,0\n^FN1\n^XZ\n"
+        "^XA\n^PW464\n^LL480\n^CI33\n^DFE:WORKING.ZPL\n^TBN,444,60,0,0,0\n"
+        "^FN2\n^FN3\n^FN4\n^FN5\n^BEN,75,Y,N\n^FN6\n^XZ\n";
+    const std::string json=R"json({
+      "format":"label-template","version":1,
+      "metadata":{"name":"58x60_standard","display_name":"Standard","description":"Install test"},
+      "size":{"width_mm":58,"height_mm":60,"dpi":203,"width_dots":464,"height_dots":480},
+      "fields":[
+        {"id":"FN1","name":"Name","type":"text","required":true},
+        {"id":"FN2","name":"Weight","type":"weight","required":true},
+        {"id":"FN3","name":"Composition","type":"text","required":false},
+        {"id":"FN4","name":"Price","type":"price","required":true},
+        {"id":"FN5","name":"Sum","type":"sum","required":true},
+        {"id":"FN6","name":"Barcode","type":"ean13","required":true}
+      ],
+      "editor":{"version":1,"encoding":"^CI33","objects":[
+        {"id":"fn1","name":"Name","fn":"FN1","form":"PRODUCT_NAME","type":"text","x":0,"y":0,"w":444,"h":60,"font":20,"multiline":true},
+        {"id":"fn2","name":"Weight","fn":"FN2","form":"WORKING","type":"text","x":0,"y":60,"w":200,"h":30,"font":20,"multiline":true},
+        {"id":"fn3","name":"Composition","fn":"FN3","form":"WORKING","type":"text","x":0,"y":90,"w":444,"h":200,"font":20,"multiline":true},
+        {"id":"fn4","name":"Price","fn":"FN4","form":"WORKING","type":"text","x":0,"y":300,"w":200,"h":30,"font":20,"multiline":true},
+        {"id":"fn5","name":"Sum","fn":"FN5","form":"WORKING","type":"text","x":0,"y":330,"w":200,"h":30,"font":20,"multiline":true},
+        {"id":"fn6","name":"Barcode","fn":"FN6","form":"WORKING","type":"barcode","x":220,"y":360,"w":200,"h":80,"module":2},
+        {"id":"line1","name":"Rule","form":"WORKING","type":"line-h","x":0,"y":290,"w":444,"h":2,"thickness":2}
+      ]}
+    })json";
+    const std::vector<uint8_t> png=testMakeValidPng();
+    std::vector<uint8_t> archive;
+    testTarAddFile(archive,"58x60_standard.zpl",
+        std::vector<uint8_t>(zpl.begin(),zpl.end()));
+    testTarAddFile(archive,"58x60_standard.png",png);
+    testTarAddFile(archive,"58x60_standard.json",
+        std::vector<uint8_t>(json.begin(),json.end()));
+    archive.resize(archive.size()+1024,0);
+    return archive;
+}
+static bool testVectorRead(void* context,size_t offset,uint8_t* output,size_t length)
+{
+    const std::vector<uint8_t>* archive=static_cast<const std::vector<uint8_t>*>(context);
+    if(archive==nullptr||offset>archive->size()||length>archive->size()-offset)return false;
+    memcpy(output,archive->data()+offset,length);return true;
+}
+
+static void testTemplateTarInstallAndRollback()
+{
+    const std::vector<uint8_t> archive=testMakeTemplateArchive();
+    resetFiles("[]");
+    files["/template.tar.tmp"]=std::string(archive.begin(),archive.end());
+    assert(scaleprinter::installTemplateTar("/template.tar.tmp"));
+    assert(files.count("/template.tar.tmp")==0);
+    assert(files.count("/templates/tpl00001.zpl")==1);
+    assert(files.count("/templates/tpl00001.png")==1);
+    assert(files.count("/templates/tpl00001.json")==1);
+    assert(files["/templates.json"].find("\"id\":\"58x60_standard\"")!=std::string::npos);
+    assert(files["/templates.json"].find("\"manifest\":\"tpl00001.json\"")!=std::string::npos);
+
+    std::vector<uint8_t> exported;
+    size_t total=0;
+    for(size_t offset=0;offset<100000;){
+        uint8_t chunk[512];size_t nextTotal=0,bytes=0;
+        assert(scaleprinter::templateTarExportChunkById("58x60_standard",offset,
+            chunk,sizeof(chunk),nextTotal,bytes));
+        if(total==0)total=nextTotal;else assert(total==nextTotal);
+        exported.insert(exported.end(),chunk,chunk+bytes);
+        offset+=bytes;if(offset==total)break;
+    }
+    scaleprinter::TemplateTarInfo exportedInfo={};
+    assert(scaleprinter::templateTarValidate(testVectorRead,&exported,
+        exported.size(),exportedInfo));
+    assert(strcmp(exportedInfo.id,"58x60_standard")==0);
+
+    files["/template.tar.tmp"]=std::string(archive.begin(),archive.end());
+    assert(scaleprinter::installTemplateTar("/template.tar.tmp"));
+    assert(files.count("/templates/tpl00001.zpl")==0);
+    assert(files.count("/templates/tpl00001.png")==0);
+    assert(files.count("/templates/tpl00001.json")==0);
+    assert(files.count("/templates/tpl00002.zpl")==1);
+    assert(files["/templates.json"].find("\"manifest\":\"tpl00002.json\"")!=std::string::npos);
+
+    const std::string catalogBefore=files["/templates.json"];
+    files["/template.tar.tmp"]=std::string(archive.begin(),archive.end());
+    failTemplateCatalogRename=true;
+    assert(!scaleprinter::installTemplateTar("/template.tar.tmp"));
+    failTemplateCatalogRename=false;
+    assert(files["/templates.json"]==catalogBefore);
+    assert(files.count("/templates/tpl00002.zpl")==1);
+    assert(files.count("/templates/tpl00001.zpl")==0);
+    assert(files.count("/template-install.jrn")==0);
+}
+
 static void testTemplateTarExportChunks()
 {
     resetFiles("[]");
@@ -480,6 +641,7 @@ int main()
     testTemplateCatalogUpsert();
     testTemplateTarExportChunks();
     testInterruptedTemplateInstallRecovery();
+    testTemplateTarInstallAndRollback();
 
     resetFiles(flatCatalog);
     assert(scaleprinter::deleteTemplateById("delete"));
