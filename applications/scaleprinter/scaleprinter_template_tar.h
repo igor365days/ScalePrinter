@@ -149,33 +149,79 @@ inline void templateTarJsonWhitespace(TemplateTarJsonCursor& cursor)
         ++cursor.current;
 }
 
+inline bool templateTarJsonHex4(TemplateTarJsonCursor& cursor,uint32_t& value)
+{
+    value=0;
+    for(uint8_t i=0;i<4;++i){
+        if(cursor.current>=cursor.end)return false;
+        const char digit=*cursor.current++;
+        uint8_t nibble=0;
+        if(digit>='0'&&digit<='9')nibble=static_cast<uint8_t>(digit-'0');
+        else if(digit>='a'&&digit<='f')nibble=static_cast<uint8_t>(digit-'a'+10);
+        else if(digit>='A'&&digit<='F')nibble=static_cast<uint8_t>(digit-'A'+10);
+        else return false;
+        value=(value<<4)|nibble;
+    }
+    return true;
+}
+
+inline bool templateTarJsonAppendCodepoint(char* output,size_t capacity,size_t& used,uint32_t codepoint)
+{
+    uint8_t encoded[4];uint8_t count=0;
+    if(codepoint<=0x7F)encoded[count++]=static_cast<uint8_t>(codepoint);
+    else if(codepoint<=0x7FF){
+        encoded[count++]=static_cast<uint8_t>(0xC0|(codepoint>>6));
+        encoded[count++]=static_cast<uint8_t>(0x80|(codepoint&0x3F));
+    }else if(codepoint<=0xFFFF){
+        encoded[count++]=static_cast<uint8_t>(0xE0|(codepoint>>12));
+        encoded[count++]=static_cast<uint8_t>(0x80|((codepoint>>6)&0x3F));
+        encoded[count++]=static_cast<uint8_t>(0x80|(codepoint&0x3F));
+    }else if(codepoint<=0x10FFFF){
+        encoded[count++]=static_cast<uint8_t>(0xF0|(codepoint>>18));
+        encoded[count++]=static_cast<uint8_t>(0x80|((codepoint>>12)&0x3F));
+        encoded[count++]=static_cast<uint8_t>(0x80|((codepoint>>6)&0x3F));
+        encoded[count++]=static_cast<uint8_t>(0x80|(codepoint&0x3F));
+    }else return false;
+    if(used+count>=capacity)return false;
+    for(uint8_t i=0;i<count;++i)output[used++]=static_cast<char>(encoded[i]);
+    return true;
+}
+
 inline bool templateTarJsonString(TemplateTarJsonCursor& cursor,
                                   char* output, size_t capacity)
 {
     templateTarJsonWhitespace(cursor);
-    if (cursor.current >= cursor.end || *cursor.current++ != '"' ||
-        output == nullptr || capacity == 0)
+    if(cursor.current>=cursor.end||*cursor.current++!='"'||output==nullptr||capacity==0)
         return false;
-    size_t used = 0;
-    while (cursor.current < cursor.end) {
-        unsigned char value = static_cast<unsigned char>(*cursor.current++);
-        if (value == '"') {
-            output[used] = '\0';
-            return true;
+    size_t used=0;
+    while(cursor.current<cursor.end){
+        uint32_t value=static_cast<unsigned char>(*cursor.current++);
+        if(value=='"'){output[used]='\0';return true;}
+        if(value=='\\'){
+            if(cursor.current>=cursor.end)return false;
+            const char escape=*cursor.current++;
+            if(escape=='u'){
+                if(!templateTarJsonHex4(cursor,value))return false;
+                if(value>=0xD800&&value<=0xDBFF){
+                    if(cursor.end-cursor.current<6||cursor.current[0]!='\\'||
+                       cursor.current[1]!='u')return false;
+                    cursor.current+=2;uint32_t low=0;
+                    if(!templateTarJsonHex4(cursor,low)||low<0xDC00||low>0xDFFF)return false;
+                    value=0x10000+((value-0xD800)<<10)+(low-0xDC00);
+                }else if(value>=0xDC00&&value<=0xDFFF)return false;
+                if(!templateTarJsonAppendCodepoint(output,capacity,used,value))return false;
+                continue;
+            }
+            if(escape=='n')value='\n';
+            else if(escape=='r')value='\r';
+            else if(escape=='t')value='\t';
+            else if(escape=='b')value='\b';
+            else if(escape=='f')value='\f';
+            else if(escape=='"'||escape=='\\'||escape=='/')value=static_cast<uint8_t>(escape);
+            else return false;
         }
-        if (value == '\\') {
-            if (cursor.current >= cursor.end) return false;
-            value = static_cast<unsigned char>(*cursor.current++);
-            if (value == 'n') value = '\n';
-            else if (value == 'r') value = '\r';
-            else if (value == 't') value = '\t';
-            else if (value == 'b') value = '\b';
-            else if (value == 'f') value = '\f';
-            else if (value == '"' || value == '\\' || value == '/') {}
-            else return false; // V1 editor writes UTF-8 literals, not \u escapes.
-        }
-        if (value < 0x20 || used + 1 >= capacity) return false;
-        output[used++] = static_cast<char>(value);
+        if(value<0x20||used+1>=capacity)return false;
+        output[used++]=static_cast<char>(value);
     }
     return false;
 }
@@ -203,10 +249,42 @@ inline bool templateTarJsonSkipString(TemplateTarJsonCursor& cursor)
     return false;
 }
 
+inline bool templateTarJsonSkipPrimitive(TemplateTarJsonCursor& cursor)
+{
+    const char* start=cursor.current;
+    while(cursor.current<cursor.end&&*cursor.current!=','&&*cursor.current!='}'&&
+          *cursor.current!=']'&&*cursor.current!=' '&&*cursor.current!='\r'&&
+          *cursor.current!='\n'&&*cursor.current!='\t')++cursor.current;
+    const size_t length=static_cast<size_t>(cursor.current-start);
+    if(length==4&&memcmp(start,"true",4)==0)return true;
+    if(length==5&&memcmp(start,"false",5)==0)return true;
+    if(length==4&&memcmp(start,"null",4)==0)return true;
+    if(length==0)return false;
+    size_t i=0;
+    if(start[i]=='-'){if(++i==length)return false;}
+    if(start[i]=='0')++i;
+    else{
+        if(start[i]<'1'||start[i]>'9')return false;
+        while(i<length&&start[i]>='0'&&start[i]<='9')++i;
+    }
+    if(i<length&&start[i]=='.'){
+        ++i;const size_t digits=i;
+        while(i<length&&start[i]>='0'&&start[i]<='9')++i;
+        if(i==digits)return false;
+    }
+    if(i<length&&(start[i]=='e'||start[i]=='E')){
+        ++i;if(i<length&&(start[i]=='+'||start[i]=='-'))++i;
+        const size_t digits=i;
+        while(i<length&&start[i]>='0'&&start[i]<='9')++i;
+        if(i==digits)return false;
+    }
+    return i==length;
+}
+
 inline bool templateTarJsonSkipValue(TemplateTarJsonCursor& cursor, uint8_t depth = 0)
 {
     templateTarJsonWhitespace(cursor);
-    if (cursor.current >= cursor.end || depth >= 24) return false;
+    if (cursor.current >= cursor.end || depth >= 12) return false;
     const char first = *cursor.current;
     if (first == '"') return templateTarJsonSkipString(cursor);
     if (first == '{' || first == '[') {
@@ -237,13 +315,7 @@ inline bool templateTarJsonSkipValue(TemplateTarJsonCursor& cursor, uint8_t dept
         }
         return false;
     }
-    const char* start = cursor.current;
-    while (cursor.current < cursor.end && *cursor.current != ',' &&
-           *cursor.current != '}' && *cursor.current != ']' &&
-           *cursor.current != ' ' && *cursor.current != '\r' &&
-           *cursor.current != '\n' && *cursor.current != '\t')
-        ++cursor.current;
-    return cursor.current > start;
+    return templateTarJsonSkipPrimitive(cursor);
 }
 
 inline bool templateTarJsonFind(const char* object, const char* end,
