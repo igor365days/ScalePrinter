@@ -624,6 +624,83 @@ static void testTemplateTarExportChunks()
         firstChunk,sizeof(firstChunk),exportTotal,exportBytes));
 }
 
+static void testTemplateDeleteCommitFaults()
+{
+    resetFiles(flatCatalog);
+    const std::string catalogBefore = files["/templates.json"];
+    const std::string sharedBefore = files["/templates/shared.zpl"];
+    const std::string deleteBefore = files["/templates/delete.png"];
+
+    // Failure to activate the replacement catalog must restore the old
+    // registry and leave every old asset available.
+    failTemplateCatalogRename = true;
+    assert(!scaleprinter::deleteTemplateById("delete"));
+    failTemplateCatalogRename = false;
+    assert(files["/templates.json"] == catalogBefore);
+    assert(files["/templates/shared.zpl"] == sharedBefore);
+    assert(files["/templates/delete.png"] == deleteBefore);
+    assert(files.count("/templates/delete.zpl") == 1);
+    assert(files.count("/templates.tmp") == 0);
+    assert(files.count("/templates.bak") == 0);
+
+    // Once the registry commit succeeds, an asset-removal failure may leave
+    // an orphan, but must never restore a reference to a deleted record.
+    failRemove = true;
+    assert(scaleprinter::deleteTemplateById("delete"));
+    failRemove = false;
+    assert(files["/templates.json"].find("\\"id\\":\\"delete\\"") == std::string::npos);
+    assert(files.count("/templates/shared.zpl") == 1);
+    assert(files.count("/templates/delete.png") == 1);
+    assert(scaleprinter::cleanupUnreferencedTemplateAssets());
+    assert(files.count("/templates/delete.png") == 0);
+}
+
+static void testTemplateReplacementRecoveryBoundaries()
+{
+    const std::vector<uint8_t> archive = testMakeTemplateArchive();
+    resetFiles("[]");
+    files["/template.tar.tmp"] = std::string(archive.begin(), archive.end());
+    assert(scaleprinter::installTemplateTar("/template.tar.tmp"));
+    const std::string oldCatalog = files["/templates.json"];
+    assert(files.count("/templates/tpl00001.zpl") == 1);
+
+    // Power loss after the journal and new assets are written, but before the
+    // catalog commit: startup must discard the unreferenced new set and keep
+    // the old complete set.
+    files["/template-install.jrn"] = "tpl00002";
+    files["/templates/tpl00002.zpl"] = "new-zpl";
+    files["/templates/tpl00002.png"] = "new-png";
+    files["/templates/tpl00002.json"] = "new-json";
+    assert(scaleprinter::recoverInterruptedTemplateInstall());
+    assert(files["/templates.json"] == oldCatalog);
+    assert(files.count("/templates/tpl00001.zpl") == 1);
+    assert(files.count("/templates/tpl00001.png") == 1);
+    assert(files.count("/templates/tpl00001.json") == 1);
+    assert(files.count("/templates/tpl00002.zpl") == 0);
+    assert(files.count("/templates/tpl00002.png") == 0);
+    assert(files.count("/templates/tpl00002.json") == 0);
+
+    // Power loss after the new catalog commit: recovery must retain the new
+    // referenced set and journal cleanup must not remove it.
+    files["/templates.json"] =
+        R"json([{"id":"58x60_standard","name":"Standard","description":"Install test","width":58,"height":60,"file":"tpl00002.zpl","preview":"tpl00002.png","manifest":"tpl00002.json"}])json";
+    files["/template-install.jrn"] = "tpl00002";
+    files["/templates/tpl00002.zpl"] = "new-zpl";
+    files["/templates/tpl00002.png"] = "new-png";
+    files["/templates/tpl00002.json"] = "new-json";
+    assert(scaleprinter::recoverInterruptedTemplateInstall());
+    assert(files.count("/templates/tpl00002.zpl") == 1);
+    assert(files.count("/templates/tpl00002.png") == 1);
+    assert(files.count("/templates/tpl00002.json") == 1);
+    assert(files.count("/template-install.jrn") == 0);
+    // The superseded set is now merely orphaned and is removed only by the
+    // explicit cleanup operation, never by startup recovery.
+    assert(files.count("/templates/tpl00001.zpl") == 1);
+    assert(scaleprinter::cleanupUnreferencedTemplateAssets());
+    assert(files.count("/templates/tpl00001.zpl") == 0);
+    assert(files.count("/templates/tpl00002.zpl") == 1);
+}
+
 static void testCleanupInvalidRegisteredTemplates()
 {
     const std::vector<uint8_t> archive = testMakeTemplateArchive();
@@ -732,6 +809,8 @@ int main()
     testInterruptedTemplateInstallRecovery();
     testTemplateTarInstallAndRollback();
     testCleanupInvalidRegisteredTemplates();
+    testTemplateDeleteCommitFaults();
+    testTemplateReplacementRecoveryBoundaries();
 
     resetFiles(flatCatalog);
     files["/templates/orphan.tmp"] = "orphan";
