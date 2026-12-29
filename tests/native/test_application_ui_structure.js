@@ -82,12 +82,11 @@ assert.ok(catalogStart >= 0,
 const catalog = source.slice(catalogStart);
 assert.ok(catalog.includes("<div class='profile-title'>"),
   "template upload section heading must use shared compact profile-title typography");
-assert.ok(catalog.includes('commonLocalizationTranslate("scaleprinter.template.storage_title")'),
-  "template storage section heading must use shared compact profile-title typography");
-assert.doesNotMatch(catalog, /<h2>/,
-  "catalog/template section headings must not use browser-default oversized H2 headings");
-assert.match(catalog, /if \(!products\) \{[\s\S]*?scaleprinter\.template\.storage_clear_help[\s\S]*?<\/section>";\s*\}\s*html \+= "<div id='catalog-list'>/,
-  "template storage markup must be wholly conditional and close before the product list");
+assert.doesNotMatch(catalog, /template-clear|storage_title|storage_clear/,
+  "unsafe full-storage cleanup must not be exposed until selective safe cleanup is implemented");
+assert.doesNotMatch(source, /strcmp\(action, "template-clear"\)/,
+  "template-clear command must not be callable through the application action API");
+
 
 
 assert.ok(catalog.includes("#catalog-list{display:block;width:100%;max-width:700px;min-width:0;margin:0 auto;box-sizing:border-box;overflow:hidden}"),
