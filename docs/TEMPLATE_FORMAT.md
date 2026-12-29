@@ -74,9 +74,11 @@ Example shape (illustrative; real `editor.objects` contains the complete project
   },
   "fields": [],
   "editor": {
-    "version": "1.0",
+    "version": 1,
     "encoding": "^CI33",
-    "objects": []
+    "objects": [],
+    "sample_data": {},
+    "selected_object_id": "fn3"
   },
   "integrity": {
     "algorithm": "sha256",
