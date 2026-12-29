@@ -1,6 +1,6 @@
 # ScalePrinter — remote branch inventory
 
-Verified against GitHub on 2026-12-28. `main` HEAD at verification: `c7957a2e9e380b977c7330e8848ecba2c7e1fafe`. Branch-by-branch ahead/behind figures below are historical snapshots from earlier comparisons and are not current measurements. Re-query live refs and compare results before any deletion.
+Verified against GitHub on 2026-12-29. `main` HEAD at verification: `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`. Branch-by-branch ahead/behind figures below are historical snapshots from earlier comparisons and are not current measurements. Re-query live refs and compare results before any deletion.
 
 ## Canonical branches
 
@@ -12,6 +12,11 @@ Verified against GitHub on 2026-12-28. `main` HEAD at verification: `c7957a2e9e3
 | `develop` | Secondary synchronized branch | Re-query live compare; current file tree matches main, but it is not the default starting point |
 
 Use `main` as the starting point for ordinary work. Do not reset or force-push either canonical branch.
+
+## Active feature branch — preserve
+
+- feature/tar-v1-contract: 74 commits ahead, 0 behind ScalePrinter main at the 2026-12-29 compare; PR #28 is open. It is the active implementation branch for the agreed LabelEditor ↔ ScalePrinter TAR V1 contract. It contains the normative ScalePrinter contract, bounded TAR parser, streaming install/export, catalog upsert/recovery, UI integration and native tests. Do not delete or merge until both target integration builds, review and physical printer validation are resolved.
+- Matching LabelEditor work is in igor365days/LabelEditor branch feature/tar-v1-contract, PR #1. Its current contract and implementation SHA is bd539fedb4c3537e0b7a5dc093bac7998e96371f.
 
 ## Remote branch classification
 
@@ -29,7 +34,7 @@ These were classified as behind-only candidates in an earlier comparison snapsho
 - `refactor/application-web-boundary` (0 ahead, 341 behind)
 - `ui/merge-selected-profile-editor` (0 ahead, 47 behind)
 
-No open PRs were found on 2026-12-28. These refs have not been deleted.
+PR #28 is the active TAR V1 PR as of 2026-12-29. Historical refs in this list have not been deleted.
 
 ### Documentation branches — reconcile, then retire
 
@@ -67,4 +72,4 @@ No open PRs were found on 2026-12-28. These refs have not been deleted.
 
 ## Current cleanup result
 
-No branch deletions have been performed. This inventory is a cleanup worklist, not proof that any branch is currently safe to delete. Revalidate all branch tips, unique commits, active workflow references, PRs and release provenance immediately before cleanup.
+No branch deletions have been performed. The active TAR V1 branch is retained for PR #28 and must not be treated as a cleanup candidate. This inventory is a cleanup worklist, not proof that any branch is currently safe to delete. Revalidate all branch tips, unique commits, active workflow references, PRs and release provenance immediately before cleanup.
