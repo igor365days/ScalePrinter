@@ -43,8 +43,8 @@ The final shared contract is `docs/TEMPLATE_FORMAT.md` in both repositories. The
 ### Current implementation
 
 - LabelEditor PR #1, branch `feature/tar-v1-contract`, head `4ae4906654334a179bfcd8692494b0b4609f776e`.
-- ScalePrinter PR #28, branch `feature/tar-v1-contract`, source SHA `dc762ba003f1a7214f8933c47a45306fff11f7cb`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
-- CT unchanged; accepted CT baseline SHA `8d0995d7108277168d22055625404622bf6c6536`.
+- ScalePrinter PR #28, branch `feature/tar-v1-contract`, source SHA `a7214629bfbcbc84fc0e61824b6f624283ce7901`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
+- CT PR #52 was merged to CT main as `424992997021c469abf6f277c0cf611f86375e79`; ScalePrinter's integration workflow pins this exact CT SHA. The API provides bounded directory-entry lookup; LittleFS ownership remains in CT.
 
 LabelEditor now emits and reopens the final package schema:
 - exactly `<name>.zpl`, `<name>.png`, `<name>.json` in canonical order;
