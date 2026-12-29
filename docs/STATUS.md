@@ -59,7 +59,7 @@ The shared versioned contract is normative in docs/TEMPLATE_FORMAT.md and is ali
 - Agreed contract: one ustar archive with exactly <name>.zpl, <name>.png, <name>.json at archive root. templates.json remains a separate ScalePrinter-owned catalog at the existing /templates.json path.
 - JSON passport separates metadata, the exact FN1–FN6 field descriptions, and editor.objects; it carries physical dimensions, DPI and dot dimensions. The editor layout is the recovery/editing source; PNG is preview-only.
 - One ZPL member contains PRODUCT_NAME.ZPL (FN1) and WORKING.ZPL (FN2–FN6 plus graphics). The existing HPRT HD600 transport, TCP 9100, three-session exchange, form transfer order and print command remain unchanged.
-- New TAR installs validate archive structure, names, checksums, sizes, padding, JSON/UTF-8, PNG structure/CRCs/dimensions and ZPL form/field ownership. TAR and assets are streamed with bounded buffers.
+- New TAR installs validate archive structure, names, checksums, sizes, padding, JSON/UTF-8, PNG structure/CRCs/dimensions and ZPL form/field ownership. TAR and assets are streamed with bounded buffers. Firmware validates PNG container/CRCs but does not inflate IDAT; LabelEditor CI verifies the actual canvas PNG by CRC and zlib decompression.
 - Installation stages three assets, records a recovery journal, atomically upserts the existing catalog by stable metadata.name, and cleans old assets only after commit and only when unreferenced. Interrupted installs are reconciled at startup.
 - Existing legacy catalog entries and their ZPL assets remain usable. No automatic migration is performed. The legacy standalone-ZPL builder is marked as compatibility-only.
 - Installed TAR V1 templates can be exported from the catalog UI and reopened in LabelEditor. Legacy records without a passport are not offered as TAR exports.
@@ -67,12 +67,12 @@ The shared versioned contract is normative in docs/TEMPLATE_FORMAT.md and is ali
 
 **Active source branches / review state (2026-12-29):**
 - ScalePrinter PR #28, branch feature/tar-v1-contract, based on main SHA 83eb2032fd63274cd1ca3a8b15fc820482ea9a68; implementation source SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a.
-- LabelEditor PR #1, branch feature/tar-v1-contract, based on LabelEditor main SHA e9022774b6dacd7e5fdd6d7fa787be1a82d15c55; implementation SHA 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac.
+- LabelEditor PR #1, branch feature/tar-v1-contract, based on LabelEditor main SHA e9022774b6dacd7e5fdd6d7fa787be1a82d15c55; implementation SHA 6d6b3fa52f2dd95f013bdaa8f78e92a0f4750858.
 - CT was not changed; live CT main remains 8d0995d7108277168d22055625404622bf6c6536.
 
 **Automated validation:**
 - ScalePrinter native suite: PASS on exact SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250051. Includes TAR parser negatives, JSON passport validation, catalog upsert, streamed TAR export, install/export round-trip, replacement and catalog-commit rollback, and interrupted-install recovery.
-- LabelEditor tests: PASS on exact SHA 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac, run #52463391636. Includes TAR generation/restore, passport checks, PNG signature/dimensions and ZPL form semantics.
+- LabelEditor tests: PASS on exact SHA 6d6b3fa52f2dd95f013bdaa8f78e92a0f4750858, run #52463877864. Includes TAR generation/restore, passport checks, ZPL form semantics, and a real Chromium canvas PNG test with CRC validation and IDAT decompression.
 - CT + APPLICATION integration build PASS on exact application source SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250058: Classic ESP32 PASS, ESP32-C3 PASS, verified two-target package step PASS. Later branch commits are documentation-only. The latest PR-head documentation rerun is separate.
 - No TAR V1 printer hardware acceptance has been performed yet. A successful build does not verify label output; test the exported/installed template on the HPRT HD600 before treating the new template format as physically accepted.
 - No user-facing firmware delivery package or release was issued for this feature branch; CI validation artifacts are not a release.
