@@ -70,24 +70,38 @@ The normative shared contract is identical in both repositories:
 - `TemplateRecord` remains the single catalog model; the existing catalog path and old record compatibility remain.
 - Existing HPRT HD600 print transport, TCP 9100 and three-session print sequence are unchanged.
 
-### Still outstanding
+### Implemented and verified
 
-- Implemented a read-only startup pass over `/templates.json`: each registered record's ZPL, PNG and JSON files are checked for existence, size bounds, JSON schema/package version, record identity and dimensions, ZPL form/FN rules, PNG chunk CRC/dimensions, and all three SHA-256 digests. Invalid records do not trigger repair, registry writes or deletion. Missing/unreadable registry causes the pass to fail closed.
-- Selection and TAR export now revalidate the selected record's stored assets; corrupted assets are rejected rather than printed/exported.
-- Implemented explicit selective cleanup of unreferenced files under `/templates/` using CT's bounded `commonAppFileFindDirectoryEntry()` API. It refuses to run unless `/templates.json` exists and passes full catalog validation, retains any file whose reference lookup fails, and removes one candidate at a time with a fresh CT directory iterator. It is never run automatically at boot. Native regression coverage verifies orphan removal, registered-asset retention and fail-closed behavior for an invalid catalog. CT API was merged in CT PR #52 as `424992997021c469abf6f277c0cf611f86375e79`.
+- Read-only startup validation checks every registered record's ZPL, PNG and JSON assets for presence, size bounds, JSON/package schema, identity, dimensions, ZPL form/FN rules, PNG chunk CRC/dimensions and all three SHA-256 digests. Invalid assets are not repaired, rewritten or deleted; an unreadable/invalid registry fails closed.
+- Template selection, catalog listing, print dispatch and TAR export validate stored assets before use; damaged templates are unavailable and do not block other valid entries.
+- Explicit selective cleanup removes unreferenced files under `/templates/` using CT's bounded `commonAppFileFindDirectoryEntry()` API. It requires an existing valid catalog, retains files if reference lookup fails, and is never run at boot. It currently does **not** prune invalid registered records from the catalog; that contract item remains open.
+- CT directory-entry API was merged through CT PR #52 as `424992997021c469abf6f277c0cf611f86375e79`.
+
+### Remaining
+
 - Complete fault-injection/power-loss coverage for add, replacement, deletion and registry writes.
-- Re-run native tests and CT integration builds for Classic ESP32 and ESP32-C3 on the latest PR head; current runs are #52504079032 and #52504079017.
-- Physical HPRT HD600 output verification remains outstanding.
+- Extend explicit cleanup to safely prune invalid registered sets only after committing a corrected registry; current cleanup only removes unreferenced files.
+- Physical HPRT HD600 end-to-end TAR workflow acceptance: import, persistence, manual-weight printing for two products, scale-driven printing and controller-to-TAR export. CI is not physical acceptance.
+
+### Latest exact-SHA validation
+
+- ScalePrinter PR #28 head: `9d535dddf5760a7e3aca12ec345895904b963f05`.
+- Native tests run #52505363576: PASS.
+- CT + APPLICATION integration run #52505363555: Classic ESP32 PASS, ESP32-C3 PASS, complete two-target delivery package PASS.
+- Complete delivery artifact #18138920439, size 2,128,070 bytes; SHA-256 `b57b5d08ccdbd7bf4c7e9426ddb0260f2973dced776af8f3d768a76201fcabf7`.
+- Both target build artifacts: Classic #18138835123; ESP32-C3 #18136424416.
+- CT source is pinned to merge commit `424992997021c469abf6f277c0cf611f86375e79`.
+- These checks establish native tests and firmware compilation/package integrity only; no new firmware has been physically verified.
 
 ### Active branches and validation
 
-- ScalePrinter PR #28: `feature/tar-v1-contract`, current source SHA `a7214629bfbcbc84fc0e61824b6f624283ce7901`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
+- ScalePrinter PR #28: `feature/tar-v1-contract`, current source SHA `9d535dddf5760a7e3aca12ec345895904b963f05`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
 - LabelEditor PR #1: `feature/tar-v1-contract`, current head `4ae4906654334a179bfcd8692494b0b4609f776e`, based on LabelEditor main `e9022774b6dacd7e5fdd6d7fa787be1a82d15c55`.
 - CT PR #52 added the bounded directory-entry lookup API and was merged to CT main as `424992997021c469abf6f277c0cf611f86375e79`. The ScalePrinter integration workflow pins this exact CT commit.
-- ScalePrinter native tests PASS on TAR implementation SHA `dc762ba003f1a7214f8933c47a45306fff11f7cb`, run #52497210938; current startup-validation native regression is being rerun on the latest PR head. Includes a boot-order regression proving install-journal and catalog-backup recovery execute before profile loading. Includes prior TAR V1 coverage plus regression assertions that unsafe full-storage cleanup is not exposed.
+- ScalePrinter native tests PASS on exact PR head `9d535dddf5760a7e3aca12ec345895904b963f05`, run #52505363576. Includes a boot-order regression proving install-journal and catalog-backup recovery execute before profile loading. Includes prior TAR V1 coverage plus regression assertions that unsafe full-storage cleanup is not exposed.
 - LabelEditor tests PASS on exact SHA `4ae4906654334a179bfcd8692494b0b4609f776e`, run #52485552731. Includes exact ZPL reference comparison, TAR creation/reopen, JSON integrity, unknown-property preservation and Chromium canvas PNG validation.
 - LabelEditor CI produced sample artifact #18130716086: `58x60_standard.tar`, 41,472 bytes. Compact passport JSON is 2,608 bytes, below the controller's 4 KiB limit. Independent inspection confirmed exactly three root members, 58×60 mm, 203 DPI, 464×480 dots, eight editor objects, FN1–FN6 and all three SHA-256 values. TAR SHA-256: `f83550ab2bdf029d680a5c7814514045ec448d3c7e7d7ec72730b11eb834c5e5`.
-- CT + APPLICATION integration run #52486610945 PASS on exact application commit `557dc51967d74d4cedb2674ace28255a571fd863` with CT `8d0995d7108277168d22055625404622bf6c6536`: Classic ESP32 PASS, ESP32-C3 PASS, verified two-target delivery packaging PASS. Complete delivery artifact #18130680832; this commit includes the tested parser/SHA code from source SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c` plus documentation updates. No physical printer acceptance is implied.
+- CT + APPLICATION integration run #52505363555 PASS on exact application commit `9d535dddf5760a7e3aca12ec345895904b963f05` with CT `424992997021c469abf6f277c0cf611f86375e79`: Classic ESP32 PASS, ESP32-C3 PASS, complete two-target delivery packaging PASS. Complete delivery artifact #18138920439; archive SHA-256 `b57b5d08ccdbd7bf4c7e9426ddb0260f2973dced776af8f3d768a76201fcabf7`. No physical printer acceptance is implied.
 - The unsafe full-storage clear button and action endpoint were removed in commit `48f74e510d699946f947acd8d1836d6ccc1185c7`; native regression coverage passed on `56b16c1540f13c5ccb8297c5a7a1b2da79e46eeb`. No firmware delivery package or physical printer acceptance has been issued for this feature.
 
 ## Architecture boundary
@@ -135,4 +149,4 @@ Live GitHub check on 2026-12-29: main HEAD is 83eb2032fd63274cd1ca3a8b15fc820482
 
 The final shared contract is normative and synchronized byte-for-byte in both repositories. It includes separate package/project versions, SHA-256 for all three members, JSON self-digest masking, fatal package incompatibility versus forward-compatible project-schema handling, preservation of original member bytes, and safe storage/recovery requirements.
 
-The implementation has now completed package/schema/hash validation and native install/export tests. The remaining items are listed in the active TAR V1 section above. Do not describe the format as fully accepted until the remaining native fault-injection tests, both CT target builds and physical HPRT HD600 verification are complete.
+The implementation passes exact-head native tests and both CT integration builds plus complete packaging on `9d535dddf5760a7e3aca12ec345895904b963f05`. Remaining work is listed in the active TAR V1 section: power-loss/fault-injection coverage, cleanup pruning of invalid registered entries with safe registry-first commit, and physical HPRT HD600 end-to-end acceptance. Do not mark TAR V1 physically accepted based on CI.
