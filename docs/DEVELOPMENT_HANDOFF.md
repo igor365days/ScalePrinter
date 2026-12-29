@@ -40,7 +40,7 @@ Updated: 2026-12-29. This is the operational starting point for the next iterati
 
 The normative shared contract is in docs/TEMPLATE_FORMAT.md in both repositories. The contract was agreed before implementation.
 
-- LabelEditor repository: igor365days/LabelEditor, branch feature/tar-v1-contract, implementation SHA 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac, PR #1.
+- LabelEditor repository: igor365days/LabelEditor, branch feature/tar-v1-contract, implementation SHA 6d6b3fa52f2dd95f013bdaa8f78e92a0f4750858, PR #1.
 - ScalePrinter repository: igor365days/ScalePrinter, branch feature/tar-v1-contract, implementation SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, PR #28. This branch is based on ScalePrinter main SHA 83eb2032fd63274cd1ca3a8b15fc820482ea9a68.
 - CT was not modified. Integration uses CT main SHA 8d0995d7108277168d22055625404622bf6c6536.
 
@@ -57,7 +57,7 @@ The normative shared contract is in docs/TEMPLATE_FORMAT.md in both repositories
 ### Validation state at implementation SHA
 
 - ScalePrinter native suite PASS, exact SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250051. Coverage includes malformed TAR cases, JSON passport, catalog upsert, install/export round-trip, replacement, commit rollback and interrupted-install recovery.
-- LabelEditor automated tests PASS, exact SHA 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac, run #52463391636. Coverage includes generated TAR, PNG signature/dimensions, ZPL form semantics and reopening/restoring the package.
+- LabelEditor automated tests PASS, exact SHA 6d6b3fa52f2dd95f013bdaa8f78e92a0f4750858, run #52463877864. Coverage includes generated TAR, passport validation, ZPL semantics, TAR reopening/restoration, and actual Chromium canvas PNG generation with CRC checks and IDAT decompression.
 - CT integration build PASS on exact application source SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250058: Classic ESP32 PASS, ESP32-C3 PASS, verified two-target package step PASS. Later PR commits are documentation-only; the current PR-head documentation rerun is not a new firmware-source change.
 - No physical TAR V1 label test has been done on HPRT HD600. Build success is not hardware acceptance.
 - No firmware delivery artifact or release has been generated for this feature.
