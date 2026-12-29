@@ -3,13 +3,14 @@ const fs = require("node:fs");
 
 const source = fs.readFileSync("applications/scaleprinter/ct_application_binding.h", "utf8");
 const settingsStart = source.indexOf("inline void appSettingsPage()");
-const settingsEnd = source.indexOf("inline void appTemplateBuilderPage()", settingsStart);
+const settingsEnd = source.indexOf("inline void appScaleProfilesPage()", settingsStart);
 const profilesStart = source.indexOf("inline void appScaleProfilesPage()");
 const mainStart = source.indexOf("inline void appWebPage()", profilesStart);
 const handlersStart = source.indexOf("static void handleScalePrinterProductsPage", mainStart);
 assert.ok(settingsStart >= 0 && settingsEnd > settingsStart);
 assert.ok(profilesStart >= 0 && mainStart > profilesStart);
 assert.ok(handlersStart > mainStart);
+assert.doesNotMatch(source, /appTemplateBuilderPage|handleScalePrinterTemplateBuilderPage|\/templates\/builder/,\n  "legacy standalone-ZPL builder must be removed from the TAR-only application");
 
 const settings = source.slice(settingsStart, settingsEnd);
 const profiles = source.slice(profilesStart, mainStart);
