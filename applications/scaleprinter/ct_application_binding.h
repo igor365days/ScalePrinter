@@ -660,6 +660,39 @@ inline bool scalePrinterHandleWebActionResponse(const char* action, const char* 
         return true;
     }
 
+    if (strcmp(action, "template-export-chunk") == 0) {
+        if (payload == nullptr || payloadLength < 3 || payloadLength > 56 ||
+            outputCapacity < 516) return false;
+        const char* separator = static_cast<const char*>(
+            memchr(payload, '|', payloadLength));
+        if (separator == nullptr) return false;
+        const size_t idLength = static_cast<size_t>(separator - payload);
+        const size_t offsetLength = payloadLength - idLength - 1;
+        if (idLength == 0 || idLength > 47 || offsetLength == 0 ||
+            offsetLength > 8) return false;
+        char identifier[48] = {};
+        memcpy(identifier, payload, idLength);
+        size_t offset = 0;
+        for (size_t i = 0; i < offsetLength; ++i) {
+            const char digit = separator[1 + i];
+            if (digit < '0' || digit > '9' ||
+                offset > (SIZE_MAX - static_cast<size_t>(digit - '0')) / 10)
+                return false;
+            offset = offset * 10 + static_cast<size_t>(digit - '0');
+        }
+        size_t total = 0, bytesRead = 0;
+        if (!scaleprinter::templateTarExportChunkById(identifier, offset,
+                output + 4, outputCapacity - 4 < 512 ? outputCapacity - 4 : 512,
+                total, bytesRead) || bytesRead == 0) return false;
+        output[0] = static_cast<uint8_t>(total);
+        output[1] = static_cast<uint8_t>(total >> 8);
+        output[2] = static_cast<uint8_t>(total >> 16);
+        output[3] = static_cast<uint8_t>(total >> 24);
+        outputLength = bytesRead + 4;
+        outputType = 3;
+        return true;
+    }
+
     // Indexed catalog records are returned in bounded chunks. This preserves
     // the existing binary HTTP response while keeping the COMMON mailbox small.
     if (strcmp(action, "catalog-product-chunk") == 0 ||
