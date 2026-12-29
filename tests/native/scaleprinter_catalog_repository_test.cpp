@@ -369,8 +369,8 @@ static void testTemplateCatalogUpsert()
     strcpy(record.id, "delete");
     strcpy(record.name, "Updated label");
     strcpy(record.description, "TAR V1");
-    record.width = 464;
-    record.height = 480;
+    record.width = 58;
+    record.height = 60;
     strcpy(record.file, "tpl00001.zpl");
     strcpy(record.preview, "tpl00001.png");
     strcpy(record.manifest, "tpl00001.json");
@@ -392,7 +392,7 @@ static void testTemplateCatalogUpsert()
     assert(strcmp(loaded.id, "delete") == 0);
     assert(strcmp(loaded.name, "Updated label") == 0);
     assert(strcmp(loaded.manifest, "tpl00001.json") == 0);
-    assert(loaded.width == 464 && loaded.height == 480);
+    assert(loaded.width == 58 && loaded.height == 60);
 }
 
 int main()
