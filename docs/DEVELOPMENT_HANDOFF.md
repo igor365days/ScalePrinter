@@ -131,3 +131,18 @@ The v0.1.0 firmware has passed CI and user physical acceptance. Its build source
 - develop is 35 commits ahead of main, 0 behind, and has the same file tree; it remains secondary. Start ordinary work from live main, not develop.
 - Read BRANCH_INVENTORY.md before cleanup. Cleanup is still pending; no remote branches were deleted. Do not merge diverged historical branches wholesale. Preserve release provenance and unique source until accounted for.
 
+
+
+## Agreed next implementation plan — template storage simplification (not yet implemented)
+
+The agreed target is a single installed template format: TAR V1 only. Current code still has legacy standalone-ZPL compatibility and must not be described as already removed.
+
+1. Remove legacy standalone-ZPL compatibility and require TAR V1 for all installed templates. Do not auto-migrate old records; templates needed after transition must be recreated/exported from LabelEditor as TAR V1.
+2. Keep /templates.json as the automatically maintained ScalePrinter registry. Install, same-ID replacement and removal update it without user-maintained metadata.
+3. On every ESP32 power-on/restart, check each registered template's complete .zpl + .png + .json set, identity/name agreement, readability and defined integrity/compatibility. Incomplete templates are unavailable; healthy templates are unaffected.
+4. Add an explicit full-storage cleanup that retains only complete valid registered TAR V1 sets and removes orphaned, temporary and obsolete files. Startup checking remains non-destructive. Never delete assets if the registry is unreadable or cannot be safely committed.
+5. Keep recovery deliberately simple and reuse the current transaction: stage and verify; safely commit registry; then remove obsolete files. For deletion, remove registry entry first and delete files afterward. Ensure /templates.json itself is protected against interrupted writes. Recovery must be idempotent and bounded-memory.
+6. Keep the original ZPL, PNG and JSON bytes unchanged. The controller validates but does not repair or regenerate them.
+7. In the next contract revision, separate package-format and project-schema versions, define fatal errors versus warnings, and specify SHA-256 member integrity. Preserve unknown JSON properties byte-for-byte.
+
+Treat this as agreed planning only. Before implementation, inspect the actual storage transaction and CT file APIs; add native fault-injection tests for interrupted add, replacement, deletion, registry commit and cleanup, then run both target integration builds. Do not claim physical printer acceptance without an HD600 test.
