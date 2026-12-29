@@ -90,8 +90,8 @@ static const char* passport=R"json({
  ]}
 })json";
 static std::string zpl(){
- return "^XA\n^PW464\n^LL480\n^CI33\n^DFE:PRODUCT_NAME.ZPL\n^FO0,0\n^FN1\n^FS\n^XZ\n"
-        "^XA\n^PW464\n^LL480\n^CI33\n^DFE:WORKING.ZPL\n^FN2\n^FN3\n^FN4\n^FN5\n^FN6\n^XZ\n";
+ return "^XA\n^PW464\n^LL480\n^CI33\n^DFE:PRODUCT_NAME.ZPL\n^FO0,0\n^TBN,444,60,0,0,0\n^FN1\n^FS\n^XZ\n"
+        "^XA\n^PW464\n^LL480\n^CI33\n^DFE:WORKING.ZPL\n^TBN,444,60,0,0,0\n^FN2\n^FN3\n^FN4\n^FN5\n^BEN,75,Y,N\n^FN6\n^XZ\n";
 }
 static std::vector<uint8_t> makeArchive(){
     std::vector<uint8_t> tar;const std::string print=zpl();
