@@ -32,7 +32,9 @@ inline void appLoadConfig()
         !scaleprinter::recoverTemplateCatalogBackup()) {
         Serial.println("ScalePrinter: template storage recovery failed; template writes are blocked.");
     }
-    if (!scaleprinter::validateTemplateAssetsAtStartup())\n        Serial.println("ScalePrinter: template catalog could not be validated; template operations are blocked.");\n    scaleprinter::loadProfiles();
+    if (!scaleprinter::validateTemplateAssetsAtStartup())
+        Serial.println("ScalePrinter: template catalog could not be validated; template operations are blocked.");
+    scaleprinter::loadProfiles();
 }
 
 inline void appSaveConfig()
@@ -758,7 +760,8 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
         identifier[payloadLength] = '\0';
         if (strcmp(action, "product-select") == 0)
             return scaleprinter::selectProductById(identifier);
-        if (!scaleprinter::validateTemplateAssetsById(identifier)) return false;\n        return scaleprinter::selectTemplateById(identifier);
+        if (!scaleprinter::validateTemplateAssetsById(identifier)) return false;
+        return scaleprinter::selectTemplateById(identifier);
     }
 
     if (!scaleprinter::profileSetLoaded ||
