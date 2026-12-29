@@ -171,6 +171,7 @@ inline bool templateTarJsonHex4(TemplateTarJsonCursor& cursor,uint32_t& value)
 inline bool templateTarJsonAppendCodepoint(char* output,size_t capacity,size_t& used,uint32_t codepoint)
 {
     uint8_t encoded[4];uint8_t count=0;
+    if(codepoint==0)return false;
     if(codepoint<=0x7F)encoded[count++]=static_cast<uint8_t>(codepoint);
     else if(codepoint<=0x7FF){
         encoded[count++]=static_cast<uint8_t>(0xC0|(codepoint>>6));
