@@ -118,14 +118,14 @@ inline bool recoverInterruptedTemplateInstall()
     }
     char base[9]={};
     if(!templateTarReadJournal(base,sizeof(base)))return false;
-    if(!commonAppFileExists(TEMPLATE_CATALOG_PATH)||
-       !validateTemplateCatalogFile(TEMPLATE_CATALOG_PATH))
+    const bool catalogExists=commonAppFileExists(TEMPLATE_CATALOG_PATH);
+    if(catalogExists&&!validateTemplateCatalogFile(TEMPLATE_CATALOG_PATH))
         return false;
     char zpl[64],png[64],json[64];
     snprintf(zpl,sizeof(zpl),"%s.zpl",base);
     snprintf(png,sizeof(png),"%s.png",base);
     snprintf(json,sizeof(json),"%s.json",base);
-    const bool committed=templateAssetReferenced(zpl)&&
+    const bool committed=catalogExists&&templateAssetReferenced(zpl)&&
                          templateAssetReferenced(png)&&
                          templateAssetReferenced(json);
     if(!committed&&!templateTarRemoveAssetSet(base))return false;
@@ -151,7 +151,8 @@ inline bool templateTarRemovePreviousAssets(const TemplateRecord& previous)
 
 inline bool installTemplateTar(const char* archivePath)
 {
-    if(archivePath==nullptr||!commonAppFileMakeDirectory("/templates"))return false;
+    if(archivePath==nullptr||!recoverInterruptedTemplateInstall()||
+       !recoverTemplateCatalogBackup()||!commonAppFileMakeDirectory("/templates"))return false;
     size_t archiveSize=0;
     if(!commonAppFileSize(archivePath,archiveSize))return false;
     TemplateTarInfo info={};
