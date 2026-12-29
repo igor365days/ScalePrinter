@@ -178,12 +178,15 @@ int main(){
     assert(futureInfo.projectSchemaVersion==2);
 
     // Each member is protected by its exact SHA-256 byte stream.
-    bad=archive;bad[512+10]^=1;badReader.bytes=&bad;
-    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
-    bad=archive;bad[pngHeaderAt+512+40]^=1;badReader.bytes=&bad;
-    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
-    bad=archive;bad[jsonMember.dataOffset+info.jsonDigestOffset]^=1;badReader.bytes=&bad;
-    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+    std::vector<uint8_t> tampered=archive;ArchiveReader tamperedReader={&tampered};
+    tampered[512+10]^=1;
+    assert(!templateTarValidate(readAt,&tamperedReader,tampered.size(),info));
+    tampered=archive;tamperedReader.bytes=&tampered;
+    tampered[pngHeaderAt+512+40]^=1;
+    assert(!templateTarValidate(readAt,&tamperedReader,tampered.size(),info));
+    tampered=archive;tamperedReader.bytes=&tampered;
+    tampered[jsonMember.dataOffset+info.jsonDigestOffset]^=1;
+    assert(!templateTarValidate(readAt,&tamperedReader,tampered.size(),info));
 
     std::string escapedPassport=passport;
     const size_t displayAt=escapedPassport.find("\"Standard\"");
