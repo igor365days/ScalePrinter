@@ -131,6 +131,11 @@ inline bool appPrintWeightText(const char* weight)
         Serial.println("ScalePrinter PRINT: нет выбранного товара/шаблона или веса");
         return false;
     }
+    if (!scaleprinter::validateTemplateAssetsById(label->id)) {
+        scalePrinterLastPrintDiagnostic = scaleprinter::PrintDiagnostic::FILE_OPEN_FAILED;
+        Serial.println("ScalePrinter PRINT: selected template assets failed TAR V1 validation");
+        return false;
+    }
     char templatePath[80];
     const int pathLength = snprintf(templatePath, sizeof(templatePath),
                                     "/templates/%s", label->file);
