@@ -60,3 +60,13 @@ Import and export must be bounded-memory. Do not load the full TAR or PNG into h
 Tests must cover valid LabelEditor-produced TAR, wrong/missing/duplicate/extra/nested entries, invalid checksums/sizes/terminators, truncated data/padding, unsafe/mismatched names, invalid JSON/format/version/fields/dimensions, invalid PNG signature/dimensions, missing or malformed ZPL forms/FN assignment, replacement rollback, interrupted installation recovery, and export/import round-trip. Existing legacy-template selection and print-command tests must continue to pass.
 
 Documentation does not constitute implementation. TAR V1 is complete only when LabelEditor generation/opening, ScalePrinter streaming import/install/export, native tests, both target integration builds, and (where applicable) physical printer verification are complete.
+
+
+## Bounded V1 limits
+
+- Complete archive: at most 262,144 bytes.
+- ZPL member: at most 4,096 bytes.
+- PNG member: at most 196,608 bytes.
+- JSON passport: at most 4,096 bytes.
+
+These are implementation/resource limits, not restrictions on the JSON geometry model. The importer streams TAR and assets; only the bounded JSON/ZPL validation window is buffered.
