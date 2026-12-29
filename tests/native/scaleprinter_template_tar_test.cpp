@@ -181,6 +181,22 @@ int main(){
     bad=archive;bad.pop_back();badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
+    bad=archive;bad.resize(bad.size()-1024);
+    addFile(bad,"extra.txt",std::vector<uint8_t>{'x'});
+    bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+
+    std::string mismatchedPassport=passport;
+    const size_t idAt=mismatchedPassport.find("58x60_standard");
+    assert(idAt!=std::string::npos);
+    mismatchedPassport.replace(idAt,15,"other_template");
+    bad.clear();
+    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(printText.begin(),printText.end()));
+    addFile(bad,"58x60_standard.png",makePng(464,480));
+    addFile(bad,"58x60_standard.json",std::vector<uint8_t>(mismatchedPassport.begin(),mismatchedPassport.end()));
+    bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+
     bad.clear();
     addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(printText.begin(),printText.end()));
     addFile(bad,"58x60_standard.png",makePng(463,480));
