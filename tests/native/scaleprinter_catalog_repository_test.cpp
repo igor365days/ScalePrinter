@@ -438,14 +438,28 @@ static void testTarAddFile(std::vector<uint8_t>& archive,const std::string& name
     archive.insert(archive.end(),data.begin(),data.end());
     while(archive.size()%512)archive.push_back(0);
 }
+static std::string testShaHex(const uint8_t* bytes,size_t length){
+    scaleprinter::TemplateTarSha256 sha;scaleprinter::templateTarShaInit(sha);
+    scaleprinter::templateTarShaUpdate(sha,bytes,length);
+    uint8_t digest[32];scaleprinter::templateTarShaFinal(sha,digest);
+    static const char hex[]="0123456789abcdef";std::string out;out.reserve(64);
+    for(uint8_t value:digest){out.push_back(hex[value>>4]);out.push_back(hex[value&15]);}
+    return out;
+}
+static void testReplaceDigest(std::string& json,const char* key,const std::string& value){
+    const std::string marker=std::string("\"")+key+"\":\""+std::string(64,'0')+"\"";
+    const size_t at=json.find(marker);assert(at!=std::string::npos);
+    json.replace(at,marker.size(),std::string("\"")+key+"\":\""+value+"\"");
+}
 static std::vector<uint8_t> testMakeTemplateArchive()
 {
     const std::string zpl=
         "^XA\n^PW464\n^LL480\n^CI33\n^DFE:PRODUCT_NAME.ZPL\n^TBN,444,60,0,0,0\n^FN1\n^XZ\n"
         "^XA\n^PW464\n^LL480\n^CI33\n^DFE:WORKING.ZPL\n^TBN,444,60,0,0,0\n"
         "^FN2\n^FN3\n^FN4\n^FN5\n^BEN,75,Y,N\n^FN6\n^XZ\n";
-    const std::string json=R"json({
-      "format":"label-template","version":1,
+    const std::vector<uint8_t> png=testMakeValidPng();
+    std::string json=R"json({
+      "format":"label-template","package_format_version":1,"project_schema_version":1,
       "metadata":{"name":"58x60_standard","display_name":"Standard","description":"Install test"},
       "size":{"width_mm":58,"height_mm":60,"dpi":203,"width_dots":464,"height_dots":480},
       "fields":[
@@ -456,7 +470,7 @@ static std::vector<uint8_t> testMakeTemplateArchive()
         {"id":"FN5","name":"Sum","type":"sum","required":true},
         {"id":"FN6","name":"Barcode","type":"ean13","required":true}
       ],
-      "editor":{"version":1,"encoding":"^CI33","objects":[
+      "editor":{"version":1,"encoding":"^CI33","sample_data":{},"selected_object_id":"fn1","objects":[
         {"id":"fn1","name":"Name","fn":"FN1","form":"PRODUCT_NAME","type":"text","x":0,"y":0,"w":444,"h":60,"font":20,"multiline":true},
         {"id":"fn2","name":"Weight","fn":"FN2","form":"WORKING","type":"text","x":0,"y":60,"w":200,"h":30,"font":20,"multiline":true},
         {"id":"fn3","name":"Composition","fn":"FN3","form":"WORKING","type":"text","x":0,"y":90,"w":444,"h":200,"font":20,"multiline":true},
@@ -464,9 +478,12 @@ static std::vector<uint8_t> testMakeTemplateArchive()
         {"id":"fn5","name":"Sum","fn":"FN5","form":"WORKING","type":"text","x":0,"y":330,"w":200,"h":30,"font":20,"multiline":true},
         {"id":"fn6","name":"Barcode","fn":"FN6","form":"WORKING","type":"barcode","x":220,"y":360,"w":200,"h":80,"module":2},
         {"id":"line1","name":"Rule","form":"WORKING","type":"line-h","x":0,"y":290,"w":444,"h":2,"thickness":2}
-      ]}
+      ]},
+      "integrity":{"algorithm":"sha256","zpl":"0000000000000000000000000000000000000000000000000000000000000000","png":"0000000000000000000000000000000000000000000000000000000000000000","json":"0000000000000000000000000000000000000000000000000000000000000000"}
     })json";
-    const std::vector<uint8_t> png=testMakeValidPng();
+    testReplaceDigest(json,"zpl",testShaHex(reinterpret_cast<const uint8_t*>(zpl.data()),zpl.size()));
+    testReplaceDigest(json,"png",testShaHex(png.data(),png.size()));
+    testReplaceDigest(json,"json",testShaHex(reinterpret_cast<const uint8_t*>(json.data()),json.size()));
     std::vector<uint8_t> archive;
     testTarAddFile(archive,"58x60_standard.zpl",
         std::vector<uint8_t>(zpl.begin(),zpl.end()));
