@@ -397,6 +397,13 @@ static void testTemplateTarExportChunks()
     const size_t pngHeader=1024;
     assert(memcmp(archive.data()+pngHeader,"portable_template.png",21)==0);
     assert(memcmp(archive.data()+pngHeader+257,"ustar",5)==0);
+    files["/templates.json"] =
+        R"json([{"id":"portable_template","name":"Portable","description":"","width":58,"height":60,"file":"tpl00001.zpl","preview":"tpl00001.png","manifest":"tpl00001.json"}])json";
+    uint8_t firstChunk[512];size_t exportTotal=0,exportBytes=0;
+    assert(scaleprinter::templateTarExportChunkById("portable_template",0,
+        firstChunk,sizeof(firstChunk),exportTotal,exportBytes));
+    assert(exportTotal==total&&exportBytes==512);
+    assert(memcmp(firstChunk,"portable_template.zpl",21)==0);
 }
 
 static void testInterruptedTemplateInstallRecovery()
