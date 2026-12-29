@@ -70,14 +70,21 @@ ScalePrinter now:
 
 ### Current verification and remaining work
 
-- Startup validation, per-template isolation, selection/list/print/export guards and selective orphan cleanup are implemented.
-- Exact PR head `9d535dddf5760a7e3aca12ec345895904b963f05`: native run #52505363576 PASS; integration run #52505363555 PASS on Classic ESP32 and ESP32-C3; complete two-target package PASS (artifact #18138920439).
-- CT directory-entry API is merged in CT main at `424992997021c469abf6f277c0cf611f86375e79`; it is not pending.
-- Remaining: power-loss/fault-injection coverage; extend cleanup to prune invalid registered records only after a safe corrected-registry commit; physical HPRT HD600 end-to-end workflow verification.
+- TAR V1 startup validation, per-template isolation, selection/list/print/export guards and selective cleanup are implemented.
+- Explicit cleanup now prunes invalid registered records safely: it commits each record's removal before deleting assets no longer referenced, then re-scans the registry. It is never run automatically at boot.
+- Added native fault-injection coverage for delete commit rollback, post-commit asset cleanup failure, interrupted install/replacement before and after catalog commit, and invalid-record cleanup rollback/retry.
+- Exact application SHA `e3cf7f7fa8985c974a786c75ee8d744b3be8d51d`: native run #52510282923 PASS; integration run #52510282801 PASS on Classic ESP32 and ESP32-C3; complete two-target package PASS.
+- CT source pinned to `424992997021c469abf6f277c0cf611f86375e79`.
+- Complete development-test artifact #18139093327 was downloaded and inspected. It contains both OTA application images, complete CT+APPLICATION SOURCE ZIP, `manifest.json` and `SHA256SUMS`. All listed hashes independently verify. Manifest build type is `pull_request`; this is the physical-test build, not a release build.
+- Classic ESP32 OTA: 1,476,576 bytes; SHA-256 `234334b2303d43e0cd3e235a13ed48f8c0c1e6530f30ed881ed864ed48ad2a12`.
+- ESP32-C3 OTA: 1,585,856 bytes; SHA-256 `80c5f2e337e738d8b5eda0aae6c46be90a5f1c9661a69a9ab24f92299a5b5fee`.
+- SOURCE ZIP SHA-256: `8532b1c3313abfff5c854bedb2e3de95a709abb7a4354ae56c1e16cbc67964ca`.
+- Physical HPRT HD600 workflow remains the only acceptance gate for this TAR feature: import, persistence after reboot, manual-weight print for two products, scale-driven print, and export with byte-for-byte comparison of stored ZPL/PNG/JSON members.
 
-CI establishes compile and package integrity, not physical printer output.
+CI establishes compile and package integrity, not physical printer output. Do not merge PR #28 or LabelEditor PR #1 until physical acceptance is complete and reviewed.
 
 Do not change the established printer transport, TCP 9100, three-session sequence, form transfer order, encoding or FN mapping while finishing TAR storage work.
+
 ## 4. Architecture — mandatory boundary
 
 Hardware → CT (COMMON) → APPLICATION. CT and COMMON are the same platform layer.
