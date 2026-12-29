@@ -70,3 +70,12 @@ Documentation does not constitute implementation. TAR V1 is complete only when L
 - JSON passport: at most 4,096 bytes.
 
 These are implementation/resource limits, not restrictions on the JSON geometry model. The importer streams TAR and assets; only the bounded JSON/ZPL validation window is buffered.
+
+## Bounded V1 field constraints
+
+- `metadata.name` is 1–47 ASCII characters from `A-Z a-z 0-9 _ -`.
+- `display_name` and `description` are UTF-8 strings up to 255 bytes each.
+- `width_mm`, `height_mm` and `dpi` are positive integers up to 999; dot dimensions are positive integers up to 9,999.
+- `editor.objects` contains 6–16 objects. Each object has a unique ID and lies within the declared dot dimensions.
+- Exactly one object is assigned to each FN1–FN6. FN1 belongs to `PRODUCT_NAME`; FN2–FN6 belong to `WORKING`.
+- V1 uses `^CI33`. Text objects include font size and multiline mode; barcode objects include module width; line objects include thickness.
