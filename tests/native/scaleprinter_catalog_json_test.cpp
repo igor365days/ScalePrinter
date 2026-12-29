@@ -80,12 +80,13 @@ int main() {
     assert(strcmp(pc.item.productCode, "221234") == 0);
     assert(pc.item.pricePerKg[0] == '\0');
 
-    const char templates[] = R"json([{"id":"t1","name":"Label","description":"CAS","width":80,"height":36,"file":"label.zpl","preview":"label.png"}])json";
+    const char templates[] = R"json([{"id":"t1","name":"Label","description":"CAS","width":80,"height":36,"file":"label.zpl","preview":"label.png","manifest":"label.json"}])json";
     TemplateCapture tc{};
     assert(parseTemplates(templates, tc, count));
     assert(count == 1 && tc.calls == 1);
     assert(tc.item.width == 80 && tc.item.height == 36);
     assert(strcmp(tc.item.file, "label.zpl") == 0);
+    assert(strcmp(tc.item.manifest, "label.json") == 0);
 
     // Match asset upload canonicalization: references in templates.json must
     // resolve whether the browser appended a duplicate suffix to the upload
@@ -200,6 +201,10 @@ int main() {
     const char invalidTemplateSize[] =
         R"json([{"id":"t3","name":"Label","width":0,"height":36,"file":"label.zpl"}])json";
     assert(!parseTemplates(invalidTemplateSize, tc, count));
+
+    const char invalidManifestPath[] =
+        R"json([{"id":"t3","name":"Label","width":80,"height":36,"file":"label.zpl","manifest":"../evil.json"}])json";
+    assert(!parseTemplates(invalidManifestPath, tc, count));
 
     const char invalidPreview[] =
         R"json([{"id":"t3","name":"Label","width":80,"height":36,"file":"label.zpl","preview":"payload.exe"}])json";
