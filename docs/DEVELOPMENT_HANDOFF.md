@@ -156,6 +156,20 @@ The v0.1.0 firmware has passed CI and user physical acceptance. Its build source
 
 
 
-## TAR V1 completion boundary
+## TAR V1 current completion boundary — 2026-12-29
 
-TAR V1 implementation passes exact-head native tests and integrated firmware builds/package for both supported targets. Startup asset validation, use-time validation and orphan cleanup are present. Remaining gaps: fault-injection/power-loss coverage; cleanup pruning of invalid registered entries with registry-first safety; and physical HPRT HD600 end-to-end acceptance. The full-storage clear action remains unavailable. The shared contract is normative and synchronized. Do not merge either PR or call TAR V1 physically accepted until the remaining checks are complete.
+ScalePrinter PR #28 contains the synchronized TAR V1 implementation. In addition to transactional install/recovery, read-only startup validation, validation at list/select/print/export, and registry-first cleanup of invalid records, the template page now reports selected TAR size and LittleFS free space, with a conservative capacity estimate localized EN/UK/RU.
+
+The upload path checks available bytes before receiving the archive. After the archive is stored and validated, it checks again that free space can hold an extraction volume no smaller than the TAR size plus 4 KiB metadata headroom. This is conservative because the sum of extracted member payloads cannot exceed the archive size. Failure leaves the registered template catalog unchanged.
+
+Native tests passed on the capacity UI source. Exact-SHA integration builds for Classic ESP32 and ESP32-C3 plus delivery packaging are pending final confirmation for the latest source/documentation SHA. Check Actions before using a firmware build for physical testing.
+
+Physical HPRT HD600 acceptance remains outstanding:
+1. Import TAR and verify template appears.
+2. Reboot and verify persistence and selection.
+3. Select product A, enter a manual weight and print.
+4. Select product B, enter a different weight and print.
+5. Print using a reading from the scale.
+6. Export the installed template and compare ZPL/PNG/JSON member bytes with the imported TAR.
+
+The full-storage clear action remains unavailable. Do not merge PR #28 or LabelEditor PR #1 or claim physical acceptance without the complete test sequence and explicit user authorization.
