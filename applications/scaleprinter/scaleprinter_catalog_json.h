@@ -106,12 +106,12 @@ inline bool catalogCanonicalAssetName(const char* source, char* destination,
 
 inline bool catalogManifestNameValid(const char* value)
 {
-    if(value==nullptr||value[0]=='\\0')return false;
+    if(value==nullptr||value[0]=='\0')return false;
     const size_t length=strlen(value);
     if(length>63)return false;
     for(size_t i=0;i<length;++i){
         const unsigned char c=static_cast<unsigned char>(value[i]);
-        if(c<0x20||c==0x7f||c=='/'||c=='\\\\')return false;
+        if(c<0x20||c==0x7f||c=='/'||c=='\\')return false;
     }
     const char* extension=strrchr(value,'.');
     return extension!=nullptr&&strcasecmp(extension,".json")==0;
