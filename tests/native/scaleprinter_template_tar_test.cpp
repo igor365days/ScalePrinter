@@ -189,7 +189,7 @@ int main(){
     std::string mismatchedPassport=passport;
     const size_t idAt=mismatchedPassport.find("58x60_standard");
     assert(idAt!=std::string::npos);
-    mismatchedPassport.replace(idAt,15,"other_template");
+    mismatchedPassport.replace(idAt,14,"other_template");
     bad.clear();
     addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(printText.begin(),printText.end()));
     addFile(bad,"58x60_standard.png",makePng(464,480));
