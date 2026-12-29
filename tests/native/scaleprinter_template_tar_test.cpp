@@ -151,6 +151,39 @@ int main(){
     assert(strcmp(info.id,"58x60_standard")==0);
     assert(strcmp(info.displayName,"Standard")==0);
     assert(info.widthDots==464&&info.heightDots==480&&info.dpi==203);
+    assert(info.projectSchemaVersion==1);
+    const std::string validPrint=zpl();
+    const std::vector<uint8_t> validPng=makePng(464,480);
+    std::string futureJson=makeJson(validPrint,validPng);
+    const std::string schemaMarker="\"project_schema_version\":1";
+    const size_t schemaAt=futureJson.find(schemaMarker);
+    assert(schemaAt!=std::string::npos);
+    futureJson.replace(schemaAt,schemaMarker.size(),"\"project_schema_version\":2");
+    const std::string jsonDigestPrefix="\"json\":\"";
+    const size_t digestAt=futureJson.find(jsonDigestPrefix);
+    assert(digestAt!=std::string::npos);
+    futureJson.replace(digestAt+jsonDigestPrefix.size(),64,std::string(64,'0'));
+    replaceDigest(futureJson,"json",digestHex(
+        reinterpret_cast<const uint8_t*>(futureJson.data()),futureJson.size()));
+    std::vector<uint8_t> futureArchive;
+    addFile(futureArchive,"58x60_standard.zpl",
+        std::vector<uint8_t>(validPrint.begin(),validPrint.end()));
+    addFile(futureArchive,"58x60_standard.png",validPng);
+    addFile(futureArchive,"58x60_standard.json",
+        std::vector<uint8_t>(futureJson.begin(),futureJson.end()));
+    futureArchive.resize(futureArchive.size()+1024,0);
+    ArchiveReader futureReader={&futureArchive};
+    TemplateTarInfo futureInfo={};
+    assert(templateTarValidate(readAt,&futureReader,futureArchive.size(),futureInfo));
+    assert(futureInfo.projectSchemaVersion==2);
+
+    // Each member is protected by its exact SHA-256 byte stream.
+    bad=archive;bad[512+10]^=1;badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+    bad=archive;bad[pngHeaderAt+512+40]^=1;badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+    bad=archive;bad[jsonHeaderAt+512+jsonMember.size-2]^=1;badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
     std::string escapedPassport=passport;
     const size_t displayAt=escapedPassport.find("\"Standard\"");
