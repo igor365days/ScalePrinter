@@ -162,7 +162,7 @@ ScalePrinter PR #28 contains the synchronized TAR V1 implementation. In addition
 
 The upload path checks available bytes before receiving the archive. After the archive is stored and validated, it checks again that free space can hold an extraction volume no smaller than the TAR size plus 4 KiB metadata headroom. This is conservative because the sum of extracted member payloads cannot exceed the archive size. Failure leaves the registered template catalog unchanged.
 
-Native tests passed on the capacity UI source. Exact-SHA integration builds for Classic ESP32 and ESP32-C3 plus delivery packaging are pending final confirmation for the latest source/documentation SHA. Check Actions before using a firmware build for physical testing.
+Native tests run #52514344603 PASS and exact-SHA integration run #52514344414 PASS on APPLICATION SHA `8733337251fab68594a6a90063f8eaa092d2c30b` with CT SHA `424992997021c469abf6f277c0cf611f86375e79`. Classic ESP32, ESP32-C3 and complete package all PASS. Artifact #18140344950 was downloaded and inspected: both OTA application images, common source ZIP, manifest and SHA256SUMS are present; all manifest/checksum-file digests verified. This is a `pull_request` development build, not a stable release.
 
 Physical HPRT HD600 acceptance remains outstanding:
 1. Import TAR and verify template appears.
