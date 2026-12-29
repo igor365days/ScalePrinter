@@ -9,7 +9,7 @@
 namespace scaleprinter {
 
 static const size_t TEMPLATE_TAR_MAX_ARCHIVE_BYTES = 262144;
-static const size_t TEMPLATE_TAR_MAX_ZPL_BYTES = 8192;
+static const size_t TEMPLATE_TAR_MAX_ZPL_BYTES = 4096;
 static const size_t TEMPLATE_TAR_MAX_PNG_BYTES = 196608;
 static const size_t TEMPLATE_TAR_MAX_JSON_BYTES = 4096;
 static const size_t TEMPLATE_TAR_VALIDATION_CAPACITY = TEMPLATE_TAR_MAX_JSON_BYTES + 1;
