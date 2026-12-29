@@ -32,7 +32,7 @@ inline void appLoadConfig()
         !scaleprinter::recoverTemplateCatalogBackup()) {
         Serial.println("ScalePrinter: template storage recovery failed; template writes are blocked.");
     }
-    scaleprinter::loadProfiles();
+    if (!scaleprinter::validateTemplateAssetsAtStartup())\n        Serial.println("ScalePrinter: template catalog could not be validated; template operations are blocked.");\n    scaleprinter::loadProfiles();
 }
 
 inline void appSaveConfig()
