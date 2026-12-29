@@ -79,3 +79,7 @@ These are implementation/resource limits, not restrictions on the JSON geometry 
 - `editor.objects` contains 6–16 objects. Each object has a unique ID and lies within the declared dot dimensions.
 - Exactly one object is assigned to each FN1–FN6. FN1 belongs to `PRODUCT_NAME`; FN2–FN6 belong to `WORKING`.
 - V1 uses `^CI33`. Text objects include font size and multiline mode; barcode objects include module width; line objects include thickness.
+
+## Implementation status
+
+The shared contract is normative. ScalePrinter implementation is under PR #28. Native tests pass on implementation SHA ce6742bd428bd51347940fb797a12f6a799f5600; exact-branch CT builds and physical HPRT HD600 validation remain pending. Do not infer firmware behavior solely from this document.
