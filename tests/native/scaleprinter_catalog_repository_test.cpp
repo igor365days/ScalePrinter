@@ -648,7 +648,7 @@ static void testTemplateDeleteCommitFaults()
     failRemove = true;
     assert(scaleprinter::deleteTemplateById("delete"));
     failRemove = false;
-    assert(files["/templates.json"].find("\\"id\\":\\"delete\\"") == std::string::npos);
+    assert(files["/templates.json"].find(R"json("id":"delete")json") == std::string::npos);
     assert(files.count("/templates/shared.zpl") == 1);
     assert(files.count("/templates/delete.png") == 1);
     assert(scaleprinter::cleanupUnreferencedTemplateAssets());
