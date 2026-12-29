@@ -37,10 +37,12 @@ inline bool commitCatalogImport(const char* temporaryPath,
 
 inline bool recoverInterruptedUploadFiles()
 {
-    if (!recoverProductCatalogBackup() || !recoverTemplateCatalogBackup())
+    if (!recoverProductCatalogBackup() || !recoverTemplateCatalogBackup() ||
+        !recoverInterruptedTemplateInstall())
         return false;
 
-    return commonAppFileRemove("/products.tmp") &&
+    return commonAppFileRemove("/template.tar.tmp") &&
+           commonAppFileRemove("/products.tmp") &&
            commonAppFileRemove("/templates.tmp") &&
            commonAppFileRemove("/upload.tmp");
 }
