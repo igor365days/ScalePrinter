@@ -606,7 +606,7 @@ inline bool templateTarValidateZpl(TemplateTarReadAt readAt, void* context,
     char* workingHeaderEnd=const_cast<char*>(working);
     const char savedProductHeaderEnd=*productHeaderEnd;
     const char savedWorkingHeaderEnd=*workingHeaderEnd;
-    *productHeaderEnd='\0';*workingHeaderEnd='\\0';
+    *productHeaderEnd='\0';*workingHeaderEnd='\0';
     char pw[16],ll[16];
     snprintf(pw,sizeof(pw),"^PW%u",static_cast<unsigned>(info.widthDots));
     snprintf(ll,sizeof(ll),"^LL%u",static_cast<unsigned>(info.heightDots));
