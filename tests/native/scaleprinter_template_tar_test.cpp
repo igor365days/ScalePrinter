@@ -182,7 +182,7 @@ int main(){
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
     bad=archive;bad[pngHeaderAt+512+40]^=1;badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
-    bad=archive;bad[jsonHeaderAt+512+jsonMember.size-2]^=1;badReader.bytes=&bad;
+    bad=archive;bad[jsonMember.dataOffset+info.jsonDigestOffset]^=1;badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
     std::string escapedPassport=passport;
