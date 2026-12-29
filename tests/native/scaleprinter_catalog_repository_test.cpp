@@ -624,6 +624,42 @@ static void testTemplateTarExportChunks()
         firstChunk,sizeof(firstChunk),exportTotal,exportBytes));
 }
 
+static void testCleanupInvalidRegisteredTemplates()
+{
+    const std::vector<uint8_t> archive = testMakeTemplateArchive();
+    resetFiles("[]");
+    files["/template.tar.tmp"] = std::string(archive.begin(), archive.end());
+    assert(scaleprinter::installTemplateTar("/template.tar.tmp"));
+
+    // Add a structurally valid registry entry whose three stored assets are
+    // incomplete. Cleanup must commit its removal before deleting those files.
+    std::string catalog = files["/templates.json"];
+    assert(!catalog.empty() && catalog.back() == ']');
+    catalog.pop_back();
+    catalog += R"json(,{"id":"damaged","name":"Damaged","description":"","width":58,"height":60,"file":"bad.zpl","preview":"bad.png","manifest":"bad.json"}])json";
+    files["/templates.json"] = catalog;
+    files["/templates/bad.zpl"] = "broken-zpl";
+    files["/templates/bad.png"] = "broken-png";
+    files["/templates/bad.json"] = "broken-json";
+
+    const std::string before = files["/templates.json"];
+    failTemplateCatalogRename = true;
+    assert(!scaleprinter::cleanupInvalidRegisteredTemplates());
+    failTemplateCatalogRename = false;
+    assert(files["/templates.json"] == before);
+    assert(files.count("/templates/bad.zpl") == 1);
+    assert(files.count("/templates/tpl00001.zpl") == 1);
+
+    assert(scaleprinter::cleanupInvalidRegisteredTemplates());
+    assert(files["/templates.json"].find("\\\"id\\\":\\\"damaged\\\"") == std::string::npos);
+    assert(files.count("/templates/bad.zpl") == 0);
+    assert(files.count("/templates/bad.png") == 0);
+    assert(files.count("/templates/bad.json") == 0);
+    assert(files.count("/templates/tpl00001.zpl") == 1);
+    assert(files.count("/templates/tpl00001.png") == 1);
+    assert(files.count("/templates/tpl00001.json") == 1);
+}
+
 static void testInterruptedTemplateInstallRecovery()
 {
     const char* committedCatalog =
@@ -695,6 +731,7 @@ int main()
     testTemplateTarExportChunks();
     testInterruptedTemplateInstallRecovery();
     testTemplateTarInstallAndRollback();
+    testCleanupInvalidRegisteredTemplates();
 
     resetFiles(flatCatalog);
     files["/templates/orphan.tmp"] = "orphan";
