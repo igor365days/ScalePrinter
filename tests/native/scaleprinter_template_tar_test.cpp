@@ -156,23 +156,24 @@ int main(){
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
     // Reordered, nested, missing, extra and truncated members are rejected.
+    const std::string printText=zpl();
     bad.clear();
     addFile(bad,"58x60_standard.png",makePng(464,480));
-    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(zpl().begin(),zpl().end()));
+    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(printText.begin(),printText.end()));
     const std::string jsonText=passport;
     addFile(bad,"58x60_standard.json",std::vector<uint8_t>(jsonText.begin(),jsonText.end()));
     bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
     bad.clear();
-    addFile(bad,"folder/58x60_standard.zpl",std::vector<uint8_t>(zpl().begin(),zpl().end()));
+    addFile(bad,"folder/58x60_standard.zpl",std::vector<uint8_t>(printText.begin(),printText.end()));
     addFile(bad,"58x60_standard.png",makePng(464,480));
     addFile(bad,"58x60_standard.json",std::vector<uint8_t>(jsonText.begin(),jsonText.end()));
     bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
     bad.clear();
-    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(zpl().begin(),zpl().end()));
+    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(printText.begin(),printText.end()));
     addFile(bad,"58x60_standard.png",makePng(464,480));
     bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
@@ -181,7 +182,7 @@ int main(){
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
     bad.clear();
-    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(zpl().begin(),zpl().end()));
+    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(printText.begin(),printText.end()));
     addFile(bad,"58x60_standard.png",makePng(463,480));
     addFile(bad,"58x60_standard.json",std::vector<uint8_t>(jsonText.begin(),jsonText.end()));
     bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
