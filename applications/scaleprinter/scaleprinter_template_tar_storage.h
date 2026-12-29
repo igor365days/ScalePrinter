@@ -281,7 +281,7 @@ inline bool templateTarBuildExportChunk(const TemplateRecord& record,size_t offs
         if(pathLength<=0||static_cast<size_t>(pathLength)>=sizeof(files[i].path)||
            nameLength<=0||static_cast<size_t>(nameLength)>=sizeof(files[i].name)||
            !commonAppFileSize(files[i].path,files[i].size))return false;
-        const sizeLimit=i==0?TEMPLATE_TAR_MAX_ZPL_BYTES:
+        const size_t sizeLimit=i==0?TEMPLATE_TAR_MAX_ZPL_BYTES:
             (i==1?TEMPLATE_TAR_MAX_PNG_BYTES:TEMPLATE_TAR_MAX_JSON_BYTES);
         if(files[i].size==0||files[i].size>sizeLimit)return false;
         files[i].headerOffset=cursor;files[i].dataOffset=cursor+512;
