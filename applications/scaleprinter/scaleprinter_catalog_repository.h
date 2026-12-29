@@ -938,6 +938,125 @@ inline bool deleteTemplateById(const char* identifier)
 
 
 
+inline bool catalogJsonAppend(char* output,size_t capacity,size_t& used,const char* text){
+    if(output==nullptr||text==nullptr)return false;
+    const size_t length=strlen(text);if(length>capacity-used-1)return false;
+    memcpy(output+used,text,length);used+=length;output[used]='\\0';return true;
+}
+
+inline bool catalogJsonAppendString(char* output,size_t capacity,size_t& used,const char* value){
+    if(!catalogJsonAppend(output,capacity,used,"\\\""))return false;
+    for(const unsigned char* p=reinterpret_cast<const unsigned char*>(value);*p;++p){
+        char escaped[3]={0,0,0};
+        if(*p=='\\\"'||*p=='\\\\'){escaped[0]='\\\\';escaped[1]=static_cast<char>(*p);}
+        else if(*p=='\\n'){escaped[0]='\\\\';escaped[1]='n';}
+        else if(*p=='\\r'){escaped[0]='\\\\';escaped[1]='r';}
+        else if(*p=='\\t'){escaped[0]='\\\\';escaped[1]='t';}
+        else if(*p<0x20)return false;
+        else {escaped[0]=static_cast<char>(*p);}
+        if(!catalogJsonAppend(output,capacity,used,escaped))return false;
+    }
+    return catalogJsonAppend(output,capacity,used,"\\\"");
+}
+
+inline bool catalogBuildTemplateRecordJson(const TemplateRecord& record,char* output,size_t capacity,size_t& length){
+    length=0;if(output==nullptr||capacity==0)return false;output[0]='\\0';
+    if(!catalogJsonAppend(output,capacity,length,"{\\\"id\\\":" )||
+       !catalogJsonAppendString(output,capacity,length,record.id)||
+       !catalogJsonAppend(output,capacity,length,",\\\"name\\\":" )||
+       !catalogJsonAppendString(output,capacity,length,record.name)||
+       !catalogJsonAppend(output,capacity,length,",\\\"description\\\":" )||
+       !catalogJsonAppendString(output,capacity,length,record.description))return false;
+    char number[48];
+    int count=snprintf(number,sizeof(number),",\\\"width\\\":%ld,\\\"height\\\":%ld,\\\"file\\\":",
+        static_cast<long>(record.width),static_cast<long>(record.height));
+    if(count<=0||static_cast<size_t>(count)>=sizeof(number)||
+       !catalogJsonAppend(output,capacity,length,number)||
+       !catalogJsonAppendString(output,capacity,length,record.file)||
+       !catalogJsonAppend(output,capacity,length,",\\\"preview\\\":" )||
+       !catalogJsonAppendString(output,capacity,length,record.preview)||
+       !catalogJsonAppend(output,capacity,length,",\\\"manifest\\\":" )||
+       !catalogJsonAppendString(output,capacity,length,record.manifest)||
+       !catalogJsonAppend(output,capacity,length,"}"))return false;
+    return true;
+}
+
+inline bool upsertTemplateRecord(const TemplateRecord& record,TemplateRecord& previous,bool& existed){
+    existed=false;memset(&previous,0,sizeof(previous));
+    if(!catalogIdentifierValid(record.id)||!record.name[0]||
+       !catalogAssetNameValid(record.file,false)||
+       !catalogAssetNameValid(record.preview,true)||
+       !catalogManifestNameValid(record.manifest)||
+       record.width<=0||record.width>999||record.height<=0||record.height>999||
+       !recoverTemplateCatalogBackup())return false;
+    const bool hasCatalog=commonAppFileExists(TEMPLATE_CATALOG_PATH);
+    size_t sourceLength=0;
+    if(hasCatalog&&(!commonAppFileSize(TEMPLATE_CATALOG_PATH,sourceLength)||
+       sourceLength==0||!validateTemplateCatalogFile(TEMPLATE_CATALOG_PATH)))return false;
+    size_t arrayStart=0,arrayEnd=0;
+    if(hasCatalog&&(!findTemplateArrayStart(sourceLength,arrayStart)||
+       !findTemplateArrayEnd(sourceLength,arrayStart,arrayEnd)))return false;
+    static const char temporaryPath[]="/templates.tmp";
+    static const char backupPath[]="/templates.bak";
+    static char newRecordJson[2048];
+    size_t newRecordLength=0;
+    if(!catalogBuildTemplateRecordJson(record,newRecordJson,sizeof(newRecordJson),newRecordLength)||
+       !commonAppFileOpenWrite(temporaryPath))return false;
+    bool ok=true,firstKept=true,found=false;
+    uint8_t keptCount=0;
+    if(hasCatalog)ok=catalogWriteRange(TEMPLATE_CATALOG_PATH,0,arrayStart+1);
+    else ok=commonAppFileWrite(reinterpret_cast<const uint8_t*>("["),1)==1;
+    CatalogFileCursor cursor={hasCatalog?arrayStart+1:0,sourceLength,0,0,{0},false};
+    while(ok&&hasCatalog&&!cursor.failed){
+        catalogCursorSkipWhitespace(cursor);uint8_t value=0;
+        if(!catalogCursorPeek(cursor,value)){ok=false;break;}
+        if(value==']'){arrayEnd=cursor.offset;break;}
+        if(value==','){catalogCursorGet(cursor,value);catalogCursorSkipWhitespace(cursor);}
+        size_t objectLength=0;uint8_t closings[32];uint8_t depth=0;bool quoted=false,escaped=false;
+        do{
+            if(!catalogCursorGet(cursor,value)||objectLength+1>=CATALOG_OBJECT_CAPACITY){ok=false;break;}
+            catalogObjectBuffer[objectLength++]=static_cast<char>(value);
+            if(quoted){if(escaped)escaped=false;else if(value=='\\\\')escaped=true;else if(value=='\\\"')quoted=false;}
+            else if(value=='\\\"')quoted=true;
+            else if(value=='{'||value=='['){if(depth>=sizeof(closings)){ok=false;break;}closings[depth++]=value=='{'?'}':']';}
+            else if(value=='}'||value==']'){if(depth==0||closings[depth-1]!=value){ok=false;break;}--depth;}
+        }while(depth!=0);
+        if(!ok)break;catalogObjectBuffer[objectLength]='\\0';
+        char currentId[SELECTION_ID_CAPACITY]={};
+        if(!catalogObjectIdentifier(catalogObjectBuffer,currentId,sizeof(currentId))){ok=false;break;}
+        if(strcmp(currentId,record.id)==0){
+            if(found){ok=false;break;}found=true;existed=true;
+            if(!catalogObjectAssetFields(catalogObjectBuffer,previous.file,sizeof(previous.file),
+                previous.preview,sizeof(previous.preview),previous.manifest,sizeof(previous.manifest))){ok=false;break;}
+        }else{
+            if(!firstKept&&commonAppFileWrite(reinterpret_cast<const uint8_t*>(","),1)!=1){ok=false;break;}
+            if(commonAppFileWrite(reinterpret_cast<const uint8_t*>(catalogObjectBuffer),objectLength)!=objectLength){ok=false;break;}
+            firstKept=false;++keptCount;
+        }
+        catalogCursorSkipWhitespace(cursor);if(!catalogCursorPeek(cursor,value)){ok=false;break;}
+        if(value==','){catalogCursorGet(cursor,value);continue;}
+        if(value==']'){arrayEnd=cursor.offset;break;}ok=false;
+    }
+    if(hasCatalog&&(cursor.failed||arrayEnd>=sourceLength))ok=false;
+    if(!existed&&keptCount>=CATALOG_MAX_TEMPLATES)ok=false;
+    if(ok&&!firstKept&&commonAppFileWrite(reinterpret_cast<const uint8_t*>(","),1)!=1)ok=false;
+    if(ok&&commonAppFileWrite(reinterpret_cast<const uint8_t*>(newRecordJson),newRecordLength)!=newRecordLength)ok=false;
+    if(ok){
+        if(hasCatalog)ok=catalogWriteRange(TEMPLATE_CATALOG_PATH,arrayEnd,sourceLength);
+        else ok=commonAppFileWrite(reinterpret_cast<const uint8_t*>("]"),1)==1;
+    }
+    const bool closed=commonAppFileClose();
+    if(!ok||!closed||!validateTemplateCatalogFile(temporaryPath)){commonAppFileRemove(temporaryPath);return false;}
+    if(hasCatalog&&!commonAppFileRename(TEMPLATE_CATALOG_PATH,backupPath)){commonAppFileRemove(temporaryPath);return false;}
+    if(!commonAppFileRename(temporaryPath,TEMPLATE_CATALOG_PATH)){
+        if(hasCatalog)(void)commonAppFileRename(backupPath,TEMPLATE_CATALOG_PATH);
+        commonAppFileRemove(temporaryPath);return false;
+    }
+    if(hasCatalog)(void)commonAppFileRemove(backupPath);
+    (void)loadSelectedTemplateCatalog();
+    return true;
+}
+
 inline bool clearTemplateStorage()
 {
     if (!recoverTemplateCatalogBackup()) return false;
