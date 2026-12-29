@@ -35,6 +35,9 @@ struct TemplateTarInfo {
     TemplateTarMember zpl;
     TemplateTarMember png;
     TemplateTarMember json;
+    bool productNeedsTbn;
+    bool workingNeedsTbn;
+    bool hasBarcode;
 };
 
 static uint8_t templateTarIoBuffer[256];
@@ -450,9 +453,9 @@ inline bool templateTarValidateFieldArray(TemplateTarJsonCursor value)
     return true;
 }
 
-inline bool templateTarValidateObjects(TemplateTarJsonCursor value,
-                                       uint16_t width, uint16_t height)
+inline bool templateTarValidateObjects(TemplateTarJsonCursor value,TemplateTarInfo& info)
 {
+    info.productNeedsTbn=false;info.workingNeedsTbn=false;info.hasBarcode=false;
     templateTarJsonWhitespace(value);
     if (value.current >= value.end || *value.current++ != '[') return false;
     memset(templateTarObjectIds, 0, sizeof(templateTarObjectIds));
@@ -475,9 +478,10 @@ inline bool templateTarValidateObjects(TemplateTarJsonCursor value,
             !templateTarJsonGetInteger(start,end,"y",y) ||
             !templateTarJsonGetInteger(start,end,"w",w) ||
             !templateTarJsonGetInteger(start,end,"h",h) ||
-            x<0 || y<0 || w<=0 || h<=0 || x>width || y>height ||
-            w>width || h>height || x>static_cast<int32_t>(width)-w ||
-            y>static_cast<int32_t>(height)-h)
+            x<0 || y<0 || w<=0 || h<=0 || x>info.widthDots || y>info.heightDots ||
+            w>info.widthDots || h>info.heightDots ||
+            x>static_cast<int32_t>(info.widthDots)-w ||
+            y>static_cast<int32_t>(info.heightDots)-h)
             return false;
         for(uint8_t i=0;i<count;++i)
             if(strcmp(templateTarObjectIds[i],id)==0) return false;
@@ -487,10 +491,13 @@ inline bool templateTarValidateObjects(TemplateTarJsonCursor value,
                 !templateTarJsonGetInteger(start,end,"font",font) ||
                 !templateTarJsonGetBool(start,end,"multiline",multiline) ||
                 font<=0 || font>200) return false;
+            if(strcmp(form,"PRODUCT_NAME")==0&&multiline)info.productNeedsTbn=true;
+            if(strcmp(form,"WORKING")==0&&multiline)info.workingNeedsTbn=true;
         } else if (strcmp(type,"barcode")==0) {
             if (!templateTarJsonGetString(start,end,"fn",fn,sizeof(fn)) ||
                 !templateTarJsonGetInteger(start,end,"module",module) ||
                 module<1 || module>4) return false;
+            info.hasBarcode=true;
         } else if (strcmp(type,"line-h")==0 || strcmp(type,"line-v")==0) {
             if (!templateTarJsonGetInteger(start,end,"thickness",thickness) ||
                 thickness<1 || thickness>20 || form[0]==0) return false;
@@ -611,7 +618,7 @@ inline bool templateTarValidateJson(const uint8_t* bytes, size_t length,
        !templateTarJsonGetString(editor,editorEnd,"encoding",encoding,sizeof(encoding)) ||
        strcmp(encoding,"^CI33")!=0 ||
        !templateTarJsonFind(editor,editorEnd,"objects",value) ||
-       !templateTarValidateObjects(value,info.widthDots,info.heightDots))
+       !templateTarValidateObjects(value,info))
         return false;
     return true;
 }
@@ -722,8 +729,9 @@ inline bool templateTarValidateZpl(TemplateTarReadAt readAt, void* context,
         strstr(productHeader,ll)&&strstr(workingHeader,"^CI33")&&
         strstr(workingHeader,pw)&&strstr(workingHeader,ll);
     *productHeaderEnd=savedProductHeaderEnd;*workingHeaderEnd=savedWorkingHeaderEnd;
-    return headersValid&&strstr(product,"^TBN")!=nullptr&&
-           strstr(working,"^TBN")!=nullptr&&strstr(working,"^BEN")!=nullptr;
+    return headersValid&&(!info.productNeedsTbn||strstr(product,"^TBN")!=nullptr)&&
+           (!info.workingNeedsTbn||strstr(working,"^TBN")!=nullptr)&&
+           (!info.hasBarcode||strstr(working,"^BEN")!=nullptr);
 }
 
 inline bool templateTarValidate(TemplateTarReadAt readAt, void* context,
