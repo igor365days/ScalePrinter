@@ -223,14 +223,14 @@
       "ru": "Загрузка шаблонов этикеток"
     },
     "scaleprinter.template.upload_help": {
-      "en": "Select a template catalog in JSON format and related ZPL/image files. File names can be any names.",
-      "uk": "Виберіть каталог шаблонів у форматі JSON і пов’язані файли ZPL/зображень. Імена файлів можуть бути довільними.",
-      "ru": "Выберите каталог шаблонов в формате JSON и связанные файлы ZPL/изображений. Имена файлов могут быть любыми."
+      "en": "Upload one complete LabelEditor TAR V1 template package.",
+      "uk": "Завантажте один повний пакет шаблону LabelEditor у форматі TAR V1.",
+      "ru": "Загрузите один полный пакет шаблона LabelEditor в формате TAR V1."
     },
     "scaleprinter.template.upload": {
-      "en": "Upload selected files",
-      "uk": "Завантажити вибрані файли",
-      "ru": "Загрузить выбранные файлы"
+      "en": "Install template package",
+      "uk": "Встановити пакет шаблону",
+      "ru": "Установить пакет шаблона"
     },
     "scaleprinter.template.not_selected": {
       "en": "No template selected",
@@ -353,9 +353,9 @@
       "ru": "Настройка товаров"
     },
     "scaleprinter.settings.templates_help": {
-      "en": "Upload, create and select label templates.",
-      "uk": "Завантаження, створення та вибір шаблонів.",
-      "ru": "Загрузка, создание и выбор шаблонов."
+      "en": "Import TAR packages, export installed templates and select a template.",
+      "uk": "Імпорт TAR-пакетів, експорт встановлених шаблонів і вибір шаблону.",
+      "ru": "Импорт TAR-пакетов, экспорт установленных шаблонов и выбор шаблона."
     },
     "scaleprinter.settings.templates_action": {
       "en": "Manage templates",
