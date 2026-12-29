@@ -403,8 +403,9 @@ inline bool templateTarValidateObjects(TemplateTarJsonCursor value,
             !templateTarJsonGetInteger(start,end,"y",y) ||
             !templateTarJsonGetInteger(start,end,"w",w) ||
             !templateTarJsonGetInteger(start,end,"h",h) ||
-            x<0 || y<0 || w<=0 || h<=0 ||
-            x+w>width || y+h>height)
+            x<0 || y<0 || w<=0 || h<=0 || x>width || y>height ||
+            w>width || h>height || x>static_cast<int32_t>(width)-w ||
+            y>static_cast<int32_t>(height)-h)
             return false;
         for(uint8_t i=0;i<count;++i)
             if(strcmp(templateTarObjectIds[i],id)==0) return false;
@@ -452,7 +453,8 @@ inline bool templateTarValidateJson(const uint8_t* bytes, size_t length,
     if (bytes==nullptr || length==0 || length>TEMPLATE_TAR_MAX_JSON_BYTES)
         return false;
     for(size_t i=0;i<length;++i) if(bytes[i]==0) return false;
-    memcpy(templateTarValidationBuffer,bytes,length);
+    if(bytes!=reinterpret_cast<const uint8_t*>(templateTarValidationBuffer))
+        memcpy(templateTarValidationBuffer,bytes,length);
     templateTarValidationBuffer[length]='\0';
     const char* root=templateTarValidationBuffer;
     const char* rootEnd=root+length;
@@ -538,7 +540,8 @@ inline bool templateTarHeaderName(const uint8_t* header, char* output,
 inline bool templateTarValidateHeader(const uint8_t* header, char* name,
                                       size_t nameCapacity, size_t& size)
 {
-    if(memcmp(header+257,"ustar",5)!=0 ||
+    if(memcmp(header+257,"ustar",5)!=0 || header[262]!=0 ||
+       header[263]!='0' || header[264]!='0' ||
        !(header[156]==0||header[156]=='0') ||
        !templateTarHeaderName(header,name,nameCapacity) ||
        !templateTarParseOctal(header+124,12,size))
