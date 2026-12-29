@@ -520,17 +520,50 @@ inline bool templateTarValidateObjects(TemplateTarJsonCursor value,
     return count>=6;
 }
 
+inline bool templateTarValidUtf8(const uint8_t* bytes,size_t length)
+{
+    size_t i=0;
+    while(i<length){
+        const uint8_t c=bytes[i++];
+        if(c<=0x7F)continue;
+        if(c>=0xC2&&c<=0xDF){
+            if(i>=length||(bytes[i]&0xC0)!=0x80)return false;++i;continue;
+        }
+        if(c>=0xE0&&c<=0xEF){
+            if(i+1>=length)return false;
+            const uint8_t a=bytes[i],b=bytes[i+1];
+            if((a&0xC0)!=0x80||(b&0xC0)!=0x80||
+               (c==0xE0&&a<0xA0)||(c==0xED&&a>=0xA0))return false;
+            i+=2;continue;
+        }
+        if(c>=0xF0&&c<=0xF4){
+            if(i+2>=length)return false;
+            const uint8_t a=bytes[i],b=bytes[i+1],d=bytes[i+2];
+            if((a&0xC0)!=0x80||(b&0xC0)!=0x80||(d&0xC0)!=0x80||
+               (c==0xF0&&a<0x90)||(c==0xF4&&a>=0x90))return false;
+            i+=3;continue;
+        }
+        return false;
+    }
+    return true;
+}
+
 inline bool templateTarValidateJson(const uint8_t* bytes, size_t length,
                                     TemplateTarInfo& info)
 {
     if (bytes==nullptr || length==0 || length>TEMPLATE_TAR_MAX_JSON_BYTES)
         return false;
     for(size_t i=0;i<length;++i) if(bytes[i]==0) return false;
+    if(!templateTarValidUtf8(bytes,length))return false;
     if(bytes!=reinterpret_cast<const uint8_t*>(templateTarValidationBuffer))
         memcpy(templateTarValidationBuffer,bytes,length);
     templateTarValidationBuffer[length]='\0';
     const char* root=templateTarValidationBuffer;
     const char* rootEnd=root+length;
+    TemplateTarJsonCursor complete={root,rootEnd};
+    if(!templateTarJsonSkipValue(complete))return false;
+    templateTarJsonWhitespace(complete);
+    if(complete.current!=complete.end)return false;
     TemplateTarJsonCursor value={};
     char format[32]; int32_t version=0;
     if(!templateTarJsonGetString(root,rootEnd,"format",format,sizeof(format)) ||
