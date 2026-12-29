@@ -35,6 +35,10 @@ bool commonAppFileSize(const char* path, size_t& fileSize);
 bool commonAppFileCommitReplace(const char* temporaryPath, const char* targetPath);
 bool commonAppFileClearDirectory(const char* path);
 bool commonAppFileMakeDirectory(const char* path);
+typedef bool (*CommonAppFileEntryPredicate)(const char*, bool, void*);
+bool commonAppFileFindDirectoryEntry(const char* directoryPath,
+    CommonAppFileEntryPredicate predicate, void* context,
+    char* resultPath, size_t resultCapacity, bool& found);
 
 #include "../../applications/scaleprinter/scaleprinter_catalog_repository.h"
 #include "../../applications/scaleprinter/scaleprinter_upload_recovery.h"
@@ -165,6 +169,28 @@ bool commonAppFileCommitReplace(const char* temporaryPath, const char* targetPat
 bool commonAppFileMakeDirectory(const char* path)
 {
     return commonAppFilePathValid(path);
+}
+
+
+bool commonAppFileFindDirectoryEntry(const char* directoryPath,
+    CommonAppFileEntryPredicate predicate, void* context,
+    char* resultPath, size_t resultCapacity, bool& found)
+{
+    found = false;
+    if (!commonAppFilePathValid(directoryPath) || predicate == nullptr ||
+        resultPath == nullptr || resultCapacity == 0) return false;
+    resultPath[0] = '\0';
+    const std::string prefix = std::string(directoryPath) + "/";
+    for (const auto& item : files) {
+        if (item.first.compare(0, prefix.size(), prefix) != 0) continue;
+        const char* entryPath = item.first.c_str();
+        if (!predicate(entryPath, false, context)) continue;
+        if (item.first.size() + 1 > resultCapacity) return false;
+        memcpy(resultPath, entryPath, item.first.size() + 1);
+        found = true;
+        return true;
+    }
+    return true;
 }
 
 bool commonAppFileClearDirectory(const char* path)
@@ -659,6 +685,17 @@ int main()
     testTemplateTarExportChunks();
     testInterruptedTemplateInstallRecovery();
     testTemplateTarInstallAndRollback();
+
+    resetFiles(flatCatalog);
+    files["/templates/orphan.tmp"] = "orphan";
+    assert(scaleprinter::cleanupUnreferencedTemplateAssets());
+    assert(files.find("/templates/orphan.tmp") == files.end());
+    assert(files.find("/templates/shared.zpl") != files.end());
+    assert(files.find("/templates/delete.png") != files.end());
+    files["/templates/orphan.tmp"] = "orphan";
+    files["/templates.json"] = "invalid catalog";
+    assert(!scaleprinter::cleanupUnreferencedTemplateAssets());
+    assert(files.find("/templates/orphan.tmp") != files.end());
 
     resetFiles(flatCatalog);
     assert(scaleprinter::deleteTemplateById("delete"));
