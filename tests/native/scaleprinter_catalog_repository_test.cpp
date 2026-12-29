@@ -393,9 +393,8 @@ static void testTemplateTarExportChunks()
     assert(memcmp(archive.data(),"portable_template.zpl",21)==0);
     assert(memcmp(archive.data()+257,"ustar",5)==0);
     assert(std::string(archive.begin()+512,archive.begin()+519)=="ZPLDATA");
-    assert(std::string(archive.begin()+1024,archive.begin()+1048).find("portable_template.png") == std::string::npos);
-    // The PNG header starts after the padded first member and its 512-byte header.
-    const size_t pngHeader=512+512+512;
+    // The PNG header starts after the first 512-byte data block.
+    const size_t pngHeader=1024;
     assert(memcmp(archive.data()+pngHeader,"portable_template.png",21)==0);
     assert(memcmp(archive.data()+pngHeader+257,"ustar",5)==0);
 }
