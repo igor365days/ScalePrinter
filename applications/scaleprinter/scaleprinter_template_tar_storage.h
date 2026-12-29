@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
+#include "scaleprinter_catalog_repository.h"
 #include "scaleprinter_template_tar.h"
 
 namespace scaleprinter {
