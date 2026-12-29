@@ -725,20 +725,40 @@ inline bool templateTarValidateJson(const uint8_t* bytes, size_t length,
     templateTarJsonWhitespace(complete);
     if(complete.current!=complete.end)return false;
     TemplateTarJsonCursor value={};
-    char format[32]; int32_t version=0;
+    char format[32],algorithm[16]; int32_t packageVersion=0,projectSchemaVersion=0;
     if(!templateTarJsonGetString(root,rootEnd,"format",format,sizeof(format)) ||
        strcmp(format,"label-template")!=0 ||
-       !templateTarJsonGetInteger(root,rootEnd,"version",version) || version!=1)
+       !templateTarJsonGetInteger(root,rootEnd,"package_format_version",packageVersion) ||
+       packageVersion!=1 ||
+       !templateTarJsonGetInteger(root,rootEnd,"project_schema_version",projectSchemaVersion) ||
+       projectSchemaVersion<1)
         return false;
+    info.projectSchemaVersion=static_cast<uint16_t>(projectSchemaVersion>65535?65535:projectSchemaVersion);
     const char *metadata=nullptr,*metadataEnd=nullptr,*size=nullptr,*sizeEnd=nullptr;
-    const char *editor=nullptr,*editorEnd=nullptr;
+    const char *editor=nullptr,*editorEnd=nullptr,*integrity=nullptr,*integrityEnd=nullptr;
     if(!templateTarJsonFind(root,rootEnd,"metadata",value) ||
        !templateTarJsonObjectRange(value,metadata,metadataEnd) ||
        !templateTarJsonFind(root,rootEnd,"size",value) ||
        !templateTarJsonObjectRange(value,size,sizeEnd) ||
        !templateTarJsonFind(root,rootEnd,"editor",value) ||
-       !templateTarJsonObjectRange(value,editor,editorEnd))
+       !templateTarJsonObjectRange(value,editor,editorEnd) ||
+       !templateTarJsonFind(root,rootEnd,"integrity",value) ||
+       !templateTarJsonObjectRange(value,integrity,integrityEnd))
         return false;
+    if(!templateTarJsonGetString(integrity,integrityEnd,"algorithm",algorithm,sizeof(algorithm)) ||
+       strcmp(algorithm,"sha256")!=0 ||
+       !templateTarJsonGetString(integrity,integrityEnd,"zpl",info.zplSha256,sizeof(info.zplSha256)) ||
+       !templateTarJsonGetString(integrity,integrityEnd,"png",info.pngSha256,sizeof(info.pngSha256)) ||
+       !templateTarJsonGetString(integrity,integrityEnd,"json",info.jsonSha256,sizeof(info.jsonSha256)) ||
+       !templateTarShaHexValid(info.zplSha256) ||
+       !templateTarShaHexValid(info.pngSha256) ||
+       !templateTarShaHexValid(info.jsonSha256) ||
+       !templateTarJsonFind(integrity,integrityEnd,"json",value))
+        return false;
+    templateTarJsonWhitespace(value);
+    if(value.current>=value.end||*value.current!='"'||value.end-value.current!=66||
+       value.current[65]!='"')return false;
+    info.jsonDigestOffset=static_cast<size_t>(value.current+1-root);
     if(!templateTarJsonGetString(metadata,metadataEnd,"name",info.id,sizeof(info.id)) ||
        !templateTarJsonGetString(metadata,metadataEnd,"display_name",info.displayName,sizeof(info.displayName)) ||
        !templateTarJsonGetString(metadata,metadataEnd,"description",info.description,sizeof(info.description)))
@@ -948,7 +968,8 @@ inline bool templateTarValidate(TemplateTarReadAt readAt, void* context,
            !templateTarValidateHeader(header,actual,sizeof(actual),ignored)||
            strcmp(actual,expected)!=0)return false;
     }
-    return templateTarValidateZpl(readAt,context,info.zpl,info)&&
+    return templateTarValidateMemberDigests(readAt,context,info)&&
+           templateTarValidateZpl(readAt,context,info.zpl,info)&&
            templateTarValidatePng(readAt,context,info.png,
                                   info.widthDots,info.heightDots);
 }
