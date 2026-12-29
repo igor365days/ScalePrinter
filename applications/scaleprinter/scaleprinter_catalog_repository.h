@@ -378,7 +378,8 @@ inline bool captureTemplateAssetReference(const TemplateRecord& record, void* co
     TemplateAssetReference* reference = static_cast<TemplateAssetReference*>(context);
     if (reference == nullptr || reference->filename == nullptr) return false;
     if (strcmp(record.file, reference->filename) == 0 ||
-        strcmp(record.preview, reference->filename) == 0)
+        strcmp(record.preview, reference->filename) == 0 ||
+        strcmp(record.manifest, reference->filename) == 0)
         reference->referenced = true;
     return true;
 }
@@ -637,12 +638,14 @@ inline bool catalogMemorySkipValue(const char*& p)
 
 
 inline bool catalogObjectAssetFields(char* object, char* file, size_t fileCapacity,
-                                     char* preview, size_t previewCapacity)
+                                     char* preview, size_t previewCapacity,
+                                     char* manifest, size_t manifestCapacity)
 {
     const char* p = object;
     catalogMemorySkipWhitespace(p);
     if (*p++ != '{') return false;
     bool haveFile = false;
+    if(manifest&&manifestCapacity)manifest[0]='\\0';
     while (*p) {
         catalogMemorySkipWhitespace(p);
         if (*p == '}') break;
@@ -656,6 +659,8 @@ inline bool catalogObjectAssetFields(char* object, char* file, size_t fileCapaci
             haveFile = true;
         } else if (strcmp(key, "preview") == 0) {
             if (!catalogMemoryString(p, preview, previewCapacity)) return false;
+        } else if (strcmp(key, "manifest") == 0) {
+            if (!catalogMemoryString(p, manifest, manifestCapacity)) return false;
         } else if (!catalogMemorySkipValue(p)) {
             return false;
         }
@@ -785,6 +790,7 @@ inline bool deleteTemplateById(const char* identifier)
     size_t arrayEnd = sourceLength;
     char removedFile[CATALOG_FILE_CAPACITY] = {};
     char removedPreview[CATALOG_FILE_CAPACITY] = {};
+    char removedManifest[CATALOG_FILE_CAPACITY] = {};
 
     while (ok && !cursor.failed) {
         catalogCursorSkipWhitespace(cursor);
@@ -840,7 +846,8 @@ inline bool deleteTemplateById(const char* identifier)
             found = true;
             if (!catalogObjectAssetFields(catalogObjectBuffer,
                                           removedFile, sizeof(removedFile),
-                                          removedPreview, sizeof(removedPreview))) {
+                                          removedPreview, sizeof(removedPreview),
+                                          removedManifest, sizeof(removedManifest))) {
                 ok = false;
                 break;
             }
@@ -912,6 +919,15 @@ inline bool deleteTemplateById(const char* identifier)
         !templateAssetReferenced(removedPreview)) {
         const int length = snprintf(assetPath, sizeof(assetPath),
                                     "/templates/%s", removedPreview);
+        if (length > 0 && static_cast<size_t>(length) < sizeof(assetPath))
+            (void)commonAppFileRemove(assetPath);
+    }
+
+    if (removedManifest[0] && strcmp(removedManifest, removedFile) != 0 &&
+        strcmp(removedManifest, removedPreview) != 0 &&
+        !templateAssetReferenced(removedManifest)) {
+        const int length = snprintf(assetPath, sizeof(assetPath),
+                                    "/templates/%s", removedManifest);
         if (length > 0 && static_cast<size_t>(length) < sizeof(assetPath))
             (void)commonAppFileRemove(assetPath);
     }
