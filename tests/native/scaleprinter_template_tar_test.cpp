@@ -134,6 +134,13 @@ int main(){
     assert(templateTarValidateJson(reinterpret_cast<const uint8_t*>(escapedPassport.data()),
                                    escapedPassport.size(),escapedInfo));
     assert(strcmp(escapedInfo.displayName,"Тест")==0);
+    std::string inconsistentSize=passport;
+    const size_t dotsAt=inconsistentSize.find("\"height_dots\":480");
+    assert(dotsAt!=std::string::npos);
+    inconsistentSize.replace(dotsAt,17,"\"height_dots\":470");
+    TemplateTarInfo inconsistentInfo={};
+    assert(!templateTarValidateJson(reinterpret_cast<const uint8_t*>(inconsistentSize.data()),
+                                    inconsistentSize.size(),inconsistentInfo));
 
     std::vector<uint8_t> bad=archive;bad[0]^=1;ArchiveReader badReader={&bad};
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
