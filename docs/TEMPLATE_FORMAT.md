@@ -29,7 +29,7 @@ UTF-8 JSON with this structure:
 
 The full schema, field semantics, object requirements, examples, validation rules and TAR layout are normative in the matching LabelEditor contract document. Keep the two documents synchronized in the same logical change.
 
-`metadata.name` is the immutable technical ID and must match the TAR basename and all three member basenames. V1 character set: `[A-Za-z0-9_-]+`. A repeated ID is a controlled replacement.
+`metadata.name` is the immutable technical ID and must match the TAR basename and all three member basenames. V1 character set: 1–48 ASCII characters matching `[A-Za-z0-9_-]{1,48}`. A repeated ID is a controlled replacement.
 
 ScalePrinter parses only the fields needed for validation/catalog display and preserves the original JSON bytes unchanged. It must not reinterpret, discard, reorder or rewrite editor-owned properties. PNG is catalogue preview only; never use it for printing or layout recovery. ZPL is the print source.
 
