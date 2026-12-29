@@ -125,4 +125,35 @@ inline bool validateStoredTemplateAssets(const TemplateRecord& record)
            strcmp(actualDigest, info.jsonSha256) == 0;
 }
 
+struct TemplateStoredLookup {
+    const char* id;
+    TemplateRecord record;
+    bool found;
+};
+inline bool captureTemplateStoredLookup(const TemplateRecord& record, void* context)
+{
+    TemplateStoredLookup* lookup = static_cast<TemplateStoredLookup*>(context);
+    if (lookup == nullptr) return false;
+    if (strcmp(record.id, lookup->id) == 0) {
+        lookup->record = record;
+        lookup->found = true;
+    }
+    return true;
+}
+inline bool validateTemplateAssetsById(const char* id)
+{
+    if (!catalogIdentifierValid(id)) return false;
+    size_t fileLength = 0;
+    if (!commonAppFileOpenRead(TEMPLATE_CATALOG_PATH, fileLength)) return false;
+    CatalogFileReader reader = {{0}, 0, 0, fileLength, false};
+    TemplateStoredLookup lookup = {};
+    lookup.id = id;
+    uint8_t count = 0;
+    const bool parsed = parseTemplateCatalog(readCatalogByte, &reader,
+        fileLength, captureTemplateStoredLookup, &lookup, count);
+    commonAppFileClose();
+    return parsed && !reader.failed && lookup.found &&
+           validateStoredTemplateAssets(lookup.record);
+}
+
 } // namespace scaleprinter
