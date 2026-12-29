@@ -288,16 +288,6 @@ inline bool installTemplateTar(const char* archivePath)
     if(!templateTarValidate(templateTarReadFileAt,
         const_cast<char*>(archivePath),archiveSize,info))return false;
 
-    // The uploaded TAR already occupies flash. Ensure the three extracted
-    // members plus bounded filesystem metadata headroom fit before staging.
-    size_t freeBytes = 0;
-    const size_t extractedBytes = info.zpl.size + info.png.size + info.json.size;
-    static const size_t TEMPLATE_INSTALL_STORAGE_MARGIN = 4096;
-    if (!commonAppFileFreeBytes(freeBytes) ||
-        extractedBytes > freeBytes ||
-        TEMPLATE_INSTALL_STORAGE_MARGIN > freeBytes - extractedBytes)
-        return false;
-
     if(!templateTarCopyMember(archivePath,info.zpl,TEMPLATE_TAR_STAGE_ZPL)||
        !templateTarCopyMember(archivePath,info.png,TEMPLATE_TAR_STAGE_PNG)||
        !templateTarCopyMember(archivePath,info.json,TEMPLATE_TAR_STAGE_JSON)){
