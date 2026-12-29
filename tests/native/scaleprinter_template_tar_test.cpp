@@ -174,7 +174,7 @@ int main(){
     std::string invalidJson=passport;
     const size_t versionAt=invalidJson.find("\"package_format_version\":1");
     assert(versionAt!=std::string::npos);
-    invalidJson.replace(versionAt,25,"\"package_format_version\":2");
+    invalidJson.replace(versionAt,std::string("\"package_format_version\":1").size(),"\"package_format_version\":2");
     bad.clear();
     const std::string print=zpl();
     addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(print.begin(),print.end()));
