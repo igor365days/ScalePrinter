@@ -40,8 +40,8 @@ Updated: 2026-12-29. This is the operational starting point for the next iterati
 
 The normative shared contract is in docs/TEMPLATE_FORMAT.md in both repositories. The contract was agreed before implementation.
 
-- LabelEditor repository: igor365days/LabelEditor, branch feature/tar-v1-contract, implementation SHA bd539fedb4c3537e0b7a5dc093bac7998e96371f, PR #1.
-- ScalePrinter repository: igor365days/ScalePrinter, branch feature/tar-v1-contract, implementation SHA ce6742bd428bd51347940fb797a12f6a799f5600, PR #28. This branch is based on ScalePrinter main SHA 83eb2032fd63274cd1ca3a8b15fc820482ea9a68.
+- LabelEditor repository: igor365days/LabelEditor, branch feature/tar-v1-contract, implementation SHA 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac, PR #1.
+- ScalePrinter repository: igor365days/ScalePrinter, branch feature/tar-v1-contract, implementation SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, PR #28. This branch is based on ScalePrinter main SHA 83eb2032fd63274cd1ca3a8b15fc820482ea9a68.
 - CT was not modified. Integration uses CT main SHA 8d0995d7108277168d22055625404622bf6c6536.
 
 ### Implemented
@@ -56,9 +56,9 @@ The normative shared contract is in docs/TEMPLATE_FORMAT.md in both repositories
 
 ### Validation state at implementation SHA
 
-- ScalePrinter native suite PASS, exact SHA ce6742bd428bd51347940fb797a12f6a799f5600, run #52462696977. Coverage includes malformed TAR cases, JSON passport, catalog upsert, install/export round-trip, replacement, commit rollback and interrupted-install recovery.
-- LabelEditor automated tests PASS, exact SHA bd539fedb4c3537e0b7a5dc093bac7998e96371f, run #52462253442. Coverage includes generated TAR, PNG signature/dimensions, ZPL form semantics and reopening/restoring the package.
-- CT integration build run #52462696725 is in progress for Classic ESP32 and ESP32-C3 on the implementation SHA above. Verify both jobs complete successfully before declaring firmware compilation complete.
+- ScalePrinter native suite PASS, exact SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250051. Coverage includes malformed TAR cases, JSON passport, catalog upsert, install/export round-trip, replacement, commit rollback and interrupted-install recovery.
+- LabelEditor automated tests PASS, exact SHA 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac, run #52463391636. Coverage includes generated TAR, PNG signature/dimensions, ZPL form semantics and reopening/restoring the package.
+- CT integration build run #52463250058 is in progress for Classic ESP32 and ESP32-C3 on the implementation SHA above. Verify both jobs complete successfully before declaring firmware compilation complete.
 - No physical TAR V1 label test has been done on HPRT HD600. Build success is not hardware acceptance.
 - No firmware delivery artifact or release has been generated for this feature.
 
