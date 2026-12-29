@@ -38,6 +38,11 @@ struct TemplateTarInfo {
     bool productNeedsTbn;
     bool workingNeedsTbn;
     bool hasBarcode;
+    uint16_t projectSchemaVersion;
+    size_t jsonDigestOffset;
+    char zplSha256[65];
+    char pngSha256[65];
+    char jsonSha256[65];
 };
 
 static uint8_t templateTarIoBuffer[256];
@@ -65,6 +70,151 @@ inline uint32_t templateTarCrcUpdate(uint32_t crc, uint8_t value)
     for (uint8_t bit = 0; bit < 8; ++bit)
         crc = (crc >> 1) ^ (0xEDB88320UL & (0UL - (crc & 1UL)));
     return crc;
+}
+
+
+struct TemplateTarSha256 {
+    uint32_t state[8];
+    uint64_t bitLength;
+    uint8_t block[64];
+    size_t blockLength;
+};
+
+inline uint32_t templateTarShaRotate(uint32_t value,uint8_t bits)
+{
+    return (value>>bits)|(value<<(32-bits));
+}
+
+inline void templateTarShaTransform(TemplateTarSha256& context,const uint8_t* block)
+{
+    static const uint32_t k[64]={
+        0x428a2f98UL,0x71374491UL,0xb5c0fbcfUL,0xe9b5dba5UL,
+        0x3956c25bUL,0x59f111f1UL,0x923f82a4UL,0xab1c5ed5UL,
+        0xd807aa98UL,0x12835b01UL,0x243185beUL,0x550c7dc3UL,
+        0x72be5d74UL,0x80deb1feUL,0x9bdc06a7UL,0xc19bf174UL,
+        0xe49b69c1UL,0xefbe4786UL,0x0fc19dc6UL,0x240ca1ccUL,
+        0x2de92c6fUL,0x4a7484aaUL,0x5cb0a9dcUL,0x76f988daUL,
+        0x983e5152UL,0xa831c66dUL,0xb00327c8UL,0xbf597fc7UL,
+        0xc6e00bf3UL,0xd5a79147UL,0x06ca6351UL,0x14292967UL,
+        0x27b70a85UL,0x2e1b2138UL,0x4d2c6dfcUL,0x53380d13UL,
+        0x650a7354UL,0x766a0abbUL,0x81c2c92eUL,0x92722c85UL,
+        0xa2bfe8a1UL,0xa81a664bUL,0xc24b8b70UL,0xc76c51a3UL,
+        0xd192e819UL,0xd6990624UL,0xf40e3585UL,0x106aa070UL,
+        0x19a4c116UL,0x1e376c08UL,0x2748774cUL,0x34b0bcb5UL,
+        0x391c0cb3UL,0x4ed8aa4aUL,0x5b9cca4fUL,0x682e6ff3UL,
+        0x748f82eeUL,0x78a5636fUL,0x84c87814UL,0x8cc70208UL,
+        0x90befffaUL,0xa4506cebUL,0xbef9a3f7UL,0xc67178f2UL
+    };
+    uint32_t w[64];
+    for(uint8_t i=0;i<16;++i)
+        w[i]=(static_cast<uint32_t>(block[i*4])<<24)|
+             (static_cast<uint32_t>(block[i*4+1])<<16)|
+             (static_cast<uint32_t>(block[i*4+2])<<8)|
+             static_cast<uint32_t>(block[i*4+3]);
+    for(uint8_t i=16;i<64;++i){
+        const uint32_t a=w[i-15],b=w[i-2];
+        const uint32_t s0=templateTarShaRotate(a,7)^templateTarShaRotate(a,18)^(a>>3);
+        const uint32_t s1=templateTarShaRotate(b,17)^templateTarShaRotate(b,19)^(b>>10);
+        w[i]=w[i-16]+s0+w[i-7]+s1;
+    }
+    uint32_t a=context.state[0],b=context.state[1],c=context.state[2],d=context.state[3];
+    uint32_t e=context.state[4],f=context.state[5],g=context.state[6],h=context.state[7];
+    for(uint8_t i=0;i<64;++i){
+        const uint32_t s1=templateTarShaRotate(e,6)^templateTarShaRotate(e,11)^templateTarShaRotate(e,25);
+        const uint32_t choose=(e&f)^(~e&g);
+        const uint32_t t1=h+s1+choose+k[i]+w[i];
+        const uint32_t s0=templateTarShaRotate(a,2)^templateTarShaRotate(a,13)^templateTarShaRotate(a,22);
+        const uint32_t majority=(a&b)^(a&c)^(b&c);
+        const uint32_t t2=s0+majority;
+        h=g;g=f;f=e;e=d+t1;d=c;c=b;b=a;a=t1+t2;
+    }
+    context.state[0]+=a;context.state[1]+=b;context.state[2]+=c;context.state[3]+=d;
+    context.state[4]+=e;context.state[5]+=f;context.state[6]+=g;context.state[7]+=h;
+}
+
+inline void templateTarShaInit(TemplateTarSha256& context)
+{
+    static const uint32_t initial[8]={
+        0x6a09e667UL,0xbb67ae85UL,0x3c6ef372UL,0xa54ff53aUL,
+        0x510e527fUL,0x9b05688cUL,0x1f83d9abUL,0x5be0cd19UL
+    };
+    memcpy(context.state,initial,sizeof(initial));
+    context.bitLength=0;context.blockLength=0;
+}
+
+inline void templateTarShaUpdate(TemplateTarSha256& context,const uint8_t* data,size_t length)
+{
+    if(data==nullptr)return;
+    context.bitLength+=static_cast<uint64_t>(length)*8ULL;
+    while(length){
+        const size_t available=64-context.blockLength;
+        const size_t count=length<available?length:available;
+        memcpy(context.block+context.blockLength,data,count);
+        context.blockLength+=count;data+=count;length-=count;
+        if(context.blockLength==64){templateTarShaTransform(context,context.block);context.blockLength=0;}
+    }
+}
+
+inline void templateTarShaFinal(TemplateTarSha256& context,uint8_t digest[32])
+{
+    const uint64_t bits=context.bitLength;
+    size_t used=context.blockLength;
+    context.block[used++]=0x80;
+    if(used>56){while(used<64)context.block[used++]=0;templateTarShaTransform(context,context.block);used=0;}
+    while(used<56)context.block[used++]=0;
+    for(uint8_t i=0;i<8;++i)context.block[63-i]=static_cast<uint8_t>(bits>>(i*8));
+    templateTarShaTransform(context,context.block);
+    for(uint8_t i=0;i<8;++i){
+        digest[i*4]=static_cast<uint8_t>(context.state[i]>>24);
+        digest[i*4+1]=static_cast<uint8_t>(context.state[i]>>16);
+        digest[i*4+2]=static_cast<uint8_t>(context.state[i]>>8);
+        digest[i*4+3]=static_cast<uint8_t>(context.state[i]);
+    }
+}
+
+inline bool templateTarShaHexValid(const char* value)
+{
+    if(value==nullptr||strlen(value)!=64)return false;
+    for(uint8_t i=0;i<64;++i)
+        if(!((value[i]>='0'&&value[i]<='9')||(value[i]>='a'&&value[i]<='f')))return false;
+    return true;
+}
+
+inline bool templateTarShaMember(TemplateTarReadAt readAt,void* context,
+                                 const TemplateTarMember& member,
+                                 char output[65],size_t maskOffset=SIZE_MAX)
+{
+    TemplateTarSha256 sha;templateTarShaInit(sha);
+    size_t offset=0;
+    while(offset<member.size){
+        const size_t count=member.size-offset<sizeof(templateTarIoBuffer)
+            ?member.size-offset:sizeof(templateTarIoBuffer);
+        if(!templateTarRead(readAt,context,member.dataOffset+offset,templateTarIoBuffer,count))
+            return false;
+        if(maskOffset!=SIZE_MAX){
+            for(size_t i=0;i<count;++i)
+                if(offset+i>=maskOffset&&offset+i<maskOffset+64)templateTarIoBuffer[i]='0';
+        }
+        templateTarShaUpdate(sha,templateTarIoBuffer,count);
+        offset+=count;
+    }
+    uint8_t digest[32];templateTarShaFinal(sha,digest);
+    static const char hex[]="0123456789abcdef";
+    for(uint8_t i=0;i<32;++i){output[i*2]=hex[digest[i]>>4];output[i*2+1]=hex[digest[i]&15];}
+    output[64]='\0';return true;
+}
+
+inline bool templateTarValidateMemberDigests(TemplateTarReadAt readAt,void* context,
+                                             const TemplateTarInfo& info)
+{
+    char actual[65];
+    if(!templateTarShaMember(readAt,context,info.zpl,actual)||
+       strcmp(actual,info.zplSha256)!=0)return false;
+    if(!templateTarShaMember(readAt,context,info.png,actual)||
+       strcmp(actual,info.pngSha256)!=0)return false;
+    if(!templateTarShaMember(readAt,context,info.json,actual,info.jsonDigestOffset)||
+       strcmp(actual,info.jsonSha256)!=0)return false;
+    return true;
 }
 
 inline bool templateTarValidatePng(TemplateTarReadAt readAt, void* context,
