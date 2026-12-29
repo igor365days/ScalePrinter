@@ -404,8 +404,17 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         parsed = parsed && !reader.failed;
     }
     commonAppFileClose();
+    bool templateStorageReady = true;
+    if (templateTarUpload) {
+        size_t freeBytes = 0;
+        static const size_t TEMPLATE_INSTALL_STORAGE_MARGIN = 4096;
+        templateStorageReady = commonAppFileFreeBytes(freeBytes) &&
+            writtenBytes <= freeBytes &&
+            TEMPLATE_INSTALL_STORAGE_MARGIN <= freeBytes - writtenBytes;
+        if (!templateStorageReady) errorCode = 8;
+    }
     const bool replaced = templateTarUpload
-        ? scaleprinter::installTemplateTar(temporaryPath)
+        ? (templateStorageReady && scaleprinter::installTemplateTar(temporaryPath))
         : (parsed && (catalogUpload
             ? appCommitCatalogImport(temporaryPath, targetPath, backupPath)
             : commonAppFileCommitReplace(temporaryPath, targetPath)));
