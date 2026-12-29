@@ -393,6 +393,9 @@ static void testTemplateTarExportChunks()
     assert(archive.size()==total);
     assert(memcmp(archive.data(),"portable_template.zpl",21)==0);
     assert(memcmp(archive.data()+257,"ustar",5)==0);
+    char headerName[64]={};size_t headerSize=0;
+    assert(scaleprinter::templateTarValidateHeader(archive.data(),headerName,sizeof(headerName),headerSize));
+    assert(strcmp(headerName,"portable_template.zpl")==0&&headerSize==7);
     assert(std::string(archive.begin()+512,archive.begin()+519)=="ZPLDATA");
     // The PNG header starts after the first 512-byte data block.
     const size_t pngHeader=1024;
