@@ -10,6 +10,7 @@
 #include "scaleprinter_print_command.h"
 #include "scaleprinter_legacy_selection.h"
 #include "scaleprinter_catalog_repository.h"
+#include "scaleprinter_template_tar_storage.h"
 #include "scaleprinter_upload_recovery.h"
 #include "scaleprinter_product_import_json.h"
 
@@ -226,6 +227,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     static bool active = false;
     static bool products = false;
     static bool catalogUpload = false;
+    static bool templateTarUpload = false;
     static char assetTargetPath[80] = {};
     static size_t expectedBytes = 0;
     static size_t writtenBytes = 0;
@@ -241,6 +243,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         active = false;
         expectedBytes = writtenBytes = 0;
         expectedSizeKnown = false;
+        templateTarUpload = false;
         return true;
     };
 
@@ -266,6 +269,9 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         const char* extension = strrchr(request.filename, '.');
         const bool jsonFile =
             extension != nullptr && strcasecmp(extension, ".json") == 0;
+        const bool tarFile =
+            extension != nullptr && strcasecmp(extension, ".tar") == 0;
+        templateTarUpload = false;
         if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::PRODUCTS)) {
             if (!jsonFile) {
                 errorCode = 2;
@@ -276,6 +282,13 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             temporaryPath = "/products.tmp";
             targetPath = "/products.json";
             backupPath = "/products.bak";
+        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES) && tarFile) {
+            catalogUpload = false;
+            products = false;
+            templateTarUpload = true;
+            temporaryPath = scaleprinter::TEMPLATE_TAR_UPLOAD_PATH;
+            targetPath = nullptr;
+            backupPath = nullptr;
         } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES) && jsonFile) {
             catalogUpload = true;
             products = false;
@@ -415,9 +428,11 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         parsed = parsed && !reader.failed;
     }
     commonAppFileClose();
-    const bool replaced = parsed && (catalogUpload
-        ? appCommitCatalogImport(temporaryPath, targetPath, backupPath)
-        : commonAppFileCommitReplace(temporaryPath, targetPath));
+    const bool replaced = templateTarUpload
+        ? scaleprinter::installTemplateTar(temporaryPath)
+        : (parsed && (catalogUpload
+            ? appCommitCatalogImport(temporaryPath, targetPath, backupPath)
+            : commonAppFileCommitReplace(temporaryPath, targetPath)));
     if (!replaced) {
         if (!clearActiveUpload()) errorCode = 10;
         return false;
@@ -426,6 +441,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     active = false;
     expectedBytes = writtenBytes = 0;
     expectedSizeKnown = false;
+    templateTarUpload = false;
     scaleprinter::loadCatalogSelections();
     return true;
 }
