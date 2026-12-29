@@ -66,7 +66,7 @@ The normative shared contract is identical in both repositories:
 - ScalePrinter validates package version 1 as mandatory. It accepts positive project schema versions independently and records the value; a newer editor schema is not a reason to reject a valid controller-printable package.
 - TAR parsing, PNG CRC/dimension checks, JSON/UTF-8/field/object validation, ZPL form/FN ownership and all three SHA-256 digests use bounded reads and fixed buffers.
 - Original ZPL, PNG and JSON member bytes are stored unchanged. Unknown JSON properties are skipped for validation and preserved in the original JSON file.
-- Installation stages the three assets, records a recovery journal, updates the existing `/templates.json` catalog, supports same-ID replacement and has startup recovery. TAR export streams the three stored member files and rebuilds the archive.
+- Installation stages the three assets, records a recovery journal, updates the existing `/templates.json` catalog, supports same-ID replacement and recovers interrupted installs/catalog backups during `appLoadConfig()` before web services start. TAR export streams the three stored member files and rebuilds the archive.
 - `TemplateRecord` remains the single catalog model; the existing catalog path and old record compatibility remain.
 - Existing HPRT HD600 print transport, TCP 9100 and three-session print sequence are unchanged.
 
@@ -81,10 +81,10 @@ The normative shared contract is identical in both repositories:
 
 ### Active branches and validation
 
-- ScalePrinter PR #28: `feature/tar-v1-contract`, current source SHA `56b16c1540f13c5ccb8297c5a7a1b2da79e46eeb`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
+- ScalePrinter PR #28: `feature/tar-v1-contract`, current source SHA `dc762ba003f1a7214f8933c47a45306fff11f7cb`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
 - LabelEditor PR #1: `feature/tar-v1-contract`, current head `4ae4906654334a179bfcd8692494b0b4609f776e`, based on LabelEditor main `e9022774b6dacd7e5fdd6d7fa787be1a82d15c55`.
 - CT was not changed; CT main remains `8d0995d7108277168d22055625404622bf6c6536`.
-- ScalePrinter native tests PASS on exact SHA `56b16c1540f13c5ccb8297c5a7a1b2da79e46eeb`, run #52496885059. Includes prior TAR V1 coverage plus regression assertions that unsafe full-storage cleanup is not exposed.
+- ScalePrinter native tests PASS on exact SHA `dc762ba003f1a7214f8933c47a45306fff11f7cb`, run #52497210938. Includes a boot-order regression proving install-journal and catalog-backup recovery execute before profile loading. Includes prior TAR V1 coverage plus regression assertions that unsafe full-storage cleanup is not exposed.
 - LabelEditor tests PASS on exact SHA `4ae4906654334a179bfcd8692494b0b4609f776e`, run #52485552731. Includes exact ZPL reference comparison, TAR creation/reopen, JSON integrity, unknown-property preservation and Chromium canvas PNG validation.
 - LabelEditor CI produced sample artifact #18130716086: `58x60_standard.tar`, 41,472 bytes. Compact passport JSON is 2,608 bytes, below the controller's 4 KiB limit. Independent inspection confirmed exactly three root members, 58×60 mm, 203 DPI, 464×480 dots, eight editor objects, FN1–FN6 and all three SHA-256 values. TAR SHA-256: `f83550ab2bdf029d680a5c7814514045ec448d3c7e7d7ec72730b11eb834c5e5`.
 - CT + APPLICATION integration run #52486610945 PASS on exact application commit `557dc51967d74d4cedb2674ace28255a571fd863` with CT `8d0995d7108277168d22055625404622bf6c6536`: Classic ESP32 PASS, ESP32-C3 PASS, verified two-target delivery packaging PASS. Complete delivery artifact #18130680832; this commit includes the tested parser/SHA code from source SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c` plus documentation updates. No physical printer acceptance is implied.
