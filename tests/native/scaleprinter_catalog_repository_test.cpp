@@ -30,6 +30,7 @@ bool commonAppFileRename(const char* from, const char* to);
 bool commonAppFileSize(const char* path, size_t& fileSize);
 bool commonAppFileCommitReplace(const char* temporaryPath, const char* targetPath);
 bool commonAppFileClearDirectory(const char* path);
+bool commonAppFileMakeDirectory(const char* path);
 
 #include "../../applications/scaleprinter/scaleprinter_catalog_repository.h"
 #include "../../applications/scaleprinter/scaleprinter_upload_recovery.h"
@@ -154,6 +155,11 @@ bool commonAppFileCommitReplace(const char* temporaryPath, const char* targetPat
         !commonAppFilePathValid(targetPath)) return false;
     files.erase(targetPath);
     return commonAppFileRename(temporaryPath, targetPath);
+}
+
+bool commonAppFileMakeDirectory(const char* path)
+{
+    return commonAppFilePathValid(path);
 }
 
 bool commonAppFileClearDirectory(const char* path)
