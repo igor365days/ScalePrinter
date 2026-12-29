@@ -68,7 +68,7 @@ static void addFile(std::vector<uint8_t>& tar,const std::string& name,
     while(tar.size()%512)tar.push_back(0);
 }
 static const char* passport=R"json({
- "format":"label-template","version":1,
+ "format":"label-template","package_format_version":1,"project_schema_version":1,
  "metadata":{"name":"58x60_standard","display_name":"Standard","description":"TAR V1 test"},
  "size":{"width_mm":58,"height_mm":60,"dpi":203,"width_dots":464,"height_dots":480},
  "fields":[
@@ -79,7 +79,7 @@ static const char* passport=R"json({
   {"id":"FN5","name":"Sum","type":"sum","required":true},
   {"id":"FN6","name":"Barcode","type":"ean13","required":true}
  ],
- "editor":{"version":1,"encoding":"^CI33","objects":[
+ "editor":{"version":1,"encoding":"^CI33","sample_data":{},"selected_object_id":"fn1","objects":[
   {"id":"fn1","name":"Name","fn":"FN1","form":"PRODUCT_NAME","type":"text","x":0,"y":0,"w":444,"h":60,"font":20,"multiline":true},
   {"id":"fn2","name":"Weight","fn":"FN2","form":"WORKING","type":"text","x":0,"y":60,"w":200,"h":30,"font":20,"multiline":true},
   {"id":"fn3","name":"Composition","fn":"FN3","form":"WORKING","type":"text","x":0,"y":90,"w":444,"h":200,"font":20,"multiline":true},
@@ -87,17 +87,37 @@ static const char* passport=R"json({
   {"id":"fn5","name":"Sum","fn":"FN5","form":"WORKING","type":"text","x":0,"y":330,"w":200,"h":30,"font":20,"multiline":true},
   {"id":"fn6","name":"Barcode","fn":"FN6","form":"WORKING","type":"barcode","x":220,"y":360,"w":200,"h":80,"module":2},
   {"id":"line1","name":"Rule","form":"WORKING","type":"line-h","x":0,"y":290,"w":444,"h":2,"thickness":2}
- ]}
+ ]},
+ "integrity":{"algorithm":"sha256","zpl":"0000000000000000000000000000000000000000000000000000000000000000","png":"0000000000000000000000000000000000000000000000000000000000000000","json":"0000000000000000000000000000000000000000000000000000000000000000"}
 })json";
 static std::string zpl(){
  return "^XA\n^PW464\n^LL480\n^CI33\n^DFE:PRODUCT_NAME.ZPL\n^FO0,0\n^TBN,444,60,0,0,0\n^FN1\n^FS\n^XZ\n"
         "^XA\n^PW464\n^LL480\n^CI33\n^DFE:WORKING.ZPL\n^TBN,444,60,0,0,0\n^FN2\n^FN3\n^FN4\n^FN5\n^BEN,75,Y,N\n^FN6\n^XZ\n";
 }
+static std::string digestHex(const uint8_t* bytes,size_t length){
+    TemplateTarSha256 sha;templateTarShaInit(sha);templateTarShaUpdate(sha,bytes,length);
+    uint8_t digest[32];templateTarShaFinal(sha,digest);
+    static const char hex[]="0123456789abcdef";std::string out;out.reserve(64);
+    for(uint8_t value:digest){out.push_back(hex[value>>4]);out.push_back(hex[value&15]);}
+    return out;
+}
+static void replaceDigest(std::string& json,const char* key,const std::string& value){
+    const std::string marker=std::string("\\"")+key+"\\":\\""+std::string(64,'0')+"\\"";
+    const size_t at=json.find(marker);assert(at!=std::string::npos);
+    json.replace(at,marker.size(),std::string("\\"")+key+"\\":\\""+value+"\\"");
+}
+static std::string makeJson(const std::string& print,const std::vector<uint8_t>& png){
+    std::string json=passport;
+    replaceDigest(json,"zpl",digestHex(reinterpret_cast<const uint8_t*>(print.data()),print.size()));
+    replaceDigest(json,"png",digestHex(png.data(),png.size()));
+    replaceDigest(json,"json",digestHex(reinterpret_cast<const uint8_t*>(json.data()),json.size()));
+    return json;
+}
 static std::vector<uint8_t> makeArchive(){
-    std::vector<uint8_t> tar;const std::string print=zpl();
+    std::vector<uint8_t> tar;const std::string print=zpl();const std::vector<uint8_t> png=makePng(464,480);
+    const std::string json=makeJson(print,png);
     addFile(tar,"58x60_standard.zpl",std::vector<uint8_t>(print.begin(),print.end()));
-    addFile(tar,"58x60_standard.png",makePng(464,480));
-    const std::string json=passport;
+    addFile(tar,"58x60_standard.png",png);
     addFile(tar,"58x60_standard.json",std::vector<uint8_t>(json.begin(),json.end()));
     tar.resize(tar.size()+1024,0);return tar;
 }
@@ -176,7 +196,7 @@ int main(){
     bad.clear();
     addFile(bad,"58x60_standard.png",makePng(464,480));
     addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(printText.begin(),printText.end()));
-    const std::string jsonText=passport;
+    const std::string jsonText=makeJson(printText,makePng(464,480));
     addFile(bad,"58x60_standard.json",std::vector<uint8_t>(jsonText.begin(),jsonText.end()));
     bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
@@ -202,7 +222,7 @@ int main(){
     bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
-    std::string mismatchedPassport=passport;
+    std::string mismatchedPassport=jsonText;
     const size_t idAt=mismatchedPassport.find("58x60_standard");
     assert(idAt!=std::string::npos);
     mismatchedPassport.replace(idAt,14,"other_template");
