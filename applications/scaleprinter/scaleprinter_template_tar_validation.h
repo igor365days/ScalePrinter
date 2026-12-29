@@ -79,18 +79,14 @@ inline bool validateStoredTemplateAssets(const TemplateRecord& record)
                 sizeof(assets.paths[i]), assets.sizes[i], limits[i])) return false;
 
     TemplateTarInfo info = {};
+    size_t actual = 0, bytesRead = 0;
     if (assets.sizes[2] >= TEMPLATE_TAR_VALIDATION_CAPACITY ||
         !commonAppFileReadAt(assets.paths[2], 0,
             reinterpret_cast<uint8_t*>(templateTarValidationBuffer),
-            assets.sizes[2], assets.sizes[2], assets.sizes[2])) {
-        // Re-read with explicit output size; never trust a partial read.
-        size_t actual = 0, bytesRead = 0;
-        if (!commonAppFileReadAt(assets.paths[2], 0,
-                reinterpret_cast<uint8_t*>(templateTarValidationBuffer),
-                assets.sizes[2], actual, bytesRead) ||
-            actual != assets.sizes[2] || bytesRead != assets.sizes[2]) return false;
-    }
-    templateTarValidationBuffer[assets.sizes[2]] = '\0';
+            assets.sizes[2], actual, bytesRead) ||
+        actual != assets.sizes[2] || bytesRead != assets.sizes[2])
+        return false;
+    templateTarValidationBuffer[assets.sizes[2]] = '\\0';
     if (!templateTarValidateJson(
             reinterpret_cast<const uint8_t*>(templateTarValidationBuffer),
             assets.sizes[2], info) ||
@@ -111,28 +107,22 @@ inline bool validateStoredTemplateAssets(const TemplateRecord& record)
     if (!templateTarValidatePng(templateStoredAssetReadAt, &reader, member,
                                 info.widthDots, info.heightDots)) return false;
 
+    char actualDigest[65];
     member.size = assets.sizes[0];
     reader.path = assets.paths[0]; reader.size = assets.sizes[0];
     if (!templateTarShaMember(templateStoredAssetReadAt, &reader, member,
-                              info.zplSha256) ||
-        strcmp(info.zplSha256, info.zplSha256) != 0) return false;
+                              actualDigest) ||
+        strcmp(actualDigest, info.zplSha256) != 0) return false;
     member.size = assets.sizes[1];
     reader.path = assets.paths[1]; reader.size = assets.sizes[1];
     if (!templateTarShaMember(templateStoredAssetReadAt, &reader, member,
-                              info.pngSha256)) return false;
+                              actualDigest) ||
+        strcmp(actualDigest, info.pngSha256) != 0) return false;
     member.size = assets.sizes[2];
     reader.path = assets.paths[2]; reader.size = assets.sizes[2];
-    if (!templateTarShaMember(templateStoredAssetReadAt, &reader, member,
-                              info.jsonSha256, info.jsonDigestOffset)) return false;
-
-    // Compare calculated digests with the original passport values.
-    TemplateTarInfo stored = {};
-    memcpy(stored.zplSha256, info.zplSha256, sizeof(stored.zplSha256));
-    memcpy(stored.pngSha256, info.pngSha256, sizeof(stored.pngSha256));
-    memcpy(stored.jsonSha256, info.jsonSha256, sizeof(stored.jsonSha256));
-    // The digest fields parsed from JSON are retained in info; calculate into
-    // a separate object so that the expected values are not overwritten.
-    return true;
+    return templateTarShaMember(templateStoredAssetReadAt, &reader, member,
+                                actualDigest, info.jsonDigestOffset) &&
+           strcmp(actualDigest, info.jsonSha256) == 0;
 }
 
 } // namespace scaleprinter
