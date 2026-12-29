@@ -126,6 +126,15 @@ int main(){
     assert(strcmp(info.displayName,"Standard")==0);
     assert(info.widthDots==464&&info.heightDots==480&&info.dpi==203);
 
+    std::string escapedPassport=passport;
+    const size_t displayAt=escapedPassport.find("\"Standard\"");
+    assert(displayAt!=std::string::npos);
+    escapedPassport.replace(displayAt,10,"\"\\u0422\\u0435\\u0441\\u0442\"");
+    TemplateTarInfo escapedInfo={};
+    assert(templateTarValidateJson(reinterpret_cast<const uint8_t*>(escapedPassport.data()),
+                                   escapedPassport.size(),escapedInfo));
+    assert(strcmp(escapedInfo.displayName,"Тест")==0);
+
     std::vector<uint8_t> bad=archive;bad[0]^=1;ArchiveReader badReader={&bad};
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
