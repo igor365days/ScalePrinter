@@ -616,11 +616,12 @@ static void testTemplateTarExportChunks()
     assert(memcmp(archive.data()+pngHeader+257,"ustar",5)==0);
     files["/templates.json"] =
         R"json([{"id":"portable_template","name":"Portable","description":"","width":58,"height":60,"file":"tpl00001.zpl","preview":"tpl00001.png","manifest":"tpl00001.json"}])json";
+    // The lightweight fixture above is intentionally not a valid TAR V1
+    // asset set. The ID-based export path must reject it rather than exporting
+    // files that merely exist and have plausible sizes.
     uint8_t firstChunk[512];size_t exportTotal=0,exportBytes=0;
-    assert(scaleprinter::templateTarExportChunkById("portable_template",0,
+    assert(!scaleprinter::templateTarExportChunkById("portable_template",0,
         firstChunk,sizeof(firstChunk),exportTotal,exportBytes));
-    assert(exportTotal==total&&exportBytes==512);
-    assert(memcmp(firstChunk,"portable_template.zpl",21)==0);
 }
 
 static void testInterruptedTemplateInstallRecovery()
