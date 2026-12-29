@@ -1010,7 +1010,7 @@ inline bool upsertTemplateRecord(const TemplateRecord& record,TemplateRecord& pr
     bool ok=true,firstKept=true,found=false;
     uint8_t keptCount=0;
     if(hasCatalog)ok=catalogWriteRange(TEMPLATE_CATALOG_PATH,0,arrayStart+1);
-    else ok=commonAppFileWrite(reinterpret_cast<const uint8_t*>("[",1))==1;
+    else ok=commonAppFileWrite(reinterpret_cast<const uint8_t*>("["),1)==1;
     CatalogFileCursor cursor={hasCatalog?arrayStart+1:0,sourceLength,0,0,{0},false};
     while(ok&&hasCatalog&&!cursor.failed){
         catalogCursorSkipWhitespace(cursor);uint8_t value=0;
