@@ -102,9 +102,9 @@ static std::string digestHex(const uint8_t* bytes,size_t length){
     return out;
 }
 static void replaceDigest(std::string& json,const char* key,const std::string& value){
-    const std::string marker=std::string("\\"")+key+"\\":\\""+std::string(64,'0')+"\\"";
+    const std::string marker=std::string("\"")+key+"\":\""+std::string(64,'0')+"\"";
     const size_t at=json.find(marker);assert(at!=std::string::npos);
-    json.replace(at,marker.size(),std::string("\\"")+key+"\\":\\""+value+"\\"");
+    json.replace(at,marker.size(),std::string("\"")+key+"\":\""+value+"\"");
 }
 static std::string makeJson(const std::string& print,const std::vector<uint8_t>& png){
     std::string json=passport;
@@ -165,8 +165,10 @@ int main(){
     std::vector<uint8_t> bad=archive;bad[0]^=1;ArchiveReader badReader={&bad};
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
-    const std::string invalidJson=std::string(passport).replace(
-        std::string(passport).find("\"version\":1"),11,"\"version\":2");
+    std::string invalidJson=passport;
+    const size_t versionAt=invalidJson.find("\"package_format_version\":1");
+    assert(versionAt!=std::string::npos);
+    invalidJson.replace(versionAt,25,"\"package_format_version\":2");
     bad.clear();
     const std::string print=zpl();
     addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(print.begin(),print.end()));
