@@ -146,3 +146,12 @@ The agreed target is a single installed template format: TAR V1 only. Current co
 7. In the next contract revision, separate package-format and project-schema versions, define fatal errors versus warnings, and specify SHA-256 member integrity. Preserve unknown JSON properties byte-for-byte.
 
 Treat this as agreed planning only. Before implementation, inspect the actual storage transaction and CT file APIs; add native fault-injection tests for interrupted add, replacement, deletion, registry commit and cleanup, then run both target integration builds. Do not claim physical printer acceptance without an HD600 test.
+
+
+## 3B. Final shared TAR V1 contract — next coordinated implementation
+
+The normative contract has now been finalized in both repositories on `feature/tar-v1-contract`:
+- ScalePrinter `docs/TEMPLATE_FORMAT.md`, commit `bf07ab97045d846239e7655d021d4164d7bda8ca`.
+- LabelEditor `docs/TEMPLATE_FORMAT.md`, commit `00416bc63e2240b55fc529bd075494a8145a296a`.
+
+Treat these two files as one shared specification. Current code in PR #28 and PR #1 was written against an earlier draft and is not yet compliant. Before merge or format acceptance, coordinate implementation so both sides use: separate package/project schema versions; SHA-256 for ZPL, PNG and JSON with the specified JSON self-digest masking; fatal-error/warning rules; TAR V1-only support; automatic registry updates; per-template startup completeness checks; explicit safe storage cleanup; and bounded recovery for power loss during add/replace/delete. ScalePrinter must remove standalone-ZPL compatibility. LabelEditor must emit and reopen only the final contract format. Re-run native tests and both CT target builds after code changes; physical HD600 acceptance remains separate.
