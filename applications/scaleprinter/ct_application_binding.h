@@ -289,49 +289,10 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             temporaryPath = scaleprinter::TEMPLATE_TAR_UPLOAD_PATH;
             targetPath = nullptr;
             backupPath = nullptr;
-        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES) && jsonFile) {
-            catalogUpload = true;
-            products = false;
-            temporaryPath = "/templates.tmp";
-            targetPath = "/templates.json";
-            backupPath = "/templates.bak";
-        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES)) {
-            const bool supportedAsset =
-                extension != nullptr &&
-                (strcasecmp(extension, ".zpl") == 0 ||
-                 strcasecmp(extension, ".png") == 0 ||
-                 strcasecmp(extension, ".jpg") == 0 ||
-                 strcasecmp(extension, ".jpeg") == 0 ||
-                 strcasecmp(extension, ".svg") == 0);
-            if (!supportedAsset) {
-                errorCode = 3;
-                return false;
-            }
-            if (!commonAppFileMakeDirectory("/templates")) {
-                errorCode = 4;
-                return false;
-            }
-            char canonicalFilename[64];
-            if (!scaleprinter::catalogCanonicalAssetName(
-                    request.filename, canonicalFilename, sizeof(canonicalFilename)) ||
-                !scaleprinter::catalogAssetNameValid(
-                    canonicalFilename, strcasecmp(extension, ".zpl") != 0)) {
-                errorCode = 3;
-                return false;
-            }
-            const size_t filenameLength = strlen(canonicalFilename);
-            if (filenameLength + 12 > sizeof(assetTargetPath)) {
-                errorCode = 3;
-                return false;
-            }
-            catalogUpload = false;
-            products = false;
-            temporaryPath = "/upload.tmp";
-            memcpy(assetTargetPath, "/templates/", 11);
-            memcpy(assetTargetPath + 11, canonicalFilename, filenameLength + 1);
-            targetPath = assetTargetPath;
-            backupPath = nullptr;
         } else {
+            // Installed templates are TAR V1 packages only. The controller
+            // never accepts standalone ZPL, loose preview assets or a
+            // user-supplied template registry.
             errorCode = 3;
             return false;
         }
