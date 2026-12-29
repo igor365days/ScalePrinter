@@ -1026,7 +1026,8 @@ inline bool upsertTemplateRecord(const TemplateRecord& record,TemplateRecord& pr
             else if(value=='{'||value=='['){if(depth>=sizeof(closings)){ok=false;break;}closings[depth++]=value=='{'?'}':']';}
             else if(value=='}'||value==']'){if(depth==0||closings[depth-1]!=value){ok=false;break;}--depth;}
         }while(depth!=0);
-        if(!ok)break;catalogObjectBuffer[objectLength]='\0';
+        if(!ok)break;
+        catalogObjectBuffer[objectLength]='\0';
         char currentId[SELECTION_ID_CAPACITY]={};
         if(!catalogObjectIdentifier(catalogObjectBuffer,currentId,sizeof(currentId))){ok=false;break;}
         if(strcmp(currentId,record.id)==0){
