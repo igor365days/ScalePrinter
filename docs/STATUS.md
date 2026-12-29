@@ -54,28 +54,41 @@ Updated: 2026-12-29. GitHub is authoritative. This document describes the curren
 
 ## Label template TAR V1 transition — active implementation
 
-The shared versioned contract is normative in docs/TEMPLATE_FORMAT.md and is aligned with igor365days/LabelEditor/docs/TEMPLATE_FORMAT.md.
+The normative shared contract is identical in both repositories:
+- `docs/TEMPLATE_FORMAT.md` in ScalePrinter and LabelEditor.
+- Contract identifier: `label-template-tar`, package format V1.
+- ScalePrinter owns import, validation for use, installation, storage, catalog, print and reverse TAR export. LabelEditor owns project authoring and package generation.
 
-- Agreed contract: one ustar archive with exactly <name>.zpl, <name>.png, <name>.json at archive root. templates.json remains a separate ScalePrinter-owned catalog at the existing /templates.json path.
-- JSON passport separates metadata, the exact FN1–FN6 field descriptions, and editor.objects; it carries physical dimensions, DPI and dot dimensions. The editor layout is the recovery/editing source; PNG is preview-only.
-- One ZPL member contains PRODUCT_NAME.ZPL (FN1) and WORKING.ZPL (FN2–FN6 plus graphics). The existing HPRT HD600 transport, TCP 9100, three-session exchange, form transfer order and print command remain unchanged.
-- New TAR installs validate archive structure, names, checksums, sizes, padding, JSON/UTF-8, PNG structure/CRCs/dimensions and ZPL form/field ownership. TAR and assets are streamed with bounded buffers. Firmware validates PNG container/CRCs but does not inflate IDAT; LabelEditor CI verifies the actual canvas PNG by CRC and zlib decompression.
-- Installation stages three assets, records a recovery journal, atomically upserts the existing catalog by stable metadata.name, and cleans old assets only after commit and only when unreferenced. Interrupted installs are reconciled at startup.
-- Existing legacy catalog entries and their ZPL assets remain usable. No automatic migration is performed. The legacy standalone-ZPL builder is marked as compatibility-only.
-- Installed TAR V1 templates can be exported from the catalog UI and reopened in LabelEditor. Legacy records without a passport are not offered as TAR exports.
-- TemplateRecord remains the single catalog model; it gained an optional manifest asset field. Existing /templates.json path and old record compatibility are retained.
+### Implemented
 
-**Active source branches / review state (2026-12-29):**
-- ScalePrinter PR #28, branch feature/tar-v1-contract, based on main SHA 83eb2032fd63274cd1ca3a8b15fc820482ea9a68; implementation source SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a.
-- LabelEditor PR #1, branch feature/tar-v1-contract, based on LabelEditor main SHA e9022774b6dacd7e5fdd6d7fa787be1a82d15c55; implementation SHA 6d6b3fa52f2dd95f013bdaa8f78e92a0f4750858.
-- CT was not changed; live CT main remains 8d0995d7108277168d22055625404622bf6c6536.
+- One POSIX ustar archive with exactly three root members in canonical order: `<name>.zpl`, `<name>.png`, `<name>.json`.
+- JSON uses independent `package_format_version` and `project_schema_version`, metadata, mm/DPI/dot geometry, FN1–FN6, full ordered editor objects, and integrity SHA-256 values for ZPL, PNG and JSON (including the 64-zero JSON self-digest rule).
+- ScalePrinter validates package version 1 as mandatory. It accepts positive project schema versions independently and records the value; a newer editor schema is not a reason to reject a valid controller-printable package.
+- TAR parsing, PNG CRC/dimension checks, JSON/UTF-8/field/object validation, ZPL form/FN ownership and all three SHA-256 digests use bounded reads and fixed buffers.
+- Original ZPL, PNG and JSON member bytes are stored unchanged. Unknown JSON properties are skipped for validation and preserved in the original JSON file.
+- Installation stages the three assets, records a recovery journal, updates the existing `/templates.json` catalog, supports same-ID replacement and has startup recovery. TAR export streams the three stored member files and rebuilds the archive.
+- `TemplateRecord` remains the single catalog model; the existing catalog path and old record compatibility remain.
+- Existing HPRT HD600 print transport, TCP 9100 and three-session print sequence are unchanged.
 
-**Automated validation:**
-- ScalePrinter native suite: PASS on exact SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250051. Includes TAR parser negatives, JSON passport validation, catalog upsert, streamed TAR export, install/export round-trip, replacement and catalog-commit rollback, and interrupted-install recovery.
-- LabelEditor tests: PASS on exact SHA 6d6b3fa52f2dd95f013bdaa8f78e92a0f4750858, run #52463877864. Includes TAR generation/restore, passport checks, ZPL form semantics, and a real Chromium canvas PNG test with CRC validation and IDAT decompression.
-- CT + APPLICATION integration build PASS on exact application source SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250058: Classic ESP32 PASS, ESP32-C3 PASS, verified two-target package step PASS. Later branch commits are documentation-only. The latest PR-head documentation rerun is separate.
-- No TAR V1 printer hardware acceptance has been performed yet. A successful build does not verify label output; test the exported/installed template on the HPRT HD600 before treating the new template format as physically accepted.
-- No user-facing firmware delivery package or release was issued for this feature branch; CI validation artifacts are not a release.
+### Still outstanding
+
+- Remove legacy standalone-ZPL installation/compatibility so TAR V1 becomes the only installed template format.
+- Verify every registered template's complete ZPL/PNG/JSON set and identity at ESP32 startup.
+- Add explicit safe full-storage cleanup of orphaned/temporary/obsolete files.
+- Complete fault-injection/power-loss coverage for add, replacement, deletion and registry writes.
+- Re-run CT integration builds for Classic ESP32 and ESP32-C3 on the final PR head.
+- Physical HPRT HD600 output verification remains outstanding.
+
+### Active branches and validation
+
+- ScalePrinter PR #28: `feature/tar-v1-contract`, current source SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
+- LabelEditor PR #1: `feature/tar-v1-contract`, current head `4ae4906654334a179bfcd8692494b0b4609f776e`, based on LabelEditor main `e9022774b6dacd7e5fdd6d7fa787be1a82d15c55`.
+- CT was not changed; CT main remains `8d0995d7108277168d22055625404622bf6c6536`.
+- ScalePrinter native tests PASS on exact SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c`, run #52486451237. Includes SHA-256 known vector, member integrity, JSON self-digest, future project-schema acceptance, tamper rejection, installation/replacement/rollback and streamed export/revalidation.
+- LabelEditor tests PASS on exact SHA `4ae4906654334a179bfcd8692494b0b4609f776e`, run #52485552731. Includes exact ZPL reference comparison, TAR creation/reopen, JSON integrity, unknown-property preservation and Chromium canvas PNG validation.
+- LabelEditor CI produced sample artifact #18128344201: `58x60_standard.tar`, 42,496 bytes. The archive was independently inspected: exactly three root members, 58×60 mm, 203 DPI, 464×480 dots, eight editor objects, FN1–FN6 and all three SHA-256 values verified.
+- Earlier CT integration builds PASS on application SHA `21e296e6b4ee427d814ed4fa2822f31d32fc7c9a`, run #52463250058: Classic ESP32 and ESP32-C3. This predates the latest parser/SHA changes and must be rerun.
+- No firmware delivery package or physical printer acceptance has been issued for this feature.
 
 ## Architecture boundary
 
@@ -118,23 +131,8 @@ Verified against GitHub on 2026-12-28:
 Live GitHub check on 2026-12-29: main HEAD is 83eb2032fd63274cd1ca3a8b15fc820482ea9a68. feature/tar-v1-contract is based directly on this main and is under PR #28; do not merge it until both target builds and review are complete. develop is 35 commits ahead, 0 behind, and remains content-synchronized with main; it is not the authoritative starting branch. The branch inventory records the active TAR V1 branch and PR. Branch cleanup is not complete: no remote branch deletions have been performed.
 
 
-## Agreed follow-up plan — TAR V1 only and storage integrity (not yet implemented)
+## Remaining TAR V1 work
 
-The user has agreed to simplify the final template system to one installed format: TAR V1 only. The active PR #28 still retains legacy standalone-ZPL compatibility; removal is a follow-up task, not completed behavior.
+The final shared contract is normative and synchronized byte-for-byte in both repositories. It includes separate package/project versions, SHA-256 for all three members, JSON self-digest masking, fatal package incompatibility versus forward-compatible project-schema handling, preservation of original member bytes, and safe storage/recovery requirements.
 
-Planned behavior:
-- /templates.json remains the only ScalePrinter-owned template registry. It is maintained automatically during install, same-ID replacement and removal; no manual user action is required.
-- At every ESP32 power-on/restart, check each registered template as a complete three-file set: matching .zpl, .png and .json, with matching technical identity and applicable integrity/compatibility checks. An incomplete/damaged set is not offered for use; healthy templates remain available.
-- Add an explicit full-storage cleanup operation. It retains only complete valid TAR V1 sets represented in the registry and removes orphaned/temporary/obsolete files. Startup checks are non-destructive; if the registry is unreadable or cannot be safely updated, cleanup must not delete assets.
-- Keep power-loss handling simple: stage and verify all new files, safely commit the registry, then remove obsolete files. For deletion, commit registry removal before deleting assets. Protect registry writes against interruption. Reuse the existing recovery transaction and CT APIs rather than adding a complex state machine.
-- Preserve all three original member byte streams. ScalePrinter validates only; it never repairs or regenerates ZPL, PNG or JSON.
-- Next contract revision: separate package-format and project-schema versions, classify fatal errors versus warnings, and define SHA-256 integrity verification for package members. Unknown JSON properties remain byte-for-byte preserved.
-
-This is a roadmap, not implemented functionality. Implementation must include native tests for power loss/restart during add, replacement, deletion, registry update and cleanup, plus both CT target builds. Physical printer acceptance remains separate.
-
-
-## Shared TAR V1 contract — final coordinated specification
-
-On 2026-12-29 the shared contract was finalized in both repositories on their active feature branches. The final contract now defines independent `package_format_version` and `project_schema_version`, SHA-256 for all three members (including the JSON self-digest masking rule), fatal errors versus warnings, TAR V1-only installed-template policy, automatic `/templates.json` maintenance, startup completeness checks, explicit non-destructive-unless-committed full cleanup, and bounded power-loss recovery. ScalePrinter contract commit: `bf07ab97045d846239e7655d021d4164d7bda8ca`; matching LabelEditor contract commit: `00416bc63e2240b55fc529bd075494a8145a296a`.
-
-**Important implementation boundary:** current PR #28 code predates this final contract and still retains standalone-ZPL compatibility. The current LabelEditor code in PR #1 also predates the final JSON version/hash requirements. Neither implementation is yet compliant with the final contract. The next coordinated implementation must update both sides against these exact contract documents before merging or accepting the format. No firmware or physical printer acceptance is implied.
+The implementation has now completed package/schema/hash validation and native install/export tests. The remaining items are listed in the active TAR V1 section above. Do not describe the format as fully accepted until the remaining native fault-injection tests, both CT target builds and physical HPRT HD600 verification are complete.
