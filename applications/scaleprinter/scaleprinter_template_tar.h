@@ -599,12 +599,22 @@ inline bool templateTarValidateZpl(TemplateTarReadAt readAt, void* context,
     }
     const char* fn1Working=strstr(working,"^FN1");
     if(fn1Working!=nullptr&&fn1Working<workingEnd)return false;
+    const char* productHeader=templateTarValidationBuffer;
+    const char* workingHeader=strstr(productEnd+3,"^XA");
+    if(workingHeader==nullptr||workingHeader>=working)return false;
+    char* productHeaderEnd=const_cast<char*>(product);
+    char* workingHeaderEnd=const_cast<char*>(working);
+    const char savedProductHeaderEnd=*productHeaderEnd;
+    const char savedWorkingHeaderEnd=*workingHeaderEnd;
+    *productHeaderEnd='\\0';*workingHeaderEnd='\\0';
     char pw[16],ll[16];
     snprintf(pw,sizeof(pw),"^PW%u",static_cast<unsigned>(info.widthDots));
     snprintf(ll,sizeof(ll),"^LL%u",static_cast<unsigned>(info.heightDots));
-    return strstr(product,"^CI33")&&strstr(working,"^CI33")&&
-           strstr(product,pw)&&strstr(working,pw)&&
-           strstr(product,ll)&&strstr(working,ll);
+    const bool headersValid=strstr(productHeader,"^CI33")&&strstr(productHeader,pw)&&
+        strstr(productHeader,ll)&&strstr(workingHeader,"^CI33")&&
+        strstr(workingHeader,pw)&&strstr(workingHeader,ll);
+    *productHeaderEnd=savedProductHeaderEnd;*workingHeaderEnd=savedWorkingHeaderEnd;
+    return headersValid;
 }
 
 inline bool templateTarValidate(TemplateTarReadAt readAt, void* context,
