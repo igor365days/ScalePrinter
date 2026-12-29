@@ -83,4 +83,4 @@ These are implementation/resource limits, not restrictions on the JSON geometry 
 
 ## Implementation status
 
-The shared contract is normative. ScalePrinter implementation is under PR #28. Native tests pass on implementation SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a; exact-branch CT builds and physical HPRT HD600 validation remain pending. Do not infer firmware behavior solely from this document.
+The shared contract is normative. ScalePrinter implementation is under PR #28. Native tests pass on implementation SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a; CT integration builds pass for Classic ESP32 and ESP32-C3 on implementation SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a (run #52463250058); physical HPRT HD600 validation remains pending. Do not infer firmware behavior solely from this document.
