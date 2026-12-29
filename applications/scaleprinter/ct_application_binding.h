@@ -925,7 +925,6 @@ inline void appCatalogPage(bool products)
     html += "</h1><p class='page-intro'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.select_hint")); html += "</p>";
     html += "<section class='profile-card'><div class='profile-title'>";
     html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload_title" : "scaleprinter.template.upload_title"));
-    if (!products) { html += "<p><a class='button' href='/templates/builder'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.create")); html += "</a></p>"; }
     html += "</div><p class='profile-meta'>";
     html += products
         ? commonLocalizationTranslate("scaleprinter.product.upload_help")
@@ -1040,113 +1039,6 @@ inline void appSettingsPage()
     html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.templates")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.templates_help")); html += "</p><a class='button' href='/templates'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.templates_action")); html += "</a></section>";
     html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.profiles")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.profiles_help")); html += "</p><a class='button' href='/scale-profiles'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.profiles_action")); html += "</a></section>";
     html += "<p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
-    htmlFooterStream(html);
-    html.finish();
-}
-
-inline void appTemplateBuilderPage()
-{
-    beginHtmlStreamResponse();
-    HtmlStreamWriter html;
-    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.template.builder.title"));
-    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.title")); html += "</h1>";
-    html += "<p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.intro")); html += "</p>";
-    html += "<section class='profile-card'><label for='builder-files'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.files")); html += "</label><input id='builder-files' type='file' accept='.zpl' multiple><p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.limit")); html += "</p></section>";
-    html += "<div style='overflow-x:auto'><table id='builder-table'><thead><tr><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.file")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.id")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.name")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.width")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.height")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.description")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.preview")); html += "</th><th></th></tr></thead><tbody></tbody></table></div>";
-    html += "<p><button id='builder-json' type='button'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.generate_json")); html += "</button> <button id='builder-upload' type='button' disabled>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.upload")); html += "</button></p>";
-    html += "<textarea id='builder-output' rows='12' style='width:100%;font-family:monospace' readonly placeholder='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.output_placeholder")); html += "'></textarea>";
-    html += "<div id='builder-status' class='info' aria-live='polite'></div><p><a class='button' href='/templates'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back_templates")); html += "</a></p>";
-    html += "<style>#builder-table{width:100%;border-collapse:collapse}#builder-table th,#builder-table td{padding:6px;border-bottom:1px solid #d8dee8;text-align:left}#builder-table input{min-width:85px;max-width:150px}#builder-table .file-name{overflow-wrap:anywhere;min-width:120px}</style>";
-    html += R"HTML(<script>
-(function(){
- const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};
- const input=document.getElementById('builder-files'),body=document.querySelector('#builder-table tbody');
- const output=document.getElementById('builder-output'),status=document.getElementById('builder-status');
- const make=document.getElementById('builder-json'),upload=document.getElementById('builder-upload'),rows=[];
- function field(value,type){const td=document.createElement('td'),el=document.createElement('input');el.type=type||'text';el.value=value||'';td.append(el);return {td,el};}
- function addRow(file){
-  if(rows.length>=10){status.textContent=tr('builder.max_templates');return;}
-  if(!file.name.toLowerCase().endsWith('.zpl')){status.textContent=tr('builder.invalid_zpl',{file:file.name});return;}
-  if(rows.some(r=>r.file.name.toLowerCase()===file.name.toLowerCase())){status.textContent=tr('builder.duplicate_file',{file:file.name});return;}
-  const tr=document.createElement('tr'),base=file.name.replace(/\.zpl$/i,'');
-  const fileTd=document.createElement('td');fileTd.className='file-name';fileTd.textContent=file.name;tr.append(fileTd);
-  const id=field('tpl_'+Date.now().toString(36)+'_'+(rows.length+1));tr.append(id.td);
-  const name=field(base);tr.append(name.td);
-  const width=field('','number');width.el.min='1';width.el.max='999';width.el.placeholder='58';tr.append(width.td);
-  const height=field('','number');height.el.min='1';height.el.max='999';height.el.placeholder='60';tr.append(height.td);
-  const description=field('');tr.append(description.td);
-  const previewTd=document.createElement('td'),preview=document.createElement('input');preview.type='file';preview.accept='.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml';previewTd.append(preview);tr.append(previewTd);
-  const actionTd=document.createElement('td'),remove=document.createElement('button');remove.type='button';remove.textContent=tr('builder.remove');actionTd.append(remove);tr.append(actionTd);
-  const row={file,id:id.el,name:name.el,width:width.el,height:height.el,description:description.el,preview,previewFile:null,previewBusy:false,tr};
-  preview.addEventListener('change',async()=>{
-   const selected=preview.files[0];row.previewFile=null;output.value='';upload.disabled=true;
-   if(!selected){status.textContent='';return;}
-   row.previewBusy=true;make.disabled=true;status.textContent=tr('builder.preview_prepare',{file:selected.name});
-   try{
-    if(/\.svg$/i.test(selected.name)){
-     if(selected.size>32768)throw Error(tr('builder.preview_svg_limit'));
-     row.previewFile=selected;
-    }else{
-     const bitmap=await createImageBitmap(selected);
-     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-     if(!ctx)throw Error(tr('builder.preview_prepare_failed'));
-     let scale=Math.min(1,320/Math.max(bitmap.width,bitmap.height)),quality=0.72,blob=null;
-     for(let attempt=0;attempt<8;attempt++){
-      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-      blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
-      if(blob&&blob.size<=32768)break;
-      if(quality>0.48)quality-=0.1;else{scale*=0.8;quality=0.68;}
-      blob=null;
-     }
-     bitmap.close();
-     if(!blob||blob.size>32768)throw Error(tr('builder.preview_reduce_failed'));
-     const jpgName=selected.name.replace(/\.(png|jpe?g)$/i,'.jpg');
-     row.previewFile=new File([blob],jpgName,{type:'image/jpeg'});
-    }
-    status.textContent=tr('builder.preview_ready',{file:row.previewFile.name,bytes:row.previewFile.size});
-   }catch(e){row.previewFile=null;status.textContent=e.message;}
-   finally{row.previewBusy=false;make.disabled=false;}
-  });
-  remove.addEventListener('click',()=>{const i=rows.indexOf(row);if(i>=0)rows.splice(i,1);tr.remove();output.value='';upload.disabled=true;});
-  rows.push(row);body.append(tr);output.value='';upload.disabled=true;
- }
- input.addEventListener('change',()=>{Array.from(input.files||[]).forEach(addRow);input.value='';});
- function build(){
-  if(!rows.length)throw Error(tr('builder.add_files_first'));
-  const ids=new Set(),templates=[];
-  for(const r of rows){
-   const id=r.id.value.trim(),name=r.name.value.trim(),w=Number(r.width.value),h=Number(r.height.value);
-   if(!id||id.length>=64)throw Error(tr('builder.id_length'));
-   if(ids.has(id))throw Error(tr('builder.ids_unique',{id:id}));ids.add(id);
-   if(!name||name.length>=256)throw Error(tr('builder.name_length'));
-   if(!Number.isInteger(w)||w<1||w>999||!Number.isInteger(h)||h<1||h>999)throw Error(tr('builder.dimensions',{name:name}));
-   if(r.previewBusy)throw Error(tr('builder.preview_wait'));
-   const p=r.previewFile;
-   templates.push({id,name,description:r.description.value,width:w,height:h,file:r.file.name,preview:p?p.name:''});
-  }
-  return {templates};
- }
- make.addEventListener('click',()=>{try{output.value=JSON.stringify(build(),null,2);upload.disabled=false;status.textContent=tr('builder.json_ready');}catch(e){output.value='';upload.disabled=true;status.textContent=e.message;}});
- async function send(file){
-  const data=new FormData();data.append('file',file,file.name);
-  const response=await fetch('/application/templates-upload?size='+file.size,{method:'POST',body:data,cache:'no-store'});
-  let result={};try{result=await response.json();}catch(_){}
-  if(!response.ok||!result.ok){const stage=Number(result.stage||0),detail=Number(result.detail||0);const reason=(stage===4?({17:tr('catalog.upload_stage.write_no_file'),18:tr('catalog.upload_stage.size_exceeded'),19:tr('catalog.upload_stage.short_write')}[detail]||tr('catalog.upload_stage.write_failed',{code:detail})):({41:tr('catalog.upload_stage.invalid_start'),42:tr('catalog.upload_stage.json_expected'),43:tr('catalog.upload_stage.unsupported_type'),44:tr('catalog.upload_stage.folder_failed'),46:tr('catalog.upload_stage.temp_failed')}[detail]))||tr('catalog.upload_stage.unknown',{stage:stage,detail:detail});throw Error(tr('catalog.upload_error',{file:file.name,status:response.status,reason:reason}));}
- }
- upload.addEventListener('click',async()=>{
-  try{
-   const catalog=build();output.value=JSON.stringify(catalog,null,2);
-   upload.disabled=true;make.disabled=true;
-   const json=new Blob([output.value],{type:'application/json'}),jsonFile=new File([json],'templates.json',{type:'application/json'});
-   const assets=[];rows.forEach(r=>{assets.push(r.file);if(r.previewFile)assets.push(r.previewFile);});
-   const files=[jsonFile,...assets];
-   for(let i=0;i<files.length;i++){status.textContent=tr('builder.uploading',{index:i+1,total:files.length,file:files[i].name});await send(files[i]);}
-   status.textContent=tr('builder.upload_sent');location.href='/templates';
-  }catch(e){status.textContent=e.message;upload.disabled=false;make.disabled=false;}
- });
-})();
-</script>)HTML";
     htmlFooterStream(html);
     html.finish();
 }
@@ -1326,7 +1218,6 @@ static void handleScalePrinterProductsPage() { appCatalogPage(true); }
 static void handleScalePrinterTemplatesPage() { appCatalogPage(false); }
 static void handleScalePrinterProfilesPage() { appScaleProfilesPage(); }
 static void handleScalePrinterSettingsPage() { appSettingsPage(); }
-static void handleScalePrinterTemplateBuilderPage() { appTemplateBuilderPage(); }
 
 static void handleScalePrinterWeightStatus()
 {
@@ -1747,7 +1638,6 @@ inline void appRegisterWebRoutes()
     commonWebRegisterRoute("/scale-profiles", CommonWebMethod::GET, handleScalePrinterProfilesPage);
     commonWebRegisterRoute("/templates", CommonWebMethod::GET, handleScalePrinterTemplatesPage);
     commonWebRegisterRoute("/application/settings", CommonWebMethod::GET, handleScalePrinterSettingsPage);
-    commonWebRegisterRoute("/templates/builder", CommonWebMethod::GET, handleScalePrinterTemplateBuilderPage);
     commonWebRegisterRoute("/application/weight-status", CommonWebMethod::GET, handleScalePrinterWeightStatus);
     commonWebRegisterRoute("/application/catalog-item", CommonWebMethod::GET, handleScalePrinterCatalogItem);
     commonWebRegisterRoute("/application/preview", CommonWebMethod::GET, handleScalePrinterPreview);
