@@ -645,7 +645,7 @@ inline bool catalogObjectAssetFields(char* object, char* file, size_t fileCapaci
     catalogMemorySkipWhitespace(p);
     if (*p++ != '{') return false;
     bool haveFile = false;
-    if(manifest&&manifestCapacity)manifest[0]='\\0';
+    if(manifest&&manifestCapacity)manifest[0]='\0';
     while (*p) {
         catalogMemorySkipWhitespace(p);
         if (*p == '}') break;
