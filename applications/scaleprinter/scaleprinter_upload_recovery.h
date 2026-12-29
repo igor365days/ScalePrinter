@@ -1,6 +1,6 @@
 #pragma once
 
-#include "scaleprinter_catalog_repository.h"
+#include "scaleprinter_template_tar_storage.h"
 
 // Recover the last committed catalogs before discarding abandoned upload data.
 // These paths are fixed APPLICATION-owned names; cleanup is bounded and does
