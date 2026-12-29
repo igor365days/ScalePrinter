@@ -73,9 +73,9 @@ The shared versioned contract is normative in docs/TEMPLATE_FORMAT.md and is ali
 **Automated validation:**
 - ScalePrinter native suite: PASS on exact SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250051. Includes TAR parser negatives, JSON passport validation, catalog upsert, streamed TAR export, install/export round-trip, replacement and catalog-commit rollback, and interrupted-install recovery.
 - LabelEditor tests: PASS on exact SHA 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac, run #52463391636. Includes TAR generation/restore, passport checks, PNG signature/dimensions and ZPL form semantics.
-- CT + APPLICATION integration builds for Classic ESP32 and ESP32-C3 are pending on exact PR head 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a; do not report firmware compile PASS until both exact-SHA jobs finish.
+- CT + APPLICATION integration build PASS on exact application source SHA 21e296e6b4ee427d814ed4fa2822f31d32fc7c9a, run #52463250058: Classic ESP32 PASS, ESP32-C3 PASS, verified two-target package step PASS. Later branch commits are documentation-only. The latest PR-head documentation rerun is separate.
 - No TAR V1 printer hardware acceptance has been performed yet. A successful build does not verify label output; test the exported/installed template on the HPRT HD600 before treating the new template format as physically accepted.
-- No firmware delivery package or release was created for this feature branch.
+- No user-facing firmware delivery package or release was issued for this feature branch; CI validation artifacts are not a release.
 
 ## Architecture boundary
 
