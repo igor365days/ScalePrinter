@@ -1171,6 +1171,36 @@
       "en": "No file selected",
       "uk": "Файл не вибрано",
       "ru": "Файл не выбран"
+    },
+    "scaleprinter.template.file_size": {
+      "en": "Selected TAR size: {size}",
+      "uk": "Розмір вибраного TAR: {size}",
+      "ru": "Размер выбранного TAR: {size}"
+    },
+    "scaleprinter.template.free_space": {
+      "en": "Free flash space: {size}",
+      "uk": "Вільне місце у Flash: {size}",
+      "ru": "Свободное место во Flash: {size}"
+    },
+    "scaleprinter.template.capacity_ok": {
+      "en": "Estimated space requirement: {size}. Sufficient space appears available.",
+      "uk": "Орієнтовна потреба: {size}. Вільного місця попередньо достатньо.",
+      "ru": "Ориентировочная потребность: {size}. Свободного места предварительно достаточно."
+    },
+    "scaleprinter.template.capacity_low": {
+      "en": "Estimated space requirement: {size}. Not enough free space.",
+      "uk": "Орієнтовна потреба: {size}. Недостатньо вільного місця.",
+      "ru": "Ориентировочная потребность: {size}. Недостаточно свободного места."
+    },
+    "scaleprinter.template.capacity_checking": {
+      "en": "Available space will be checked by the controller.",
+      "uk": "Доступне місце буде перевірено контролером.",
+      "ru": "Доступное место будет проверено контроллером."
+    },
+    "scaleprinter.template.capacity_unavailable": {
+      "en": "Free space: unavailable",
+      "uk": "Вільне місце: недоступне",
+      "ru": "Свободное место: недоступно"
     }
   }
 }
