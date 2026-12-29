@@ -147,5 +147,44 @@ int main(){
     assert(fn!=std::string::npos);
     bad[fn+3]='9';badReader.bytes=&bad;
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+
+    // Non-zero TAR data padding is rejected.
+    bad=archive;
+    const size_t zplSize=zpl().size();
+    assert(zplSize<512);
+    bad[512+zplSize]=1;badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+
+    // Reordered, nested, missing, extra and truncated members are rejected.
+    bad.clear();
+    addFile(bad,"58x60_standard.png",makePng(464,480));
+    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(zpl().begin(),zpl().end()));
+    const std::string jsonText=passport;
+    addFile(bad,"58x60_standard.json",std::vector<uint8_t>(jsonText.begin(),jsonText.end()));
+    bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+
+    bad.clear();
+    addFile(bad,"folder/58x60_standard.zpl",std::vector<uint8_t>(zpl().begin(),zpl().end()));
+    addFile(bad,"58x60_standard.png",makePng(464,480));
+    addFile(bad,"58x60_standard.json",std::vector<uint8_t>(jsonText.begin(),jsonText.end()));
+    bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+
+    bad.clear();
+    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(zpl().begin(),zpl().end()));
+    addFile(bad,"58x60_standard.png",makePng(464,480));
+    bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+
+    bad=archive;bad.pop_back();badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
+
+    bad.clear();
+    addFile(bad,"58x60_standard.zpl",std::vector<uint8_t>(zpl().begin(),zpl().end()));
+    addFile(bad,"58x60_standard.png",makePng(463,480));
+    addFile(bad,"58x60_standard.json",std::vector<uint8_t>(jsonText.begin(),jsonText.end()));
+    bad.resize(bad.size()+1024,0);badReader.bytes=&bad;
+    assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
     return 0;
 }
