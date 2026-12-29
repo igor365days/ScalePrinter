@@ -651,7 +651,7 @@ static void testCleanupInvalidRegisteredTemplates()
     assert(files.count("/templates/tpl00001.zpl") == 1);
 
     assert(scaleprinter::cleanupInvalidRegisteredTemplates());
-    assert(files["/templates.json"].find("\\\"id\\\":\\\"damaged\\\"") == std::string::npos);
+    assert(files["/templates.json"].find("\"id\":\"damaged\"") == std::string::npos);
     assert(files.count("/templates/bad.zpl") == 0);
     assert(files.count("/templates/bad.png") == 0);
     assert(files.count("/templates/bad.json") == 0);
