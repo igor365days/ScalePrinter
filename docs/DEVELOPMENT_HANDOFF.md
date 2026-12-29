@@ -43,7 +43,7 @@ The final shared contract is `docs/TEMPLATE_FORMAT.md` in both repositories. The
 ### Current implementation
 
 - LabelEditor PR #1, branch `feature/tar-v1-contract`, head `4ae4906654334a179bfcd8692494b0b4609f776e`.
-- ScalePrinter PR #28, branch `feature/tar-v1-contract`, source SHA `a7214629bfbcbc84fc0e61824b6f624283ce7901`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
+- ScalePrinter PR #28, branch `feature/tar-v1-contract`, source SHA `9d535dddf5760a7e3aca12ec345895904b963f05`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
 - CT PR #52 was merged to CT main as `424992997021c469abf6f277c0cf611f86375e79`; ScalePrinter's integration workflow pins this exact CT SHA. The API provides bounded directory-entry lookup; LittleFS ownership remains in CT.
 
 LabelEditor now emits and reopens the final package schema:
@@ -68,13 +68,14 @@ ScalePrinter now:
 - ScalePrinter native tests run #52497210938: PASS on SHA `dc762ba003f1a7214f8933c47a45306fff11f7cb`. Includes TAR V1 coverage, unsafe-cleanup regression and boot-order checks for install-journal/catalog-backup recovery.
 - CT + APPLICATION integration run #52486610945 PASS on application commit `557dc51967d74d4cedb2674ace28255a571fd863` and CT `8d0995d7108277168d22055625404622bf6c6536`: Classic ESP32, ESP32-C3 and complete two-target package all PASS. Artifact #18130680832 contains the verified delivery. The application commit includes parser/SHA source SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c` plus documentation-only changes.
 
-### Remaining work before merge/acceptance
+### Current verification and remaining work
 
-1. Complete startup validation of every registered template's full ZPL/PNG/JSON set and identity; invalid records must remain unavailable without destructive repair.
-2. Implement selective safe cleanup of orphaned/temporary/obsolete files. The old full-directory clear action was removed because it deleted valid templates. Cleanup must commit a corrected registry before deleting assets. CT's current public file API has no selective directory enumeration, so this requires a generic CT API addition or another supported mechanism.
-4. Complete fault-injection coverage for power loss during add, replacement, deletion and registry writes.
-5. Re-run CT integration builds for Classic ESP32 and ESP32-C3 on the final PR head.
-5. Physically verify output on HPRT HD600. CI and native tests do not establish printer output correctness.
+- Startup validation, per-template isolation, selection/list/print/export guards and selective orphan cleanup are implemented.
+- Exact PR head `9d535dddf5760a7e3aca12ec345895904b963f05`: native run #52505363576 PASS; integration run #52505363555 PASS on Classic ESP32 and ESP32-C3; complete two-target package PASS (artifact #18138920439).
+- CT directory-entry API is merged in CT main at `424992997021c469abf6f277c0cf611f86375e79`; it is not pending.
+- Remaining: power-loss/fault-injection coverage; extend cleanup to prune invalid registered records only after a safe corrected-registry commit; physical HPRT HD600 end-to-end workflow verification.
+
+CI establishes compile and package integrity, not physical printer output.
 
 Do not change the established printer transport, TCP 9100, three-session sequence, form transfer order, encoding or FN mapping while finishing TAR storage work.
 ## 4. Architecture — mandatory boundary
@@ -150,6 +151,4 @@ The v0.1.0 firmware has passed CI and user physical acceptance. Its build source
 
 ## TAR V1 completion boundary
 
-The package-format and SHA-256 implementation is present and native-tested. Legacy standalone-ZPL upload and builder UI/route have been removed. The unsafe full-storage clear action was removed in commit `48f74e510d699946f947acd8d1836d6ccc1185c7`; native regression coverage passed on `56b16c1540f13c5ccb8297c5a7a1b2da79e46eeb`. Remaining work: validate complete registered template sets at startup, implement selective safe cleanup (requires a suitable CT file-enumeration API), finish power-loss fault injection, complete integration run #52497210887 on the current exact head (both target builds and package result pending), and physically verify HPRT HD600 output.
-
-The final shared contract remains normative and identical in both repositories. Do not merge either PR or call TAR V1 physically accepted until the applicable checks are complete.
+TAR V1 implementation passes exact-head native tests and integrated firmware builds/package for both supported targets. Startup asset validation, use-time validation and orphan cleanup are present. Remaining gaps: fault-injection/power-loss coverage; cleanup pruning of invalid registered entries with registry-first safety; and physical HPRT HD600 end-to-end acceptance. The full-storage clear action remains unavailable. The shared contract is normative and synchronized. Do not merge either PR or call TAR V1 physically accepted until the remaining checks are complete.
