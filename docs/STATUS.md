@@ -116,3 +116,18 @@ Verified against GitHub on 2026-12-28:
 - Earlier fixed ahead counts, old branch-tip SHAs, and the isolated `21f570a...` note are historical only. Use the live GitHub compare, not copied counts, to establish the current relationship.
 
 Live GitHub check on 2026-12-29: main HEAD is 83eb2032fd63274cd1ca3a8b15fc820482ea9a68. feature/tar-v1-contract is based directly on this main and is under PR #28; do not merge it until both target builds and review are complete. develop is 35 commits ahead, 0 behind, and remains content-synchronized with main; it is not the authoritative starting branch. The branch inventory records the active TAR V1 branch and PR. Branch cleanup is not complete: no remote branch deletions have been performed.
+
+
+## Agreed follow-up plan — TAR V1 only and storage integrity (not yet implemented)
+
+The user has agreed to simplify the final template system to one installed format: TAR V1 only. The active PR #28 still retains legacy standalone-ZPL compatibility; removal is a follow-up task, not completed behavior.
+
+Planned behavior:
+- /templates.json remains the only ScalePrinter-owned template registry. It is maintained automatically during install, same-ID replacement and removal; no manual user action is required.
+- At every ESP32 power-on/restart, check each registered template as a complete three-file set: matching .zpl, .png and .json, with matching technical identity and applicable integrity/compatibility checks. An incomplete/damaged set is not offered for use; healthy templates remain available.
+- Add an explicit full-storage cleanup operation. It retains only complete valid TAR V1 sets represented in the registry and removes orphaned/temporary/obsolete files. Startup checks are non-destructive; if the registry is unreadable or cannot be safely updated, cleanup must not delete assets.
+- Keep power-loss handling simple: stage and verify all new files, safely commit the registry, then remove obsolete files. For deletion, commit registry removal before deleting assets. Protect registry writes against interruption. Reuse the existing recovery transaction and CT APIs rather than adding a complex state machine.
+- Preserve all three original member byte streams. ScalePrinter validates only; it never repairs or regenerates ZPL, PNG or JSON.
+- Next contract revision: separate package-format and project-schema versions, classify fatal errors versus warnings, and define SHA-256 integrity verification for package members. Unknown JSON properties remain byte-for-byte preserved.
+
+This is a roadmap, not implemented functionality. Implementation must include native tests for power loss/restart during add, replacement, deletion, registry update and cleanup, plus both CT target builds. Physical printer acceptance remains separate.
