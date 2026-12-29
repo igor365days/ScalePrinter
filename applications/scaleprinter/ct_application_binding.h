@@ -703,6 +703,10 @@ inline bool scalePrinterHandleWebActionResponse(const char* action, const char* 
             recordLength = sizeof(scaleprinter::ProductRecord);
         } else {
             if (index >= scaleprinter::CATALOG_MAX_TEMPLATES) return false;
+            scaleprinter::TemplateRecord templateRecord = {};
+            if (!scaleprinter::loadTemplateAtIndex(index, templateRecord) ||
+                !scaleprinter::validateStoredTemplateAssets(templateRecord))
+                return false;
             size_t bytesRead = 0;
             if (!scaleprinter::readTemplateAtIndexChunk(index, offset, output + 4,
                     outputCapacity - 4 < 512 ? outputCapacity - 4 : 512,
