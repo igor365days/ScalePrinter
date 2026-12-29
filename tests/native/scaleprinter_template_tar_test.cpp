@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <string>
+#include <stdio.h>
 #include <vector>
 #include <zlib.h>
 #include "../../applications/scaleprinter/scaleprinter_template_tar.h"
@@ -103,6 +104,23 @@ static std::vector<uint8_t> makeArchive(){
 int main(){
     std::vector<uint8_t> archive=makeArchive();ArchiveReader reader={&archive};
     TemplateTarInfo info={};
+    uint8_t h[512];char memberName[64];size_t memberSize=0;
+    assert(templateTarRead(readAt,&reader,0,h,512));
+    assert(templateTarValidateHeader(h,memberName,sizeof(memberName),memberSize));
+    TemplateTarMember zplMember={512,memberSize};
+    const size_t pngHeaderAt=512+((memberSize+511)&~static_cast<size_t>(511));
+    assert(templateTarRead(readAt,&reader,pngHeaderAt,h,512));
+    assert(templateTarValidateHeader(h,memberName,sizeof(memberName),memberSize));
+    TemplateTarMember pngMember={pngHeaderAt+512,memberSize};
+    const size_t jsonHeaderAt=pngHeaderAt+512+((memberSize+511)&~static_cast<size_t>(511));
+    assert(templateTarRead(readAt,&reader,jsonHeaderAt,h,512));
+    assert(templateTarValidateHeader(h,memberName,sizeof(memberName),memberSize));
+    TemplateTarMember jsonMember={jsonHeaderAt+512,memberSize};
+    std::vector<uint8_t> jsonBytes( memberSize );
+    assert(templateTarRead(readAt,&reader,jsonMember.dataOffset,jsonBytes.data(),jsonBytes.size()));
+    assert(templateTarValidateJson(jsonBytes.data(),jsonBytes.size(),info));
+    assert(templateTarValidateZpl(readAt,&reader,zplMember,info));
+    assert(templateTarValidatePng(readAt,&reader,pngMember,info.widthDots,info.heightDots));
     assert(templateTarValidate(readAt,&reader,archive.size(),info));
     assert(strcmp(info.id,"58x60_standard")==0);
     assert(strcmp(info.displayName,"Standard")==0);
