@@ -1686,6 +1686,101 @@ static void handleScalePrinterPreview()
     commonWebSendContent(nullptr, 0);
 }
 
+static bool requestTemplateExportChunk(const char* identifier, size_t offset,
+                                          uint8_t* response, size_t responseCapacity,
+                                          size_t& totalSize, size_t& bytesRead)
+{
+    char payload[64];
+    const int payloadLength = snprintf(payload, sizeof(payload), "%s|%lu",
+        identifier, static_cast<unsigned long>(offset));
+    if (payloadLength <= 0 ||
+        static_cast<size_t>(payloadLength) >= sizeof(payload)) return false;
+    uint32_t sequence = 0;
+    if (!commonSubmitApplicationWebAction("template-export-chunk", payload,
+            static_cast<size_t>(payloadLength), sequence)) return false;
+    const uint32_t startedAt = millis();
+    CommonApplicationWebActionState state;
+    do {
+        state = commonGetApplicationWebActionState(sequence);
+        if (state == CommonApplicationWebActionState::COMPLETED ||
+            state == CommonApplicationWebActionState::FAILED) break;
+        delay(1);
+    } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
+    size_t responseLength = 0;
+    uint8_t responseType = 0;
+    if (state != CommonApplicationWebActionState::COMPLETED ||
+        !commonCopyApplicationWebActionResponse(sequence, response, responseCapacity,
+                                                responseLength, responseType) ||
+        responseType != 3 || responseLength < 5) return false;
+    totalSize = static_cast<size_t>(response[0]) |
+        (static_cast<size_t>(response[1]) << 8) |
+        (static_cast<size_t>(response[2]) << 16) |
+        (static_cast<size_t>(response[3]) << 24);
+    bytesRead = responseLength - 4;
+    return totalSize > 0 && totalSize <= COMMON_APP_FILE_UPLOAD_TOTAL_MAX &&
+           offset <= totalSize && bytesRead > 0 && bytesRead <= 512 &&
+           bytesRead <= totalSize - offset;
+}
+
+static void handleScalePrinterTemplateExport()
+{
+    if (!commonWebHasArg("id")) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "missing template id");
+        return;
+    }
+    const String requestedId = commonWebArg("id");
+    if (requestedId.length() == 0 || requestedId.length() > 47) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid template id");
+        return;
+    }
+    char identifier[48] = {};
+    memcpy(identifier, requestedId.c_str(), requestedId.length());
+    for (size_t i = 0; i < requestedId.length(); ++i) {
+        const char c = identifier[i];
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+              (c >= '0' && c <= '9') || c == '_' || c == '-')) {
+            commonWebSend(400, "text/plain; charset=UTF-8", "invalid template id");
+            return;
+        }
+    }
+
+    size_t totalSize = 0, bytesRead = 0;
+    if (!requestTemplateExportChunk(identifier, 0, scalePrinterWebActionResponse,
+            sizeof(scalePrinterWebActionResponse), totalSize, bytesRead) ||
+        bytesRead == 0) {
+        commonWebSend(404, "text/plain; charset=UTF-8", "template export unavailable");
+        return;
+    }
+    char disposition[96];
+    const int dispositionLength = snprintf(disposition, sizeof(disposition),
+        "attachment; filename=\"%s.tar\"", identifier);
+    if (dispositionLength <= 0 ||
+        static_cast<size_t>(dispositionLength) >= sizeof(disposition)) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid template id");
+        return;
+    }
+    commonWebSendHeader("Content-Disposition", disposition);
+    commonWebSendHeader("Cache-Control", "no-store");
+    commonWebSetContentLength(totalSize);
+    commonWebSend(200, "application/x-tar", "");
+    commonWebSendContent(scalePrinterWebActionResponse + 4, bytesRead);
+
+    size_t offset = bytesRead;
+    while (offset < totalSize) {
+        size_t nextTotal = 0, nextBytes = 0;
+        if (!requestTemplateExportChunk(identifier, offset,
+                scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
+                nextTotal, nextBytes) ||
+            nextTotal != totalSize || nextBytes == 0) {
+            commonWebAbortResponse();
+            return;
+        }
+        commonWebSendContent(scalePrinterWebActionResponse + 4, nextBytes);
+        offset += nextBytes;
+    }
+    commonWebSendContent(nullptr, 0);
+}
+
 inline void appRegisterWebRoutes()
 {
     commonWebRegisterRoute("/products", CommonWebMethod::GET, handleScalePrinterProductsPage);
@@ -1696,6 +1791,7 @@ inline void appRegisterWebRoutes()
     commonWebRegisterRoute("/application/weight-status", CommonWebMethod::GET, handleScalePrinterWeightStatus);
     commonWebRegisterRoute("/application/catalog-item", CommonWebMethod::GET, handleScalePrinterCatalogItem);
     commonWebRegisterRoute("/application/preview", CommonWebMethod::GET, handleScalePrinterPreview);
+    commonWebRegisterRoute("/application/template-export", CommonWebMethod::GET, handleScalePrinterTemplateExport);
     commonWebRegisterUploadRoute("/application/products-upload",
         static_cast<uint8_t>(ScalePrinterUploadContext::PRODUCTS));
     commonWebRegisterUploadRoute("/application/templates-upload",
