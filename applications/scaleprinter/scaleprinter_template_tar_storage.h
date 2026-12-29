@@ -272,8 +272,10 @@ inline bool templateTarBuildExportChunk(const TemplateRecord& record,size_t offs
     const char* extensions[3]={".zpl",".png",".json"};
     size_t cursor=0;
     for(uint8_t i=0;i<3;++i){
-        if(!catalogAssetNameValid(assetNames[i],i==1)||
-           (i==2&&!catalogManifestNameValid(assetNames[i])))return false;
+        const bool validAsset=i==0?catalogAssetNameValid(assetNames[i],false):
+            (i==1?catalogAssetNameValid(assetNames[i],true):
+                  catalogManifestNameValid(assetNames[i]));
+        if(!validAsset)return false;
         const int pathLength=snprintf(files[i].path,sizeof(files[i].path),
                                       "/templates/%s",assetNames[i]);
         const int nameLength=snprintf(files[i].name,sizeof(files[i].name),
