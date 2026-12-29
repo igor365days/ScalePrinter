@@ -50,6 +50,7 @@ The JSON is UTF-8 and contains these required top-level properties:
 - `size`: `width_mm`, `height_mm`, `dpi`, `width_dots`, `height_dots`.
 - `fields`: definitions for FN1–FN6.
 - `editor`: editor version/encoding and the complete ordered `objects` array.
+- Optional `editor.sample_data` and `editor.selected_object_id` preserve sample preview values and current selection; ScalePrinter preserves them without interpretation.
 - `integrity`: SHA-256 values for the three exact member byte streams.
 
 Example shape (illustrative; real `editor.objects` contains the complete project):
