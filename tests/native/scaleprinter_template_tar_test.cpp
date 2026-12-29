@@ -111,12 +111,6 @@ int main(){
     std::vector<uint8_t> bad=archive;bad[0]^=1;ArchiveReader badReader={&bad};
     assert(!templateTarValidate(readAt,&badReader,bad.size(),info));
 
-    bad=archive;
-    // Change the archive member order: the first member must be ZPL.
-    std::vector<uint8_t> wrongOrder;
-    const size_t firstSize=readOctal; // placeholder
-    (void)firstSize;
-
     const std::string invalidJson=std::string(passport).replace(
         std::string(passport).find("\"version\":1"),11,"\"version\":2");
     bad.clear();
