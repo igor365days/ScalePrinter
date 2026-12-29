@@ -74,24 +74,35 @@ The normative shared contract is identical in both repositories:
 
 - Read-only startup validation checks every registered record's ZPL, PNG and JSON assets for presence, size bounds, JSON/package schema, identity, dimensions, ZPL form/FN rules, PNG chunk CRC/dimensions and all three SHA-256 digests. Invalid assets are not repaired, rewritten or deleted; an unreadable/invalid registry fails closed.
 - Template selection, catalog listing, print dispatch and TAR export validate stored assets before use; damaged templates are unavailable and do not block other valid entries.
-- Explicit selective cleanup removes unreferenced files under `/templates/` using CT's bounded `commonAppFileFindDirectoryEntry()` API. It requires an existing valid catalog, retains files if reference lookup fails, and is never run at boot. It currently does **not** prune invalid registered records from the catalog; that contract item remains open.
+- Explicit selective cleanup removes unreferenced files and can prune invalid registered records. Each invalid record is removed from the committed catalog before its no-longer-referenced assets are deleted; the catalog is re-scanned after each record. On catalog commit failure, the record and its assets remain intact. Cleanup is explicit only, never boot-time.
 - CT directory-entry API was merged through CT PR #52 as `424992997021c469abf6f277c0cf611f86375e79`.
 
-### Remaining
+### Fault-injection coverage added
 
-- Complete fault-injection/power-loss coverage for add, replacement, deletion and registry writes.
-- Extend explicit cleanup to safely prune invalid registered sets only after committing a corrected registry; current cleanup only removes unreferenced files.
-- Physical HPRT HD600 end-to-end TAR workflow acceptance: import, persistence, manual-weight printing for two products, scale-driven printing and controller-to-TAR export. CI is not physical acceptance.
+- Delete catalog-commit failure: old catalog and all old assets remain; temporary/backup files are rolled back.
+- Delete after catalog commit with asset-removal failure: committed catalog remains authoritative; residual orphan is removable by explicit cleanup.
+- Interrupted install/replacement before catalog commit: journal recovery removes unreferenced new assets and preserves the old catalog/set.
+- Interrupted install after catalog commit: recovery retains the newly referenced set; superseded assets remain until explicit cleanup.
+- Invalid registered-template cleanup commit failure: catalog and all damaged assets remain; retry succeeds and preserves valid template assets.
+- Existing TAR install, validation, export and interrupted-install recovery tests remain enabled.
 
 ### Latest exact-SHA validation
 
-- ScalePrinter PR #28 head: `9d535dddf5760a7e3aca12ec345895904b963f05`.
-- Native tests run #52505363576: PASS.
-- CT + APPLICATION integration run #52505363555: Classic ESP32 PASS, ESP32-C3 PASS, complete two-target delivery package PASS.
-- Complete delivery artifact #18138920439, size 2,128,070 bytes; SHA-256 `b57b5d08ccdbd7bf4c7e9426ddb0260f2973dced776af8f3d768a76201fcabf7`.
-- Both target build artifacts: Classic #18138835123; ESP32-C3 #18136424416.
-- CT source is pinned to merge commit `424992997021c469abf6f277c0cf611f86375e79`.
-- These checks establish native tests and firmware compilation/package integrity only; no new firmware has been physically verified.
+- ScalePrinter PR #28 head: `e3cf7f7fa8985c974a786c75ee8d744b3be8d51d`.
+- Native tests run #52510282923: PASS.
+- CT + APPLICATION integration run #52510282801: Classic ESP32 PASS, ESP32-C3 PASS, complete two-target delivery package PASS.
+- CT source pinned to `424992997021c469abf6f277c0cf611f86375e79`.
+- Complete artifact #18139093327: 2,129,192 bytes; artifact ZIP digest `21f99b3448f389a6f7869eee66389b6cc5f1fb3e5f28692cb6a5e37c2cd5d215`.
+- OTA Classic ESP32: 1,476,576 bytes; SHA-256 `234334b2303d43e0cd3e235a13ed48f8c0c1e6530f30ed881ed864ed48ad2a12`.
+- OTA ESP32-C3: 1,585,856 bytes; SHA-256 `80c5f2e337e738d8b5eda0aae6c46be90a5f1c9661a69a9ab24f92299a5b5fee`.
+- SOURCE ZIP: 432,510 bytes; SHA-256 `8532b1c3313abfff5c854bedb2e3de95a709abb7a4354ae56c1e16cbc67964ca`.
+- `SHA256SUMS` independently verified for both OTA images, SOURCE ZIP and manifest. Manifest identifies this as `build_type=pull_request`, exact application SHA above, CT SHA above, Arduino CLI 1.6.1, ESP32 core 3.3.12, `min_spiffs` partition. This is a physical-test development build, not a release build.
+- Physical HPRT HD600 workflow remains unverified. CI establishes native tests, firmware compilation and package integrity only.
+
+### Remaining
+
+- Physical HPRT HD600 end-to-end TAR workflow acceptance: import, persistence after reboot, manual-weight printing for two products, scale-driven printing and controller-to-TAR export with member-byte comparison.
+- Do not merge ScalePrinter PR #28 or LabelEditor PR #1 until physical acceptance and final review are complete.
 
 ### Active branches and validation
 
