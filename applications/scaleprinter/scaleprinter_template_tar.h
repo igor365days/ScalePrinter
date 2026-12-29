@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 namespace scaleprinter {
 
@@ -181,8 +182,25 @@ inline bool templateTarJsonString(TemplateTarJsonCursor& cursor,
 
 inline bool templateTarJsonSkipString(TemplateTarJsonCursor& cursor)
 {
-    char discard[2];
-    return templateTarJsonString(cursor, discard, sizeof(discard));
+    templateTarJsonWhitespace(cursor);
+    if(cursor.current>=cursor.end||*cursor.current++!='"')return false;
+    bool escaped=false;
+    while(cursor.current<cursor.end){
+        const unsigned char value=static_cast<unsigned char>(*cursor.current++);
+        if(escaped){
+            if(value=='u'){
+                for(uint8_t i=0;i<4;++i){
+                    if(cursor.current>=cursor.end)return false;
+                    const char digit=*cursor.current++;
+                    if(!((digit>='0'&&digit<='9')||(digit>='a'&&digit<='f')||(digit>='A'&&digit<='F')))return false;
+                }
+            }else if(value!='n'&&value!='r'&&value!='t'&&value!='b'&&value!='f'&&value!='"'&&value!='\\'&&value!='/')return false;
+            escaped=false;
+        }else if(value=='\\')escaped=true;
+        else if(value=='"')return true;
+        else if(value<0x20)return false;
+    }
+    return false;
 }
 
 inline bool templateTarJsonSkipValue(TemplateTarJsonCursor& cursor, uint8_t depth = 0)
@@ -560,17 +578,24 @@ inline bool templateTarValidateZpl(TemplateTarReadAt readAt, void* context,
        strstr(product+1,"^DFE:PRODUCT_NAME.ZPL")!=nullptr||
        strstr(working+1,"^DFE:WORKING.ZPL")!=nullptr)
         return false;
-    const char* productEnd=strstr(product,"^XZ");
+    char* productEnd=const_cast<char*>(strstr(product,"^XZ"));
     const char* workingEnd=strstr(working,"^XZ");
-    if(productEnd==nullptr||workingEnd==nullptr||productEnd>=working||
-       !strstr(product,"^FN1")||strstr(product,"^FN2")||strstr(product,"^FN3")||
-       strstr(product,"^FN4")||strstr(product,"^FN5")||strstr(product,"^FN6"))
-        return false;
+    if(productEnd==nullptr||workingEnd==nullptr||productEnd>=working)return false;
+    const char savedProductEnd=*productEnd;
+    *productEnd='\0';
+    const bool productFieldsValid=strstr(product,"^FN1")!=nullptr&&
+        strstr(product,"^FN2")==nullptr&&strstr(product,"^FN3")==nullptr&&
+        strstr(product,"^FN4")==nullptr&&strstr(product,"^FN5")==nullptr&&
+        strstr(product,"^FN6")==nullptr;
+    *productEnd=savedProductEnd;
+    if(!productFieldsValid)return false;
     for(uint8_t i=2;i<=6;++i){
         char fn[8]; snprintf(fn,sizeof(fn),"^FN%u",static_cast<unsigned>(i));
-        if(strstr(working,fn)==nullptr||strstr(working,fn)>=workingEnd)return false;
+        const char* found=strstr(working,fn);
+        if(found==nullptr||found>=workingEnd)return false;
     }
-    if(strstr(working,"^FN1")!=nullptr)return false;
+    const char* fn1Working=strstr(working,"^FN1");
+    if(fn1Working!=nullptr&&fn1Working<workingEnd)return false;
     char pw[16],ll[16];
     snprintf(pw,sizeof(pw),"^PW%u",static_cast<unsigned>(info.widthDots));
     snprintf(ll,sizeof(ll),"^LL%u",static_cast<unsigned>(info.heightDots));
