@@ -606,6 +606,17 @@ inline bool templateTarValidateJson(const uint8_t* bytes, size_t length,
        widthMm<=0||heightMm<=0||dpi<=0||widthDots<=0||heightDots<=0||
        widthMm>999||heightMm>999||dpi>999||widthDots>9999||heightDots>9999)
         return false;
+    const uint32_t expectedWidthDots=(static_cast<uint32_t>(widthMm)*
+        static_cast<uint32_t>(dpi)*10U+127U)/254U;
+    const uint32_t expectedHeightDots=(static_cast<uint32_t>(heightMm)*
+        static_cast<uint32_t>(dpi)*10U+127U)/254U;
+    const uint32_t widthDifference=widthDots>static_cast<int32_t>(expectedWidthDots)
+        ?static_cast<uint32_t>(widthDots)-expectedWidthDots
+        :expectedWidthDots-static_cast<uint32_t>(widthDots);
+    const uint32_t heightDifference=heightDots>static_cast<int32_t>(expectedHeightDots)
+        ?static_cast<uint32_t>(heightDots)-expectedHeightDots
+        :expectedHeightDots-static_cast<uint32_t>(heightDots);
+    if(widthDifference>1U||heightDifference>1U)return false;
     info.widthMm=static_cast<uint16_t>(widthMm);
     info.heightMm=static_cast<uint16_t>(heightMm);
     info.dpi=static_cast<uint16_t>(dpi);
