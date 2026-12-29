@@ -326,8 +326,10 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         size_t freeBytes = 0;
         const size_t requiredBytes = request.totalSize != 0
             ? request.totalSize : uploadLimit;
-        if (products && (!commonAppFileFreeBytes(freeBytes) ||
-                         freeBytes < requiredBytes)) {
+        const size_t uploadMargin = products ? 0 : 4096;
+        if (!commonAppFileFreeBytes(freeBytes) ||
+            requiredBytes > freeBytes ||
+            uploadMargin > freeBytes - requiredBytes) {
             errorCode = 8;
             return false;
         }
