@@ -86,7 +86,7 @@ inline bool validateStoredTemplateAssets(const TemplateRecord& record)
             assets.sizes[2], actual, bytesRead) ||
         actual != assets.sizes[2] || bytesRead != assets.sizes[2])
         return false;
-    templateTarValidationBuffer[assets.sizes[2]] = '\\0';
+    templateTarValidationBuffer[assets.sizes[2]] = '\0';
     if (!templateTarValidateJson(
             reinterpret_cast<const uint8_t*>(templateTarValidationBuffer),
             assets.sizes[2], info) ||
