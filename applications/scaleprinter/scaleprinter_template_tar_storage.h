@@ -225,10 +225,6 @@ inline bool validateTemplateAssetsAtStartup()
         validateTemplateRecordAtStartup, &result, count);
     commonAppFileClose();
     if (!parsed || reader.failed) return false;
-    if (result.invalid != 0)
-        Serial.printf("ScalePrinter: %u of %u templates unavailable (asset validation failed).\\n",
-            static_cast<unsigned>(result.invalid),
-            static_cast<unsigned>(result.checked));
     return true;
 }
 
