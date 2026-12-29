@@ -10,7 +10,8 @@ const handlersStart = source.indexOf("static void handleScalePrinterProductsPage
 assert.ok(settingsStart >= 0 && settingsEnd > settingsStart);
 assert.ok(profilesStart >= 0 && mainStart > profilesStart);
 assert.ok(handlersStart > mainStart);
-assert.doesNotMatch(source, /appTemplateBuilderPage|handleScalePrinterTemplateBuilderPage|\/templates\/builder/,\n  "legacy standalone-ZPL builder must be removed from the TAR-only application");
+assert.doesNotMatch(source, /appTemplateBuilderPage|handleScalePrinterTemplateBuilderPage|\/templates\/builder/,
+  "legacy standalone-ZPL builder must be removed from the TAR-only application");
 
 const settings = source.slice(settingsStart, settingsEnd);
 const profiles = source.slice(profilesStart, mainStart);
