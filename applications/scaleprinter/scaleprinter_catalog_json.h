@@ -47,6 +47,7 @@ struct TemplateRecord {
     int32_t height;
     char file[CATALOG_FILE_CAPACITY];
     char preview[CATALOG_FILE_CAPACITY];
+    char manifest[CATALOG_FILE_CAPACITY];
 };
 
 typedef bool (*ProductRecordHandler)(const ProductRecord&, void*);
@@ -172,7 +173,8 @@ public:
                 !integerField("width", record.width) ||
                 !integerField("height", record.height) ||
                 !stringField("file", record.file, sizeof(record.file), true) ||
-                !stringField("preview", record.preview, sizeof(record.preview)))
+                !stringField("preview", record.preview, sizeof(record.preview)) ||
+                !stringField("manifest", record.manifest, sizeof(record.manifest)))
                 return false;
 
             // Asset uploads canonicalize browser duplicate suffixes such as
@@ -194,7 +196,10 @@ public:
             if (!record.id[0] || !record.name[0] || record.width <= 0 ||
                 record.width > 999 || record.height <= 0 || record.height > 999 ||
                 !catalogAssetNameValid(record.file, false) ||
-                (record.preview[0] && !catalogAssetNameValid(record.preview, true)))
+                (record.preview[0] && !catalogAssetNameValid(record.preview, true)) ||
+                (record.manifest[0] &&
+                 (!catalogAssetNameValid(record.manifest, true) ||
+                  strcasecmp(strrchr(record.manifest, '.'), ".json") != 0)))
                 return false;
             if (!handler(record, context)) return false;
             ++count;
