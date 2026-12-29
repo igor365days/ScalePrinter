@@ -43,7 +43,7 @@ The final shared contract is `docs/TEMPLATE_FORMAT.md` in both repositories. The
 ### Current implementation
 
 - LabelEditor PR #1, branch `feature/tar-v1-contract`, head `4ae4906654334a179bfcd8692494b0b4609f776e`.
-- ScalePrinter PR #28, branch `feature/tar-v1-contract`, source SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
+- ScalePrinter PR #28, branch `feature/tar-v1-contract`, source SHA `56b16c1540f13c5ccb8297c5a7a1b2da79e46eeb`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
 - CT unchanged; accepted CT baseline SHA `8d0995d7108277168d22055625404622bf6c6536`.
 
 LabelEditor now emits and reopens the final package schema:
@@ -65,17 +65,16 @@ ScalePrinter now:
 
 - LabelEditor GitHub Actions run #52485552731: PASS on SHA `4ae4906654334a179bfcd8692494b0b4609f776e`. Includes exact ZPL comparison, TAR round-trip, SHA/self-digest, unknown property preservation, tamper rejection and real Chromium canvas PNG checks.
 - LabelEditor CI artifact #18130716086 contains `58x60_standard.tar` (41,472 bytes; SHA-256 `f83550ab2bdf029d680a5c7814514045ec448d3c7e7d7ec72730b11eb834c5e5`). Its compact JSON passport is 2,608 bytes, below the controller's 4 KiB limit. Independent inspection confirmed exactly three root files and all three SHA-256 values.
-- ScalePrinter native tests run #52486451237: PASS on SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c`. Includes SHA known vector, valid TAR V1 install/export, member tamper rejection, forward project-schema acceptance, replacement and rollback.
+- ScalePrinter native tests run #52496885059: PASS on SHA `56b16c1540f13c5ccb8297c5a7a1b2da79e46eeb`. Includes previous TAR V1 coverage plus regression checks that unsafe full-storage cleanup is not exposed.
 - CT + APPLICATION integration run #52486610945 PASS on application commit `557dc51967d74d4cedb2674ace28255a571fd863` and CT `8d0995d7108277168d22055625404622bf6c6536`: Classic ESP32, ESP32-C3 and complete two-target package all PASS. Artifact #18130680832 contains the verified delivery. The application commit includes parser/SHA source SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c` plus documentation-only changes.
 
 ### Remaining work before merge/acceptance
 
-1. Remove legacy standalone-ZPL installation/compatibility; TAR V1 becomes the only installed template format.
-2. Verify every registered template's complete three-file set and identity at ESP32 startup.
-3. Add explicit safe full-storage cleanup of orphaned/temporary/obsolete files.
+1. Complete startup validation of every registered template's full ZPL/PNG/JSON set and identity; invalid records must remain unavailable without destructive repair.
+2. Implement selective safe cleanup of orphaned/temporary/obsolete files. The old full-directory clear action was removed because it deleted valid templates. Cleanup must commit a corrected registry before deleting assets. CT's current public file API has no selective directory enumeration, so this requires a generic CT API addition or another supported mechanism.
 4. Complete fault-injection coverage for power loss during add, replacement, deletion and registry writes.
 5. Re-run CT integration builds for Classic ESP32 and ESP32-C3 on the final PR head.
-6. Physically verify output on HPRT HD600. CI and native tests do not establish printer output correctness.
+5. Physically verify output on HPRT HD600. CI and native tests do not establish printer output correctness.
 
 Do not change the established printer transport, TCP 9100, three-session sequence, form transfer order, encoding or FN mapping while finishing TAR storage work.
 ## 4. Architecture — mandatory boundary
@@ -151,6 +150,6 @@ The v0.1.0 firmware has passed CI and user physical acceptance. Its build source
 
 ## TAR V1 completion boundary
 
-The package-format and SHA-256 implementation is now present and native-tested. The remaining work is limited to the items listed in section 3A: remove legacy standalone-ZPL compatibility, validate complete registered template sets at startup, implement safe full-storage cleanup, finish power-loss fault injection, rerun both CT target builds and perform physical HPRT HD600 verification.
+The package-format and SHA-256 implementation is present and native-tested. Legacy standalone-ZPL upload and builder UI/route have been removed. The unsafe full-storage clear action was removed in commit `48f74e510d699946f947acd8d1836d6ccc1185c7`; native regression coverage passed on `56b16c1540f13c5ccb8297c5a7a1b2da79e46eeb`. Remaining work: validate complete registered template sets at startup, implement selective safe cleanup (requires a suitable CT file-enumeration API), finish power-loss fault injection, complete the current both-target integration run, and physically verify HPRT HD600 output.
 
 The final shared contract remains normative and identical in both repositories. Do not merge either PR or call TAR V1 physically accepted until the applicable checks are complete.
