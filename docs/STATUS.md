@@ -66,14 +66,14 @@ The shared versioned contract is normative in docs/TEMPLATE_FORMAT.md and is ali
 - TemplateRecord remains the single catalog model; it gained an optional manifest asset field. Existing /templates.json path and old record compatibility are retained.
 
 **Active source branches / review state (2026-12-29):**
-- ScalePrinter PR #28, branch feature/tar-v1-contract, based on main SHA 83eb2032fd63274cd1ca3a8b15fc820482ea9a68; implementation source SHA ce6742bd428bd51347940fb797a12f6a799f5600; latest branch tip after documentation-only updates: 4ffc26e7c74de52cac08928709a9671ba017ae1a.
-- LabelEditor PR #1, branch feature/tar-v1-contract, based on LabelEditor main SHA e9022774b6dacd7e5fdd6d7fa787be1a82d15c55; implementation SHA bd539fedb4c3537e0b7a5dc093bac7998e96371f; latest documentation tip 57db937591415931a94617cfdbbc593293ad407e.
+- ScalePrinter PR #28, branch feature/tar-v1-contract, based on main SHA 83eb2032fd63274cd1ca3a8b15fc820482ea9a68; implementation source SHA ce6742bd428bd51347940fb797a12f6a799f5600.
+- LabelEditor PR #1, branch feature/tar-v1-contract, based on LabelEditor main SHA e9022774b6dacd7e5fdd6d7fa787be1a82d15c55; implementation SHA bd539fedb4c3537e0b7a5dc093bac7998e96371f.
 - CT was not changed; live CT main remains 8d0995d7108277168d22055625404622bf6c6536.
 
 **Automated validation:**
 - ScalePrinter native suite: PASS on exact SHA ce6742bd428bd51347940fb797a12f6a799f5600, run #52462696977. Includes TAR parser negatives, JSON passport validation, catalog upsert, streamed TAR export, install/export round-trip, replacement and catalog-commit rollback, and interrupted-install recovery.
 - LabelEditor tests: PASS on exact SHA bd539fedb4c3537e0b7a5dc093bac7998e96371f, run #52462253442. Includes TAR generation/restore, passport checks, PNG signature/dimensions and ZPL form semantics.
-- CT + APPLICATION integration builds for Classic ESP32 and ESP32-C3 are pending on latest documentation tip 4ffc26e7c74de52cac08928709a9671ba017ae1a (application code is unchanged from implementation SHA ce6742bd428bd51347940fb797a12f6a799f5600); do not report firmware compile PASS until both exact-SHA jobs finish.
+- CT + APPLICATION integration builds for Classic ESP32 and ESP32-C3 are pending on the latest PR head (application code is unchanged from implementation SHA ce6742bd428bd51347940fb797a12f6a799f5600); do not report firmware compile PASS until both exact-SHA jobs finish.
 - No TAR V1 printer hardware acceptance has been performed yet. A successful build does not verify label output; test the exported/installed template on the HPRT HD600 before treating the new template format as physically accepted.
 - No firmware delivery package or release was created for this feature branch.
 
