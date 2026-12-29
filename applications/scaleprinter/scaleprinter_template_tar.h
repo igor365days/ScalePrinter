@@ -37,7 +37,7 @@ struct TemplateTarInfo {
     TemplateTarMember json;
 };
 
-static uint8_t templateTarIoBuffer[64];
+static uint8_t templateTarIoBuffer[256];
 static char templateTarValidationBuffer[TEMPLATE_TAR_VALIDATION_CAPACITY];
 static char templateTarObjectIds[TEMPLATE_TAR_MAX_OBJECTS][24];
 
