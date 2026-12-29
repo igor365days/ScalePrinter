@@ -209,6 +209,56 @@ inline bool validateTemplateRecordAtStartup(const TemplateRecord& record,
     return true;
 }
 
+// Find one registered record whose complete TAR V1 asset set is invalid.
+// The scan is read-only; deletion is performed separately through the catalog's
+// registry-first transaction, then the scan restarts against the new registry.
+struct InvalidTemplateLookup {
+    char id[SELECTION_ID_CAPACITY];
+    bool found;
+};
+
+inline bool captureFirstInvalidTemplate(const TemplateRecord& record, void* context)
+{
+    InvalidTemplateLookup* lookup = static_cast<InvalidTemplateLookup*>(context);
+    if (lookup == nullptr) return false;
+    if (!validateStoredTemplateAssets(record)) {
+        memcpy(lookup->id, record.id, strlen(record.id) + 1);
+        lookup->found = true;
+        return false;
+    }
+    return true;
+}
+
+inline bool findFirstInvalidRegisteredTemplate(InvalidTemplateLookup& lookup)
+{
+    lookup = {};
+    size_t fileLength = 0;
+    if (!commonAppFileOpenRead(TEMPLATE_CATALOG_PATH, fileLength)) return false;
+    CatalogFileReader reader = {{0}, 0, 0, fileLength, false};
+    uint8_t count = 0;
+    const bool parsed = parseTemplateCatalog(readCatalogByte, &reader, fileLength,
+        captureFirstInvalidTemplate, &lookup, count);
+    commonAppFileClose();
+    return (parsed || lookup.found) && !reader.failed;
+}
+
+// Explicit cleanup only. Each damaged record is removed from the committed
+// registry before deleteTemplateById removes its now-unreferenced assets.
+// Re-scan after each commit: this avoids a second catalog model or an ID array.
+inline bool cleanupInvalidRegisteredTemplates()
+{
+    if (!commonAppFileExists(TEMPLATE_CATALOG_PATH) ||
+        !validateTemplateCatalogFile(TEMPLATE_CATALOG_PATH)) return false;
+    for (uint8_t removed = 0; removed < CATALOG_MAX_TEMPLATES; ++removed) {
+        InvalidTemplateLookup lookup = {};
+        if (!findFirstInvalidRegisteredTemplate(lookup)) return false;
+        if (!lookup.found) return true;
+        if (!deleteTemplateById(lookup.id)) return false;
+    }
+    InvalidTemplateLookup remaining = {};
+    return findFirstInvalidRegisteredTemplate(remaining) && !remaining.found;
+}
+
 // One bounded, read-only pass at boot. Invalid records are isolated; the
 // registry and stored member bytes are never repaired or removed here.
 inline bool validateTemplateAssetsAtStartup()
