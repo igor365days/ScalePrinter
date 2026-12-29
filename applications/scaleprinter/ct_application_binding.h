@@ -235,7 +235,6 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     static bool products = false;
     static bool catalogUpload = false;
     static bool templateTarUpload = false;
-    static char assetTargetPath[80] = {};
     static size_t expectedBytes = 0;
     static size_t writtenBytes = 0;
     static bool expectedSizeKnown = false;
