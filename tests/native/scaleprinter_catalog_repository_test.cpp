@@ -368,6 +368,67 @@ static void testCatalogCommitRollback()
     assert(files.find("/products.bak") == files.end());
 }
 
+static void testTemplateTarExportChunks()
+{
+    resetFiles("[]");
+    files["/templates/tpl00001.zpl"] = "ZPLDATA";
+    files["/templates/tpl00001.png"] = "PNGDATA";
+    files["/templates/tpl00001.json"] = "{\"format\":\"label-template\"}";
+    scaleprinter::TemplateRecord record = {};
+    strcpy(record.id, "portable_template");
+    strcpy(record.file, "tpl00001.zpl");
+    strcpy(record.preview, "tpl00001.png");
+    strcpy(record.manifest, "tpl00001.json");
+    std::vector<uint8_t> archive;
+    size_t total = 0;
+    for(size_t offset=0;offset<10000;){
+        uint8_t chunk[512];size_t nextTotal=0,bytes=0;
+        assert(scaleprinter::templateTarBuildExportChunk(record,offset,chunk,sizeof(chunk),nextTotal,bytes));
+        if(total==0)total=nextTotal;else assert(total==nextTotal);
+        archive.insert(archive.end(),chunk,chunk+bytes);
+        offset+=bytes;
+        if(offset==total)break;
+    }
+    assert(archive.size()==total);
+    assert(memcmp(archive.data(),"portable_template.zpl",21)==0);
+    assert(memcmp(archive.data()+257,"ustar",5)==0);
+    assert(std::string(archive.begin()+512,archive.begin()+519)=="ZPLDATA");
+    assert(std::string(archive.begin()+1024,archive.begin()+1048).find("portable_template.png") == std::string::npos);
+    // The PNG header starts after the padded first member and its 512-byte header.
+    const size_t pngHeader=512+512+512;
+    assert(memcmp(archive.data()+pngHeader,"portable_template.png",21)==0);
+    assert(memcmp(archive.data()+pngHeader+257,"ustar",5)==0);
+}
+
+static void testInterruptedTemplateInstallRecovery()
+{
+    const char* committedCatalog =
+        R"json([{"id":"tpl","name":"Template","description":"","width":58,"height":60,"file":"tpl00001.zpl","preview":"tpl00001.png","manifest":"tpl00001.json"}])json";
+    resetFiles(committedCatalog);
+    files["/template-install.jrn"]="tpl00001";
+    files["/templates/tpl00001.zpl"]="zpl";
+    files["/templates/tpl00001.png"]="png";
+    files["/templates/tpl00001.json"]="json";
+    files["/template-zpl.new"]="staged";
+    assert(scaleprinter::recoverInterruptedTemplateInstall());
+    assert(files.count("/templates/tpl00001.zpl")==1);
+    assert(files.count("/templates/tpl00001.png")==1);
+    assert(files.count("/templates/tpl00001.json")==1);
+    assert(files.count("/template-install.jrn")==0);
+    assert(files.count("/template-zpl.new")==0);
+
+    resetFiles("[]");
+    files["/template-install.jrn"]="tpl00002";
+    files["/templates/tpl00002.zpl"]="zpl";
+    files["/templates/tpl00002.png"]="png";
+    files["/templates/tpl00002.json"]="json";
+    assert(scaleprinter::recoverInterruptedTemplateInstall());
+    assert(files.count("/templates/tpl00002.zpl")==0);
+    assert(files.count("/templates/tpl00002.png")==0);
+    assert(files.count("/templates/tpl00002.json")==0);
+    assert(files.count("/template-install.jrn")==0);
+}
+
 static void testTemplateCatalogUpsert()
 {
     resetFiles(wrappedCatalog);
@@ -407,6 +468,8 @@ int main()
     testInterruptedUploadRecovery();
     testCatalogCommitRollback();
     testTemplateCatalogUpsert();
+    testTemplateTarExportChunks();
+    testInterruptedTemplateInstallRecovery();
 
     resetFiles(flatCatalog);
     assert(scaleprinter::deleteTemplateById("delete"));
