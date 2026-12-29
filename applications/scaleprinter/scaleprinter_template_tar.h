@@ -10,7 +10,7 @@ namespace scaleprinter {
 
 static const size_t TEMPLATE_TAR_MAX_ARCHIVE_BYTES = 262144;
 static const size_t TEMPLATE_TAR_MAX_ZPL_BYTES = 8192;
-static const size_t TEMPLATE_TAR_MAX_PNG_BYTES = 65536;
+static const size_t TEMPLATE_TAR_MAX_PNG_BYTES = 196608;
 static const size_t TEMPLATE_TAR_MAX_JSON_BYTES = 4096;
 static const size_t TEMPLATE_TAR_VALIDATION_CAPACITY = TEMPLATE_TAR_MAX_JSON_BYTES + 1;
 static const uint8_t TEMPLATE_TAR_MAX_OBJECTS = 16;
@@ -393,7 +393,7 @@ inline bool templateTarValidateObjects(TemplateTarJsonCursor value,
         const char* start = nullptr; const char* end = nullptr;
         if (!templateTarJsonObjectRange(value, start, end)) return false;
         char id[24], form[24], type[16], fn[8] = {}, name[128];
-        int32_t x=0,y=0,w=0,h=0,font=0,module=0,thickness=0;
+        int32_t x=0,y=0,w=0,h=0,font=0,module=0,thickness=0; bool multiline=false;
         if (!templateTarJsonGetString(start,end,"id",id,sizeof(id)) ||
             !templateTarJsonGetString(start,end,"name",name,sizeof(name)) ||
             !name[0] ||
@@ -413,6 +413,7 @@ inline bool templateTarValidateObjects(TemplateTarJsonCursor value,
         if (strcmp(type,"text")==0) {
             if (!templateTarJsonGetString(start,end,"fn",fn,sizeof(fn)) ||
                 !templateTarJsonGetInteger(start,end,"font",font) ||
+                !templateTarJsonGetBool(start,end,"multiline",multiline) ||
                 font<=0 || font>200) return false;
         } else if (strcmp(type,"barcode")==0) {
             if (!templateTarJsonGetString(start,end,"fn",fn,sizeof(fn)) ||
@@ -488,7 +489,7 @@ inline bool templateTarValidateJson(const uint8_t* bytes, size_t length,
        !templateTarJsonGetInteger(size,sizeEnd,"width_dots",widthDots) ||
        !templateTarJsonGetInteger(size,sizeEnd,"height_dots",heightDots) ||
        widthMm<=0||heightMm<=0||dpi<=0||widthDots<=0||heightDots<=0||
-       widthMm>999||heightMm>999||dpi>999||widthDots>999||heightDots>999)
+       widthMm>999||heightMm>999||dpi>999||widthDots>9999||heightDots>9999)
         return false;
     info.widthMm=static_cast<uint16_t>(widthMm);
     info.heightMm=static_cast<uint16_t>(heightMm);
