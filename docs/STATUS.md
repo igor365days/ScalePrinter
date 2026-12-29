@@ -74,16 +74,16 @@ The normative shared contract is identical in both repositories:
 
 - Complete startup validation of every registered template's full ZPL/PNG/JSON set and identity; invalid records must remain unavailable without destructive repair.
 - Verify every registered template's complete ZPL/PNG/JSON set and identity at ESP32 startup.
-- Implement selective safe cleanup of orphaned/temporary/obsolete files. The previous full-directory clear action has been removed because it deleted valid templates; cleanup must commit a corrected registry before deleting assets. CT's current public file API does not expose selective directory enumeration, so this requires a generic CT API addition or an equivalent supported mechanism.
+- Implemented explicit selective cleanup of unreferenced files under `/templates/` using CT's bounded `commonAppFileFindDirectoryEntry()` API. It refuses to run unless `/templates.json` exists and passes full catalog validation, retains any file whose reference lookup fails, and removes one candidate at a time with a fresh CT directory iterator. It is never run automatically at boot. Native regression coverage verifies orphan removal, registered-asset retention and fail-closed behavior for an invalid catalog. CT API was merged in CT PR #52 as `424992997021c469abf6f277c0cf611f86375e79`.
 - Complete fault-injection/power-loss coverage for add, replacement, deletion and registry writes.
-- Re-run CT integration builds for Classic ESP32 and ESP32-C3 on the final PR head.
+- Re-run native tests and CT integration builds for Classic ESP32 and ESP32-C3 on the final PR head after the latest fixes.
 - Physical HPRT HD600 output verification remains outstanding.
 
 ### Active branches and validation
 
-- ScalePrinter PR #28: `feature/tar-v1-contract`, current source SHA `dc762ba003f1a7214f8933c47a45306fff11f7cb`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
+- ScalePrinter PR #28: `feature/tar-v1-contract`, current source SHA `b1a65d934069d206372b9c73770e8120a162b46d`, based on main `83eb2032fd63274cd1ca3a8b15fc820482ea9a68`.
 - LabelEditor PR #1: `feature/tar-v1-contract`, current head `4ae4906654334a179bfcd8692494b0b4609f776e`, based on LabelEditor main `e9022774b6dacd7e5fdd6d7fa787be1a82d15c55`.
-- CT was not changed; CT main remains `8d0995d7108277168d22055625404622bf6c6536`.
+- CT PR #52 added the bounded directory-entry lookup API and was merged to CT main as `424992997021c469abf6f277c0cf611f86375e79`. The ScalePrinter integration workflow pins this exact CT commit.
 - ScalePrinter native tests PASS on exact SHA `dc762ba003f1a7214f8933c47a45306fff11f7cb`, run #52497210938. Includes a boot-order regression proving install-journal and catalog-backup recovery execute before profile loading. Includes prior TAR V1 coverage plus regression assertions that unsafe full-storage cleanup is not exposed.
 - LabelEditor tests PASS on exact SHA `4ae4906654334a179bfcd8692494b0b4609f776e`, run #52485552731. Includes exact ZPL reference comparison, TAR creation/reopen, JSON integrity, unknown-property preservation and Chromium canvas PNG validation.
 - LabelEditor CI produced sample artifact #18130716086: `58x60_standard.tar`, 41,472 bytes. Compact passport JSON is 2,608 bytes, below the controller's 4 KiB limit. Independent inspection confirmed exactly three root members, 58×60 mm, 203 DPI, 464×480 dots, eight editor objects, FN1–FN6 and all three SHA-256 values. TAR SHA-256: `f83550ab2bdf029d680a5c7814514045ec448d3c7e7d7ec72730b11eb834c5e5`.
