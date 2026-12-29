@@ -47,6 +47,7 @@ struct TemplateRecord {
     int32_t height;
     char file[CATALOG_FILE_CAPACITY];
     char preview[CATALOG_FILE_CAPACITY];
+    char manifest[CATALOG_FILE_CAPACITY];
 };
 
 typedef bool (*ProductRecordHandler)(const ProductRecord&, void*);
@@ -101,6 +102,19 @@ inline bool catalogCanonicalAssetName(const char* source, char* destination,
         return true;
     memmove(openParen - 1, extension, strlen(extension) + 1);
     return true;
+}
+
+inline bool catalogManifestNameValid(const char* value)
+{
+    if(value==nullptr||value[0]=='\0')return false;
+    const size_t length=strlen(value);
+    if(length>63)return false;
+    for(size_t i=0;i<length;++i){
+        const unsigned char c=static_cast<unsigned char>(value[i]);
+        if(c<0x20||c==0x7f||c=='/'||c=='\\')return false;
+    }
+    const char* extension=strrchr(value,'.');
+    return extension!=nullptr&&strcasecmp(extension,".json")==0;
 }
 
 inline bool catalogAssetNameValid(const char* value, bool imageOnly)
@@ -172,7 +186,8 @@ public:
                 !integerField("width", record.width) ||
                 !integerField("height", record.height) ||
                 !stringField("file", record.file, sizeof(record.file), true) ||
-                !stringField("preview", record.preview, sizeof(record.preview)))
+                !stringField("preview", record.preview, sizeof(record.preview)) ||
+                !stringField("manifest", record.manifest, sizeof(record.manifest)))
                 return false;
 
             // Asset uploads canonicalize browser duplicate suffixes such as
@@ -194,7 +209,8 @@ public:
             if (!record.id[0] || !record.name[0] || record.width <= 0 ||
                 record.width > 999 || record.height <= 0 || record.height > 999 ||
                 !catalogAssetNameValid(record.file, false) ||
-                (record.preview[0] && !catalogAssetNameValid(record.preview, true)))
+                (record.preview[0] && !catalogAssetNameValid(record.preview, true)) ||
+                (record.manifest[0] && !catalogManifestNameValid(record.manifest)))
                 return false;
             if (!handler(record, context)) return false;
             ++count;

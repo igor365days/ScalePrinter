@@ -10,6 +10,7 @@
 #include "scaleprinter_print_command.h"
 #include "scaleprinter_legacy_selection.h"
 #include "scaleprinter_catalog_repository.h"
+#include "scaleprinter_template_tar_storage.h"
 #include "scaleprinter_upload_recovery.h"
 #include "scaleprinter_product_import_json.h"
 
@@ -24,6 +25,15 @@ inline void appLoadConfig()
         Serial.println("ScalePrinter: LittleFS initialization failed.");
         return;
     }
+    // Resolve an interrupted TAR installation before COMMON starts web services.
+    // A malformed journal or unreadable catalog is fail-closed: leave staged data
+    // untouched for diagnosis rather than exposing a partially committed install.
+    if (!scaleprinter::recoverInterruptedTemplateInstall() ||
+        !scaleprinter::recoverTemplateCatalogBackup()) {
+        Serial.println("ScalePrinter: template storage recovery failed; template writes are blocked.");
+    }
+    if (!scaleprinter::validateTemplateAssetsAtStartup())
+        Serial.println("ScalePrinter: template catalog could not be validated; template operations are blocked.");
     scaleprinter::loadProfiles();
 }
 
@@ -121,6 +131,11 @@ inline bool appPrintWeightText(const char* weight)
     if (product == nullptr || label == nullptr || weight == nullptr) {
         scalePrinterLastPrintDiagnostic = scaleprinter::PrintDiagnostic::INVALID_ARGUMENT;
         Serial.println("ScalePrinter PRINT: нет выбранного товара/шаблона или веса");
+        return false;
+    }
+    if (!scaleprinter::validateTemplateAssetsById(label->id)) {
+        scalePrinterLastPrintDiagnostic = scaleprinter::PrintDiagnostic::FILE_OPEN_FAILED;
+        Serial.println("ScalePrinter PRINT: selected template assets failed TAR V1 validation");
         return false;
     }
     char templatePath[80];
@@ -226,7 +241,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     static bool active = false;
     static bool products = false;
     static bool catalogUpload = false;
-    static char assetTargetPath[80] = {};
+    static bool templateTarUpload = false;
     static size_t expectedBytes = 0;
     static size_t writtenBytes = 0;
     static bool expectedSizeKnown = false;
@@ -241,6 +256,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         active = false;
         expectedBytes = writtenBytes = 0;
         expectedSizeKnown = false;
+        templateTarUpload = false;
         return true;
     };
 
@@ -266,6 +282,9 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         const char* extension = strrchr(request.filename, '.');
         const bool jsonFile =
             extension != nullptr && strcasecmp(extension, ".json") == 0;
+        const bool tarFile =
+            extension != nullptr && strcasecmp(extension, ".tar") == 0;
+        templateTarUpload = false;
         if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::PRODUCTS)) {
             if (!jsonFile) {
                 errorCode = 2;
@@ -276,49 +295,17 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
             temporaryPath = "/products.tmp";
             targetPath = "/products.json";
             backupPath = "/products.bak";
-        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES) && jsonFile) {
-            catalogUpload = true;
-            products = false;
-            temporaryPath = "/templates.tmp";
-            targetPath = "/templates.json";
-            backupPath = "/templates.bak";
-        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES)) {
-            const bool supportedAsset =
-                extension != nullptr &&
-                (strcasecmp(extension, ".zpl") == 0 ||
-                 strcasecmp(extension, ".png") == 0 ||
-                 strcasecmp(extension, ".jpg") == 0 ||
-                 strcasecmp(extension, ".jpeg") == 0 ||
-                 strcasecmp(extension, ".svg") == 0);
-            if (!supportedAsset) {
-                errorCode = 3;
-                return false;
-            }
-            if (!commonAppFileMakeDirectory("/templates")) {
-                errorCode = 4;
-                return false;
-            }
-            char canonicalFilename[64];
-            if (!scaleprinter::catalogCanonicalAssetName(
-                    request.filename, canonicalFilename, sizeof(canonicalFilename)) ||
-                !scaleprinter::catalogAssetNameValid(
-                    canonicalFilename, strcasecmp(extension, ".zpl") != 0)) {
-                errorCode = 3;
-                return false;
-            }
-            const size_t filenameLength = strlen(canonicalFilename);
-            if (filenameLength + 12 > sizeof(assetTargetPath)) {
-                errorCode = 3;
-                return false;
-            }
+        } else if (request.context == static_cast<uint8_t>(ScalePrinterUploadContext::TEMPLATES) && tarFile) {
             catalogUpload = false;
             products = false;
-            temporaryPath = "/upload.tmp";
-            memcpy(assetTargetPath, "/templates/", 11);
-            memcpy(assetTargetPath + 11, canonicalFilename, filenameLength + 1);
-            targetPath = assetTargetPath;
+            templateTarUpload = true;
+            temporaryPath = scaleprinter::TEMPLATE_TAR_UPLOAD_PATH;
+            targetPath = nullptr;
             backupPath = nullptr;
         } else {
+            // Installed templates are TAR V1 packages only. The controller
+            // never accepts standalone ZPL, loose preview assets or a
+            // user-supplied template registry.
             errorCode = 3;
             return false;
         }
@@ -339,8 +326,10 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         size_t freeBytes = 0;
         const size_t requiredBytes = request.totalSize != 0
             ? request.totalSize : uploadLimit;
-        if (products && (!commonAppFileFreeBytes(freeBytes) ||
-                         freeBytes < requiredBytes)) {
+        const size_t uploadMargin = products ? 0 : 4096;
+        if (!commonAppFileFreeBytes(freeBytes) ||
+            requiredBytes > freeBytes ||
+            uploadMargin > freeBytes - requiredBytes) {
             errorCode = 8;
             return false;
         }
@@ -415,9 +404,20 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
         parsed = parsed && !reader.failed;
     }
     commonAppFileClose();
-    const bool replaced = parsed && (catalogUpload
-        ? appCommitCatalogImport(temporaryPath, targetPath, backupPath)
-        : commonAppFileCommitReplace(temporaryPath, targetPath));
+    bool templateStorageReady = true;
+    if (templateTarUpload) {
+        size_t freeBytes = 0;
+        static const size_t TEMPLATE_INSTALL_STORAGE_MARGIN = 4096;
+        templateStorageReady = commonAppFileFreeBytes(freeBytes) &&
+            writtenBytes <= freeBytes &&
+            TEMPLATE_INSTALL_STORAGE_MARGIN <= freeBytes - writtenBytes;
+        if (!templateStorageReady) errorCode = 8;
+    }
+    const bool replaced = templateTarUpload
+        ? (templateStorageReady && scaleprinter::installTemplateTar(temporaryPath))
+        : (parsed && (catalogUpload
+            ? appCommitCatalogImport(temporaryPath, targetPath, backupPath)
+            : commonAppFileCommitReplace(temporaryPath, targetPath)));
     if (!replaced) {
         if (!clearActiveUpload()) errorCode = 10;
         return false;
@@ -426,6 +426,7 @@ inline bool appHandleFileUpload(const CommonAppFileUploadRequest& request, uint8
     active = false;
     expectedBytes = writtenBytes = 0;
     expectedSizeKnown = false;
+    templateTarUpload = false;
     scaleprinter::loadCatalogSelections();
     return true;
 }
@@ -644,6 +645,39 @@ inline bool scalePrinterHandleWebActionResponse(const char* action, const char* 
         return true;
     }
 
+    if (strcmp(action, "template-export-chunk") == 0) {
+        if (payload == nullptr || payloadLength < 3 || payloadLength > 56 ||
+            outputCapacity < 516) return false;
+        const char* separator = static_cast<const char*>(
+            memchr(payload, '|', payloadLength));
+        if (separator == nullptr) return false;
+        const size_t idLength = static_cast<size_t>(separator - payload);
+        const size_t offsetLength = payloadLength - idLength - 1;
+        if (idLength == 0 || idLength > 47 || offsetLength == 0 ||
+            offsetLength > 8) return false;
+        char identifier[48] = {};
+        memcpy(identifier, payload, idLength);
+        size_t offset = 0;
+        for (size_t i = 0; i < offsetLength; ++i) {
+            const char digit = separator[1 + i];
+            if (digit < '0' || digit > '9' ||
+                offset > (SIZE_MAX - static_cast<size_t>(digit - '0')) / 10)
+                return false;
+            offset = offset * 10 + static_cast<size_t>(digit - '0');
+        }
+        size_t total = 0, bytesRead = 0;
+        if (!scaleprinter::templateTarExportChunkById(identifier, offset,
+                output + 4, outputCapacity - 4 < 512 ? outputCapacity - 4 : 512,
+                total, bytesRead) || bytesRead == 0) return false;
+        output[0] = static_cast<uint8_t>(total);
+        output[1] = static_cast<uint8_t>(total >> 8);
+        output[2] = static_cast<uint8_t>(total >> 16);
+        output[3] = static_cast<uint8_t>(total >> 24);
+        outputLength = bytesRead + 4;
+        outputType = 3;
+        return true;
+    }
+
     // Indexed catalog records are returned in bounded chunks. This preserves
     // the existing binary HTTP response while keeping the COMMON mailbox small.
     if (strcmp(action, "catalog-product-chunk") == 0 ||
@@ -680,6 +714,10 @@ inline bool scalePrinterHandleWebActionResponse(const char* action, const char* 
             recordLength = sizeof(scaleprinter::ProductRecord);
         } else {
             if (index >= scaleprinter::CATALOG_MAX_TEMPLATES) return false;
+            scaleprinter::TemplateRecord templateRecord = {};
+            if (!scaleprinter::loadTemplateAtIndex(index, templateRecord) ||
+                !scaleprinter::validateStoredTemplateAssets(templateRecord))
+                return false;
             size_t bytesRead = 0;
             if (!scaleprinter::readTemplateAtIndexChunk(index, offset, output + 4,
                     outputCapacity - 4 < 512 ? outputCapacity - 4 : 512,
@@ -713,9 +751,6 @@ inline bool scalePrinterHandleWebActionResponse(const char* action, const char* 
 
 inline bool scalePrinterHandleWebActionCommand(const char* action, const char* payload, size_t payloadLength)
 {
-    if (action != nullptr && strcmp(action, "template-clear") == 0)
-        return payloadLength == 0 && scaleprinter::clearTemplateStorage();
-
     if (action != nullptr && strcmp(action, "template-delete") == 0) {
         if (payload == nullptr || payloadLength == 0 ||
             payloadLength >= scaleprinter::SELECTION_ID_CAPACITY)
@@ -740,6 +775,7 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
         identifier[payloadLength] = '\0';
         if (strcmp(action, "product-select") == 0)
             return scaleprinter::selectProductById(identifier);
+        if (!scaleprinter::validateTemplateAssetsById(identifier)) return false;
         return scaleprinter::selectTemplateById(identifier);
     }
 
@@ -904,6 +940,21 @@ inline bool appHandleWebAction(const char* action, const char* payload,
     return scalePrinterHandleWebActionCommand(action, payload, payloadLength);
 }
 
+static void handleScalePrinterStorageInfo()
+{
+    size_t freeBytes = 0;
+    if (!commonAppFileFreeBytes(freeBytes)) {
+        commonWebSend(503, "application/json; charset=UTF-8",
+                      "{\"ok\":false}");
+        return;
+    }
+    char response[96];
+    snprintf(response, sizeof(response),
+             "{\"ok\":true,\"free_bytes\":%lu}",
+             static_cast<unsigned long>(freeBytes));
+    commonWebSend(200, "application/json; charset=UTF-8", response);
+}
+
 // APPLICATION-owned catalog, template, and profile pages.
 inline void appCatalogPage(bool products)
 {
@@ -915,27 +966,27 @@ inline void appCatalogPage(bool products)
     html += "</h1><p class='page-intro'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.profile.select_hint")); html += "</p>";
     html += "<section class='profile-card'><div class='profile-title'>";
     html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload_title" : "scaleprinter.template.upload_title"));
-    if (!products) { html += "<p><a class='button' href='/templates/builder'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.create")); html += "</a></p>"; }
     html += "</div><p class='profile-meta'>";
     html += products
         ? commonLocalizationTranslate("scaleprinter.product.upload_help")
          : commonLocalizationTranslate("scaleprinter.template.upload_help");
     html += "</p><form id='catalog-upload-form'><div class='catalog-file-picker'><label class='button' for='catalog-files'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.file.choose")); html += "</label><span id='catalog-file-name'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.file.none")); html += "</span><input class='catalog-file-native' id='catalog-files' type='file' ";
-    html += products ? "accept='.json,application/json' " : "multiple accept='.json,.zpl,.png,.jpg,.jpeg,.svg' ";
+    html += products ? "accept='.json,application/json' " : "accept='.tar,application/x-tar,application/octet-stream' ";
     html += "required></div><button type='submit'>"; html.writeEscaped(commonLocalizationTranslate(products ? "scaleprinter.product.upload" : "scaleprinter.template.upload"));
     
-    html += "</button></form><div id='upload-status' class='info' aria-live='polite'></div></section>";
-    html += "<div id='catalog-status' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.loading")); html += "</div>";
+    html += "</button></form>";
     if (!products) {
-        html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_title")); html += "</div><button id='template-clear' type='button' class='danger'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_clear")); html += "</button><p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.storage_clear_help")); html += "</p></section>";
+        html += "<div id='template-file-size' class='profile-meta' aria-live='polite'></div>";
+        html += "<div id='template-storage-free' class='profile-meta' aria-live='polite'>Storage: checking…</div>";
+        html += "<div id='template-storage-check' class='profile-meta'></div>";
     }
+    html += "<div id='upload-status' class='info' aria-live='polite'></div></section>";
+    html += "<div id='catalog-status' class='info'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.product.loading")); html += "</div>";
     html += "<div id='catalog-list'></div><p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
     html += "<style>.catalog-file-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.catalog-file-native{position:absolute;width:1px;height:1px;opacity:.01}.catalog-file-picker span{min-width:0;overflow-wrap:anywhere}.catalog-card{display:flex;gap:10px;padding:7px 9px;margin:5px 0;border:1px solid #d8dee8;border-radius:7px;background:#fff;cursor:pointer;min-width:0;max-width:100%;width:100%;box-sizing:border-box}.catalog-card.selected{border:2px solid #64748b;background:#f1f5f9}.catalog-card.current{border-color:#16a34a}.catalog-current{display:inline-flex;flex:0 0 auto;align-self:center;align-items:center;justify-content:center;width:max-content;min-width:0;margin:0;padding:3px 7px;border-radius:12px;background:#dcfce7;color:#166534;font-size:.8em;line-height:1.2;text-align:center;white-space:nowrap;box-sizing:border-box}.catalog-card img{width:88px;height:66px;flex:0 0 88px;object-fit:contain;background:#f8fafc}.catalog-card>div{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}#catalog-list{display:block;width:100%;max-width:700px;min-width:0;margin:0 auto;box-sizing:border-box;overflow:hidden}.catalog-meta{font-size:.86em;color:#5b6472}.product-details{white-space:pre-wrap;overflow-wrap:anywhere}.product-extra{margin-top:5px}.product-extra[hidden]{display:none}.product-details-toggle{margin-top:5px;padding:3px 9px;font-size:.82em;cursor:pointer}</style>";
     html += "<script>(function(){const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};const products=";
     html += products ? "true" : "false";
-    html += ";const form=document.getElementById('catalog-upload-form'),input=document.getElementById('catalog-files'),fileName=document.getElementById('catalog-file-name'),status=document.getElementById('upload-status');if(!form)return;if(input&&fileName)input.addEventListener('change',()=>{fileName.textContent=input.files&&input.files.length?input.files[0].name:tr('file.none');});form.addEventListener('submit',async e=>{e.preventDefault();const files=Array.from(input.files||[]);if(!files.length)return;const ext=f=>{const n=f.name.toLowerCase(),p=n.lastIndexOf('.');return p<0?'':n.slice(p);};if(products&&(files.length!==1||ext(files[0])!=='.json')){status.textContent=tr('catalog.upload_invalid_products');return;}if(!products&&files.some(f=>!['.json','.zpl','.png','.jpg','.jpeg','.svg'].includes(ext(f)))){status.textContent=tr('catalog.upload_invalid_type');return;}if(!products&&files.filter(f=>ext(f)==='.json').length>1){status.textContent=tr('catalog.upload_one_json');return;}form.querySelector('button').disabled=true;try{for(let i=0;i<files.length;i++){const file=files[i];status.textContent=tr('catalog.uploading',{index:i+1,total:files.length,file:file.name});const data=new FormData();data.append('file',file,file.name);const uploadPath=products?'/application/products-upload':'/application/templates-upload';const response=await fetch(uploadPath+'?size='+file.size,{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||!result.ok){const stage=Number(result.stage||0);const reason=({1:tr('catalog.upload_stage.auth'),2:tr('catalog.upload_stage.file_size'),31:tr('catalog.upload_stage.start_invalid'),32:tr('catalog.upload_stage.channel_busy'),33:tr('catalog.upload_stage.application_timeout'),34:tr('catalog.upload_stage.start_rejected'),41:tr('catalog.upload_stage.start_validation'),42:tr('catalog.upload_stage.json_required'),43:tr('catalog.upload_stage.file_type'),44:tr('catalog.upload_stage.folder_create'),45:tr('catalog.upload_stage.temp_remove'),46:tr('catalog.upload_stage.temp_open'),3:tr('catalog.upload_stage.start_transfer'),4:tr('catalog.upload_stage.write'),5:tr('catalog.upload_stage.finish'),6:tr('catalog.upload_stage.aborted')})[stage]||tr('catalog.upload_stage.unknown',{stage:stage,detail:Number(result.detail||0)});throw Error(tr('catalog.upload_error',{file:file.name,status:response.status,reason:reason}));} }status.textContent=tr('catalog.upload_done_check');location.reload();}catch(error){status.textContent=tr('catalog.upload_error_prefix',{error:error.message});}finally{form.querySelector('button').disabled=false;}});})();</script>";
-    if (!products)
-        html += "<script>(function(){const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};const button=document.getElementById('template-clear'),status=document.getElementById('catalog-status');if(!button)return;button.addEventListener('click',async()=>{if(!confirm(tr('catalog.clear_confirm')))return;button.disabled=true;status.textContent=tr('catalog.clearing');try{const p=new URLSearchParams({action:'template-clear',payload:''});const r=await fetch('/application/action',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p});const a=await r.json();if(!r.ok||!a.ok)throw Error(tr('catalog.command_rejected'));for(let i=0;i<100;i++){await new Promise(x=>setTimeout(x,100));const q=await fetch('/application/action-status?sequence='+a.sequence,{cache:'no-store'}),v=await q.json();if(v.completed){if(!v.ok)throw Error(tr('catalog.clear_failed'));location.reload();return;}}throw Error(tr('catalog.timeout'));}catch(e){status.textContent=tr('catalog.clear_error',{error:e.message});button.disabled=false;}});})();</script>";
+    html += ";const form=document.getElementById('catalog-upload-form'),input=document.getElementById('catalog-files'),fileName=document.getElementById('catalog-file-name'),status=document.getElementById('upload-status');if(!form)return;const sizeLabel=document.getElementById('template-file-size'),freeLabel=document.getElementById('template-storage-free'),checkLabel=document.getElementById('template-storage-check');const fmt=n=>{if(n>=1048576)return (n/1048576).toFixed(2)+' MB';if(n>=1024)return (n/1024).toFixed(1)+' KB';return n+' B';};let freeBytes=null;async function refreshStorage(){if(products||!freeLabel)return;try{const r=await fetch('/application/storage-info',{cache:'no-store'}),v=await r.json();if(!r.ok||!v.ok)throw Error();freeBytes=Number(v.free_bytes);freeLabel.textContent=tr('template.free_space',{size:fmt(freeBytes)});}catch(_){freeBytes=null;freeLabel.textContent=tr('template.capacity_unavailable');}}if(input&&fileName)input.addEventListener('change',()=>{const f=input.files&&input.files.length?input.files[0]:null;fileName.textContent=f?f.name:tr('file.none');if(sizeLabel)sizeLabel.textContent=f?tr('template.file_size',{size:fmt(f.size)}):'';if(checkLabel){if(!f)checkLabel.textContent='';else if(freeBytes===null)checkLabel.textContent=tr('template.capacity_checking');else{const estimate=f.size*2+4096;checkLabel.textContent=tr(freeBytes>=estimate?'template.capacity_ok':'template.capacity_low',{size:fmt(estimate)});}}});refreshStorage();form.addEventListener('submit',async e=>{e.preventDefault();const files=Array.from(input.files||[]);if(!files.length)return;const ext=f=>{const n=f.name.toLowerCase(),p=n.lastIndexOf('.');return p<0?'':n.slice(p);};if(products&&(files.length!==1||ext(files[0])!=='.json')){status.textContent=tr('catalog.upload_invalid_products');return;}if(!products&&(files.length!==1||ext(files[0])!=='.tar')){status.textContent=tr('catalog.upload_invalid_type');return;}if(!products){await refreshStorage();const estimate=files[0].size*2+4096;if(freeBytes!==null&&freeBytes<estimate){status.textContent=tr('template.capacity_low',{size:fmt(estimate)});return;}}form.querySelector('button').disabled=true;try{for(let i=0;i<files.length;i++){const file=files[i];status.textContent=tr('catalog.uploading',{index:i+1,total:files.length,file:file.name});const data=new FormData();data.append('file',file,file.name);const uploadPath=products?'/application/products-upload':'/application/templates-upload';const response=await fetch(uploadPath+'?size='+file.size,{method:'POST',body:data,cache:'no-store'});const result=await response.json();if(!response.ok||!result.ok){const stage=Number(result.stage||0);const reason=({1:tr('catalog.upload_stage.auth'),2:tr('catalog.upload_stage.file_size'),31:tr('catalog.upload_stage.start_invalid'),32:tr('catalog.upload_stage.channel_busy'),33:tr('catalog.upload_stage.application_timeout'),34:tr('catalog.upload_stage.start_rejected'),41:tr('catalog.upload_stage.start_validation'),42:tr('catalog.upload_stage.json_required'),43:tr('catalog.upload_stage.file_type'),44:tr('catalog.upload_stage.folder_create'),45:tr('catalog.upload_stage.temp_remove'),46:tr('catalog.upload_stage.temp_open'),3:tr('catalog.upload_stage.start_transfer'),4:tr('catalog.upload_stage.write'),5:tr('catalog.upload_stage.finish'),6:tr('catalog.upload_stage.aborted')})[stage]||tr('catalog.upload_stage.unknown',{stage:stage,detail:Number(result.detail||0)});throw Error(tr('catalog.upload_error',{file:file.name,status:response.status,reason:reason}));} }status.textContent=tr('catalog.upload_done_check');location.reload();}catch(error){status.textContent=tr('catalog.upload_error_prefix',{error:error.message});}finally{form.querySelector('button').disabled=false;}});})();</script>";
     html += "<script>(async()=>{const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};const products=";
     html += products ? "true" : "false";
     html += R"HTML(;
@@ -1005,10 +1056,10 @@ try{
   for(let i=0;i<10;i++){
    const r=await fetch('/application/catalog-item?kind=template&index='+i,{cache:'no-store'});if(r.status===404)break;if(!r.ok)throw Error(r.status);
    const b=new Uint8Array(await r.arrayBuffer()),card=document.createElement('div');card.className='catalog-card';
-   const id=field(b,0,64),name=field(b,64,256),meta=field(b,320,256),v=new DataView(b.buffer,b.byteOffset,b.byteLength),file=field(b,584,64),preview=field(b,648,64);
+   const id=field(b,0,64),name=field(b,64,256),meta=field(b,320,256),v=new DataView(b.buffer,b.byteOffset,b.byteLength),file=field(b,584,64),preview=field(b,648,64),manifest=field(b,712,64);
    card.dataset.id=id;if(currentId&&id===currentId){card.classList.add('current');const badge=document.createElement('span');badge.className='catalog-current';badge.textContent=tr('catalog.selected');card.append(badge);}
    if(preview){const img=document.createElement('img');img.loading='lazy';img.alt=tr('catalog.preview_alt',{name:name});img.src='/application/preview?name='+encodeURIComponent(preview);card.append(img);}
-   const body=document.createElement('div'),title=document.createElement('b'),details=document.createElement('div');title.textContent=name;details.className='catalog-meta';details.textContent=meta+' · '+tr('catalog.dimensions',{width:v.getInt32(576,true),height:v.getInt32(580,true)})+' · '+tr('catalog.zpl_file',{file:file})+(preview?' · '+tr('catalog.preview_label',{file:preview}):' · '+tr('catalog.preview_absent'));body.append(title,details);card.append(body);
+   const body=document.createElement('div'),title=document.createElement('b'),details=document.createElement('div');title.textContent=name;details.className='catalog-meta';details.textContent=meta+' · '+tr('catalog.dimensions',{width:v.getInt32(576,true),height:v.getInt32(580,true)})+' · '+tr('catalog.zpl_file',{file:file})+(preview?' · '+tr('catalog.preview_label',{file:preview}):' · '+tr('catalog.preview_absent'));body.append(title,details); if(manifest){const exportLink=document.createElement('a');exportLink.href='/application/template-export?id='+encodeURIComponent(id);exportLink.textContent=tr('catalog.export_tar');exportLink.className='button';exportLink.addEventListener('click',event=>event.stopPropagation());body.append(exportLink);}card.append(body);
    card.addEventListener('click',()=>{if(selected)selected.classList.remove('selected');selected=card;card.classList.add('selected');});card.addEventListener('dblclick',()=>choose(card));list.append(card);
   }
  }
@@ -1030,113 +1081,6 @@ inline void appSettingsPage()
     html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.templates")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.templates_help")); html += "</p><a class='button' href='/templates'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.templates_action")); html += "</a></section>";
     html += "<section class='profile-card'><div class='profile-title'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.page.profiles")); html += "</div><p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.profiles_help")); html += "</p><a class='button' href='/scale-profiles'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.settings.profiles_action")); html += "</a></section>";
     html += "<p><a class='button' href='/application'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back")); html += "</a></p>";
-    htmlFooterStream(html);
-    html.finish();
-}
-
-inline void appTemplateBuilderPage()
-{
-    beginHtmlStreamResponse();
-    HtmlStreamWriter html;
-    htmlHeaderStream(html, commonLocalizationTranslate("scaleprinter.template.builder.title"));
-    html += "<h1>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.title")); html += "</h1>";
-    html += "<p>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.intro")); html += "</p>";
-    html += "<section class='profile-card'><label for='builder-files'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.files")); html += "</label><input id='builder-files' type='file' accept='.zpl' multiple><p class='profile-meta'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.limit")); html += "</p></section>";
-    html += "<div style='overflow-x:auto'><table id='builder-table'><thead><tr><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.file")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.id")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.name")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.width")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.height")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.description")); html += "</th><th>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.builder.table.preview")); html += "</th><th></th></tr></thead><tbody></tbody></table></div>";
-    html += "<p><button id='builder-json' type='button'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.generate_json")); html += "</button> <button id='builder-upload' type='button' disabled>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.upload")); html += "</button></p>";
-    html += "<textarea id='builder-output' rows='12' style='width:100%;font-family:monospace' readonly placeholder='"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.template.builder.output_placeholder")); html += "'></textarea>";
-    html += "<div id='builder-status' class='info' aria-live='polite'></div><p><a class='button' href='/templates'>"; html.writeEscaped(commonLocalizationTranslate("scaleprinter.navigation.back_templates")); html += "</a></p>";
-    html += "<style>#builder-table{width:100%;border-collapse:collapse}#builder-table th,#builder-table td{padding:6px;border-bottom:1px solid #d8dee8;text-align:left}#builder-table input{min-width:85px;max-width:150px}#builder-table .file-name{overflow-wrap:anywhere;min-width:120px}</style>";
-    html += R"HTML(<script>
-(function(){
- const tr=(key,values)=>{let text=commonTranslateKey('scaleprinter.'+key);if(values)for(const name of Object.keys(values))text=text.split('{'+name+'}').join(String(values[name]));return text;};
- const input=document.getElementById('builder-files'),body=document.querySelector('#builder-table tbody');
- const output=document.getElementById('builder-output'),status=document.getElementById('builder-status');
- const make=document.getElementById('builder-json'),upload=document.getElementById('builder-upload'),rows=[];
- function field(value,type){const td=document.createElement('td'),el=document.createElement('input');el.type=type||'text';el.value=value||'';td.append(el);return {td,el};}
- function addRow(file){
-  if(rows.length>=10){status.textContent=tr('builder.max_templates');return;}
-  if(!file.name.toLowerCase().endsWith('.zpl')){status.textContent=tr('builder.invalid_zpl',{file:file.name});return;}
-  if(rows.some(r=>r.file.name.toLowerCase()===file.name.toLowerCase())){status.textContent=tr('builder.duplicate_file',{file:file.name});return;}
-  const tr=document.createElement('tr'),base=file.name.replace(/\.zpl$/i,'');
-  const fileTd=document.createElement('td');fileTd.className='file-name';fileTd.textContent=file.name;tr.append(fileTd);
-  const id=field('tpl_'+Date.now().toString(36)+'_'+(rows.length+1));tr.append(id.td);
-  const name=field(base);tr.append(name.td);
-  const width=field('','number');width.el.min='1';width.el.max='999';width.el.placeholder='58';tr.append(width.td);
-  const height=field('','number');height.el.min='1';height.el.max='999';height.el.placeholder='60';tr.append(height.td);
-  const description=field('');tr.append(description.td);
-  const previewTd=document.createElement('td'),preview=document.createElement('input');preview.type='file';preview.accept='.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml';previewTd.append(preview);tr.append(previewTd);
-  const actionTd=document.createElement('td'),remove=document.createElement('button');remove.type='button';remove.textContent=tr('builder.remove');actionTd.append(remove);tr.append(actionTd);
-  const row={file,id:id.el,name:name.el,width:width.el,height:height.el,description:description.el,preview,previewFile:null,previewBusy:false,tr};
-  preview.addEventListener('change',async()=>{
-   const selected=preview.files[0];row.previewFile=null;output.value='';upload.disabled=true;
-   if(!selected){status.textContent='';return;}
-   row.previewBusy=true;make.disabled=true;status.textContent=tr('builder.preview_prepare',{file:selected.name});
-   try{
-    if(/\.svg$/i.test(selected.name)){
-     if(selected.size>32768)throw Error(tr('builder.preview_svg_limit'));
-     row.previewFile=selected;
-    }else{
-     const bitmap=await createImageBitmap(selected);
-     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-     if(!ctx)throw Error(tr('builder.preview_prepare_failed'));
-     let scale=Math.min(1,320/Math.max(bitmap.width,bitmap.height)),quality=0.72,blob=null;
-     for(let attempt=0;attempt<8;attempt++){
-      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-      blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
-      if(blob&&blob.size<=32768)break;
-      if(quality>0.48)quality-=0.1;else{scale*=0.8;quality=0.68;}
-      blob=null;
-     }
-     bitmap.close();
-     if(!blob||blob.size>32768)throw Error(tr('builder.preview_reduce_failed'));
-     const jpgName=selected.name.replace(/\.(png|jpe?g)$/i,'.jpg');
-     row.previewFile=new File([blob],jpgName,{type:'image/jpeg'});
-    }
-    status.textContent=tr('builder.preview_ready',{file:row.previewFile.name,bytes:row.previewFile.size});
-   }catch(e){row.previewFile=null;status.textContent=e.message;}
-   finally{row.previewBusy=false;make.disabled=false;}
-  });
-  remove.addEventListener('click',()=>{const i=rows.indexOf(row);if(i>=0)rows.splice(i,1);tr.remove();output.value='';upload.disabled=true;});
-  rows.push(row);body.append(tr);output.value='';upload.disabled=true;
- }
- input.addEventListener('change',()=>{Array.from(input.files||[]).forEach(addRow);input.value='';});
- function build(){
-  if(!rows.length)throw Error(tr('builder.add_files_first'));
-  const ids=new Set(),templates=[];
-  for(const r of rows){
-   const id=r.id.value.trim(),name=r.name.value.trim(),w=Number(r.width.value),h=Number(r.height.value);
-   if(!id||id.length>=64)throw Error(tr('builder.id_length'));
-   if(ids.has(id))throw Error(tr('builder.ids_unique',{id:id}));ids.add(id);
-   if(!name||name.length>=256)throw Error(tr('builder.name_length'));
-   if(!Number.isInteger(w)||w<1||w>999||!Number.isInteger(h)||h<1||h>999)throw Error(tr('builder.dimensions',{name:name}));
-   if(r.previewBusy)throw Error(tr('builder.preview_wait'));
-   const p=r.previewFile;
-   templates.push({id,name,description:r.description.value,width:w,height:h,file:r.file.name,preview:p?p.name:''});
-  }
-  return {templates};
- }
- make.addEventListener('click',()=>{try{output.value=JSON.stringify(build(),null,2);upload.disabled=false;status.textContent=tr('builder.json_ready');}catch(e){output.value='';upload.disabled=true;status.textContent=e.message;}});
- async function send(file){
-  const data=new FormData();data.append('file',file,file.name);
-  const response=await fetch('/application/templates-upload?size='+file.size,{method:'POST',body:data,cache:'no-store'});
-  let result={};try{result=await response.json();}catch(_){}
-  if(!response.ok||!result.ok){const stage=Number(result.stage||0),detail=Number(result.detail||0);const reason=(stage===4?({17:tr('catalog.upload_stage.write_no_file'),18:tr('catalog.upload_stage.size_exceeded'),19:tr('catalog.upload_stage.short_write')}[detail]||tr('catalog.upload_stage.write_failed',{code:detail})):({41:tr('catalog.upload_stage.invalid_start'),42:tr('catalog.upload_stage.json_expected'),43:tr('catalog.upload_stage.unsupported_type'),44:tr('catalog.upload_stage.folder_failed'),46:tr('catalog.upload_stage.temp_failed')}[detail]))||tr('catalog.upload_stage.unknown',{stage:stage,detail:detail});throw Error(tr('catalog.upload_error',{file:file.name,status:response.status,reason:reason}));}
- }
- upload.addEventListener('click',async()=>{
-  try{
-   const catalog=build();output.value=JSON.stringify(catalog,null,2);
-   upload.disabled=true;make.disabled=true;
-   const json=new Blob([output.value],{type:'application/json'}),jsonFile=new File([json],'templates.json',{type:'application/json'});
-   const assets=[];rows.forEach(r=>{assets.push(r.file);if(r.previewFile)assets.push(r.previewFile);});
-   const files=[jsonFile,...assets];
-   for(let i=0;i<files.length;i++){status.textContent=tr('builder.uploading',{index:i+1,total:files.length,file:files[i].name});await send(files[i]);}
-   status.textContent=tr('builder.upload_sent');location.href='/templates';
-  }catch(e){status.textContent=e.message;upload.disabled=false;make.disabled=false;}
- });
-})();
-</script>)HTML";
     htmlFooterStream(html);
     html.finish();
 }
@@ -1316,7 +1260,6 @@ static void handleScalePrinterProductsPage() { appCatalogPage(true); }
 static void handleScalePrinterTemplatesPage() { appCatalogPage(false); }
 static void handleScalePrinterProfilesPage() { appScaleProfilesPage(); }
 static void handleScalePrinterSettingsPage() { appSettingsPage(); }
-static void handleScalePrinterTemplateBuilderPage() { appTemplateBuilderPage(); }
 
 static void handleScalePrinterWeightStatus()
 {
@@ -1636,16 +1579,112 @@ static void handleScalePrinterPreview()
     commonWebSendContent(nullptr, 0);
 }
 
+static bool requestTemplateExportChunk(const char* identifier, size_t offset,
+                                          uint8_t* response, size_t responseCapacity,
+                                          size_t& totalSize, size_t& bytesRead)
+{
+    char payload[64];
+    const int payloadLength = snprintf(payload, sizeof(payload), "%s|%lu",
+        identifier, static_cast<unsigned long>(offset));
+    if (payloadLength <= 0 ||
+        static_cast<size_t>(payloadLength) >= sizeof(payload)) return false;
+    uint32_t sequence = 0;
+    if (!commonSubmitApplicationWebAction("template-export-chunk", payload,
+            static_cast<size_t>(payloadLength), sequence)) return false;
+    const uint32_t startedAt = millis();
+    CommonApplicationWebActionState state;
+    do {
+        state = commonGetApplicationWebActionState(sequence);
+        if (state == CommonApplicationWebActionState::COMPLETED ||
+            state == CommonApplicationWebActionState::FAILED) break;
+        delay(1);
+    } while (static_cast<uint32_t>(millis() - startedAt) < 5000);
+    size_t responseLength = 0;
+    uint8_t responseType = 0;
+    if (state != CommonApplicationWebActionState::COMPLETED ||
+        !commonCopyApplicationWebActionResponse(sequence, response, responseCapacity,
+                                                responseLength, responseType) ||
+        responseType != 3 || responseLength < 5) return false;
+    totalSize = static_cast<size_t>(response[0]) |
+        (static_cast<size_t>(response[1]) << 8) |
+        (static_cast<size_t>(response[2]) << 16) |
+        (static_cast<size_t>(response[3]) << 24);
+    bytesRead = responseLength - 4;
+    return totalSize > 0 && totalSize <= COMMON_APP_FILE_UPLOAD_TOTAL_MAX &&
+           offset <= totalSize && bytesRead > 0 && bytesRead <= 512 &&
+           bytesRead <= totalSize - offset;
+}
+
+static void handleScalePrinterTemplateExport()
+{
+    if (!commonWebHasArg("id")) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "missing template id");
+        return;
+    }
+    const String requestedId = commonWebArg("id");
+    if (requestedId.length() == 0 || requestedId.length() > 47) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid template id");
+        return;
+    }
+    char identifier[48] = {};
+    memcpy(identifier, requestedId.c_str(), requestedId.length());
+    for (size_t i = 0; i < requestedId.length(); ++i) {
+        const char c = identifier[i];
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+              (c >= '0' && c <= '9') || c == '_' || c == '-')) {
+            commonWebSend(400, "text/plain; charset=UTF-8", "invalid template id");
+            return;
+        }
+    }
+
+    size_t totalSize = 0, bytesRead = 0;
+    if (!requestTemplateExportChunk(identifier, 0, scalePrinterWebActionResponse,
+            sizeof(scalePrinterWebActionResponse), totalSize, bytesRead) ||
+        bytesRead == 0) {
+        commonWebSend(404, "text/plain; charset=UTF-8", "template export unavailable");
+        return;
+    }
+    char disposition[96];
+    const int dispositionLength = snprintf(disposition, sizeof(disposition),
+        "attachment; filename=\"%s.tar\"", identifier);
+    if (dispositionLength <= 0 ||
+        static_cast<size_t>(dispositionLength) >= sizeof(disposition)) {
+        commonWebSend(400, "text/plain; charset=UTF-8", "invalid template id");
+        return;
+    }
+    commonWebSendHeader("Content-Disposition", disposition);
+    commonWebSendHeader("Cache-Control", "no-store");
+    commonWebSetContentLength(totalSize);
+    commonWebSend(200, "application/x-tar", "");
+    commonWebSendContent(scalePrinterWebActionResponse + 4, bytesRead);
+
+    size_t offset = bytesRead;
+    while (offset < totalSize) {
+        size_t nextTotal = 0, nextBytes = 0;
+        if (!requestTemplateExportChunk(identifier, offset,
+                scalePrinterWebActionResponse, sizeof(scalePrinterWebActionResponse),
+                nextTotal, nextBytes) ||
+            nextTotal != totalSize || nextBytes == 0) {
+            commonWebAbortResponse();
+            return;
+        }
+        commonWebSendContent(scalePrinterWebActionResponse + 4, nextBytes);
+        offset += nextBytes;
+    }
+    commonWebSendContent(nullptr, 0);
+}
+
 inline void appRegisterWebRoutes()
 {
     commonWebRegisterRoute("/products", CommonWebMethod::GET, handleScalePrinterProductsPage);
     commonWebRegisterRoute("/scale-profiles", CommonWebMethod::GET, handleScalePrinterProfilesPage);
     commonWebRegisterRoute("/templates", CommonWebMethod::GET, handleScalePrinterTemplatesPage);
     commonWebRegisterRoute("/application/settings", CommonWebMethod::GET, handleScalePrinterSettingsPage);
-    commonWebRegisterRoute("/templates/builder", CommonWebMethod::GET, handleScalePrinterTemplateBuilderPage);
     commonWebRegisterRoute("/application/weight-status", CommonWebMethod::GET, handleScalePrinterWeightStatus);
+    commonWebRegisterRoute("/application/storage-info", CommonWebMethod::GET, handleScalePrinterStorageInfo);
     commonWebRegisterRoute("/application/catalog-item", CommonWebMethod::GET, handleScalePrinterCatalogItem);
     commonWebRegisterRoute("/application/preview", CommonWebMethod::GET, handleScalePrinterPreview);
+    commonWebRegisterRoute("/application/template-export", CommonWebMethod::GET, handleScalePrinterTemplateExport);
     commonWebRegisterUploadRoute("/application/products-upload",
         static_cast<uint8_t>(ScalePrinterUploadContext::PRODUCTS));
     commonWebRegisterUploadRoute("/application/templates-upload",

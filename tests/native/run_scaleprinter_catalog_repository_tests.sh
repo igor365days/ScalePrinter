@@ -7,5 +7,5 @@ trap 'rm -f "$BIN"' EXIT HUP INT TERM
 
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic \
   "$ROOT/tests/native/scaleprinter_catalog_repository_test.cpp" \
-  -o "$BIN"
+  -lz -o "$BIN"
 "$BIN"

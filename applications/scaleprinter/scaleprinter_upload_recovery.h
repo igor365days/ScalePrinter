@@ -1,6 +1,6 @@
 #pragma once
 
-#include "scaleprinter_catalog_repository.h"
+#include "scaleprinter_template_tar_storage.h"
 
 // Recover the last committed catalogs before discarding abandoned upload data.
 // These paths are fixed APPLICATION-owned names; cleanup is bounded and does
@@ -37,10 +37,12 @@ inline bool commitCatalogImport(const char* temporaryPath,
 
 inline bool recoverInterruptedUploadFiles()
 {
-    if (!recoverProductCatalogBackup() || !recoverTemplateCatalogBackup())
+    if (!recoverProductCatalogBackup() || !recoverTemplateCatalogBackup() ||
+        !recoverInterruptedTemplateInstall())
         return false;
 
-    return commonAppFileRemove("/products.tmp") &&
+    return commonAppFileRemove("/template.tar.tmp") &&
+           commonAppFileRemove("/products.tmp") &&
            commonAppFileRemove("/templates.tmp") &&
            commonAppFileRemove("/upload.tmp");
 }

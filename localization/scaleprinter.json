@@ -223,14 +223,14 @@
       "ru": "Загрузка шаблонов этикеток"
     },
     "scaleprinter.template.upload_help": {
-      "en": "Select a template catalog in JSON format and related ZPL/image files. File names can be any names.",
-      "uk": "Виберіть каталог шаблонів у форматі JSON і пов’язані файли ZPL/зображень. Імена файлів можуть бути довільними.",
-      "ru": "Выберите каталог шаблонов в формате JSON и связанные файлы ZPL/изображений. Имена файлов могут быть любыми."
+      "en": "Upload one complete LabelEditor TAR V1 template package.",
+      "uk": "Завантажте один повний пакет шаблону LabelEditor у форматі TAR V1.",
+      "ru": "Загрузите один полный пакет шаблона LabelEditor в формате TAR V1."
     },
     "scaleprinter.template.upload": {
-      "en": "Upload selected files",
-      "uk": "Завантажити вибрані файли",
-      "ru": "Загрузить выбранные файлы"
+      "en": "Install template package",
+      "uk": "Встановити пакет шаблону",
+      "ru": "Установить пакет шаблона"
     },
     "scaleprinter.template.not_selected": {
       "en": "No template selected",
@@ -353,9 +353,9 @@
       "ru": "Настройка товаров"
     },
     "scaleprinter.settings.templates_help": {
-      "en": "Upload, create and select label templates.",
-      "uk": "Завантаження, створення та вибір шаблонів.",
-      "ru": "Загрузка, создание и выбор шаблонов."
+      "en": "Import TAR packages, export installed templates and select a template.",
+      "uk": "Імпорт TAR-пакетів, експорт встановлених шаблонів і вибір шаблону.",
+      "ru": "Импорт TAR-пакетов, экспорт установленных шаблонов и выбор шаблона."
     },
     "scaleprinter.settings.templates_action": {
       "en": "Manage templates",
@@ -388,14 +388,14 @@
       "ru": "Будут удалены все шаблоны, связанные файлы ZPL и изображения, а также сброшен выбранный шаблон."
     },
     "scaleprinter.template.builder.title": {
-      "en": "Template builder",
-      "uk": "Конструктор шаблонів",
-      "ru": "Конструктор шаблонов"
+      "en": "Legacy ZPL template import",
+      "uk": "Імпорт старих ZPL-шаблонів",
+      "ru": "Импорт старых ZPL-шаблонов"
     },
     "scaleprinter.template.builder.intro": {
-      "en": "Add ZPL files. Set dimensions in millimetres for each label. JSON is generated in the browser. PNG/JPEG images are automatically reduced to JPEG up to 32 KB to fit the controller file system.",
-      "uk": "Додайте файли ZPL. Для кожної етикетки вкажіть розміри в міліметрах. JSON буде сформовано у браузері. PNG/JPEG автоматично зменшуються до JPEG розміром не більше 32 КБ, щоб поміститися у файлову систему контролера.",
-      "ru": "Добавьте файлы ZPL. Для каждой этикетки укажите размеры в миллиметрах. JSON будет сформирован в браузере. PNG/JPEG автоматически уменьшаются до JPEG размером не более 32 КБ, чтобы поместиться в файловую систему контроллера."
+      "en": "Compatibility path for older standalone ZPL templates. It does not create or install a complete TAR V1 template. Use LabelEditor to create new packages.",
+      "uk": "Шлях сумісності для старих окремих ZPL-шаблонів. Він не створює та не встановлює повний шаблон TAR V1. Нові пакети створюйте в LabelEditor.",
+      "ru": "Путь совместимости для старых отдельных ZPL-шаблонов. Он не создаёт и не устанавливает полноценный шаблон TAR V1. Новые пакеты создавайте в LabelEditor."
     },
     "scaleprinter.template.builder.files": {
       "en": "ZPL files (multiple selection allowed)",
@@ -1052,6 +1052,11 @@
       "uk": "Вибрано",
       "ru": "Выбран"
     },
+    "scaleprinter.catalog.export_tar": {
+      "en": "Export TAR",
+      "uk": "Експортувати TAR",
+      "ru": "Экспортировать TAR"
+    },
     "scaleprinter.catalog.id_label": {
       "en": "ID: {id}",
       "uk": "ID: {id}",
@@ -1166,6 +1171,36 @@
       "en": "No file selected",
       "uk": "Файл не вибрано",
       "ru": "Файл не выбран"
+    },
+    "scaleprinter.template.file_size": {
+      "en": "Selected TAR size: {size}",
+      "uk": "Розмір вибраного TAR: {size}",
+      "ru": "Размер выбранного TAR: {size}"
+    },
+    "scaleprinter.template.free_space": {
+      "en": "Free flash space: {size}",
+      "uk": "Вільне місце у Flash: {size}",
+      "ru": "Свободное место во Flash: {size}"
+    },
+    "scaleprinter.template.capacity_ok": {
+      "en": "Estimated space requirement: {size}. Sufficient space appears available.",
+      "uk": "Орієнтовна потреба: {size}. Вільного місця попередньо достатньо.",
+      "ru": "Ориентировочная потребность: {size}. Свободного места предварительно достаточно."
+    },
+    "scaleprinter.template.capacity_low": {
+      "en": "Estimated space requirement: {size}. Not enough free space.",
+      "uk": "Орієнтовна потреба: {size}. Недостатньо вільного місця.",
+      "ru": "Ориентировочная потребность: {size}. Недостаточно свободного места."
+    },
+    "scaleprinter.template.capacity_checking": {
+      "en": "Available space will be checked by the controller.",
+      "uk": "Доступне місце буде перевірено контролером.",
+      "ru": "Доступное место будет проверено контроллером."
+    },
+    "scaleprinter.template.capacity_unavailable": {
+      "en": "Free space: unavailable",
+      "uk": "Вільне місце: недоступне",
+      "ru": "Свободное место: недоступно"
     }
   }
 }

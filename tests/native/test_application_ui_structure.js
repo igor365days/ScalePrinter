@@ -3,13 +3,22 @@ const fs = require("node:fs");
 
 const source = fs.readFileSync("applications/scaleprinter/ct_application_binding.h", "utf8");
 const settingsStart = source.indexOf("inline void appSettingsPage()");
-const settingsEnd = source.indexOf("inline void appTemplateBuilderPage()", settingsStart);
+const settingsEnd = source.indexOf("inline void appScaleProfilesPage()", settingsStart);
 const profilesStart = source.indexOf("inline void appScaleProfilesPage()");
 const mainStart = source.indexOf("inline void appWebPage()", profilesStart);
 const handlersStart = source.indexOf("static void handleScalePrinterProductsPage", mainStart);
 assert.ok(settingsStart >= 0 && settingsEnd > settingsStart);
 assert.ok(profilesStart >= 0 && mainStart > profilesStart);
 assert.ok(handlersStart > mainStart);
+assert.doesNotMatch(source, /appTemplateBuilderPage|handleScalePrinterTemplateBuilderPage|\/templates\/builder/,
+  "legacy standalone-ZPL builder must be removed from the TAR-only application");
+
+const boot = source.slice(source.indexOf("inline void appLoadConfig()"), source.indexOf("inline void appSaveConfig()"));
+assert.ok(boot.indexOf("recoverInterruptedTemplateInstall()") >= 0 &&
+  boot.indexOf("recoverInterruptedTemplateInstall()") < boot.indexOf("loadProfiles()"),
+  "interrupted template installation must be recovered before application services start");
+assert.ok(boot.includes("recoverTemplateCatalogBackup()"),
+  "catalog backup recovery must run during application boot");
 
 const settings = source.slice(settingsStart, settingsEnd);
 const profiles = source.slice(profilesStart, mainStart);
@@ -80,12 +89,11 @@ assert.ok(catalogStart >= 0,
 const catalog = source.slice(catalogStart);
 assert.ok(catalog.includes("<div class='profile-title'>"),
   "template upload section heading must use shared compact profile-title typography");
-assert.ok(catalog.includes('commonLocalizationTranslate("scaleprinter.template.storage_title")'),
-  "template storage section heading must use shared compact profile-title typography");
-assert.doesNotMatch(catalog, /<h2>/,
-  "catalog/template section headings must not use browser-default oversized H2 headings");
-assert.match(catalog, /if \(!products\) \{[\s\S]*?scaleprinter\.template\.storage_clear_help[\s\S]*?<\/section>";\s*\}\s*html \+= "<div id='catalog-list'>/,
-  "template storage markup must be wholly conditional and close before the product list");
+assert.doesNotMatch(catalog, /template-clear|storage_title|storage_clear/,
+  "unsafe full-storage cleanup must not be exposed until selective safe cleanup is implemented");
+assert.doesNotMatch(source, /strcmp\(action, "template-clear"\)/,
+  "template-clear command must not be callable through the application action API");
+
 
 
 assert.ok(catalog.includes("#catalog-list{display:block;width:100%;max-width:700px;min-width:0;margin:0 auto;box-sizing:border-box;overflow:hidden}"),
