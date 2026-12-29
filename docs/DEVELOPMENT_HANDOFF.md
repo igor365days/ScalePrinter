@@ -64,7 +64,7 @@ ScalePrinter now:
 ### Validation
 
 - LabelEditor GitHub Actions run #52485552731: PASS on SHA `4ae4906654334a179bfcd8692494b0b4609f776e`. Includes exact ZPL comparison, TAR round-trip, SHA/self-digest, unknown property preservation, tamper rejection and real Chromium canvas PNG checks.
-- LabelEditor CI artifact #18128344201 contains `58x60_standard.tar` (42,496 bytes). Independent inspection confirmed exactly three root files and all three SHA-256 values.
+- LabelEditor CI artifact #18130716086 contains `58x60_standard.tar` (41,472 bytes; SHA-256 `f83550ab2bdf029d680a5c7814514045ec448d3c7e7d7ec72730b11eb834c5e5`). Its compact JSON passport is 2,608 bytes, below the controller's 4 KiB limit. Independent inspection confirmed exactly three root files and all three SHA-256 values.
 - ScalePrinter native tests run #52486451237: PASS on SHA `b8a15bf39c9245a08c4d9b3a0b639f8ae6ffe88c`. Includes SHA known vector, valid TAR V1 install/export, member tamper rejection, forward project-schema acceptance, replacement and rollback.
 - CT integration builds PASS on older ScalePrinter SHA `21e296e6b4ee427d814ed4fa2822f31d32fc7c9a`, run #52463250058, both Classic ESP32 and ESP32-C3. These must be rerun after the latest parser/SHA changes.
 
