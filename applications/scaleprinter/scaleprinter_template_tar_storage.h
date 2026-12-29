@@ -280,12 +280,15 @@ inline bool templateTarBuildExportChunk(const TemplateRecord& record,size_t offs
         if(pathLength<=0||static_cast<size_t>(pathLength)>=sizeof(files[i].path)||
            nameLength<=0||static_cast<size_t>(nameLength)>=sizeof(files[i].name)||
            !commonAppFileSize(files[i].path,files[i].size))return false;
+        const sizeLimit=i==0?TEMPLATE_TAR_MAX_ZPL_BYTES:
+            (i==1?TEMPLATE_TAR_MAX_PNG_BYTES:TEMPLATE_TAR_MAX_JSON_BYTES);
+        if(files[i].size==0||files[i].size>sizeLimit)return false;
         files[i].headerOffset=cursor;files[i].dataOffset=cursor+512;
         files[i].paddedSize=(files[i].size+511)&~static_cast<size_t>(511);
         cursor+=512+files[i].paddedSize;
     }
     totalSize=cursor+1024;
-    if(offset>=totalSize)return false;
+    if(totalSize>TEMPLATE_TAR_MAX_ARCHIVE_BYTES||offset>=totalSize)return false;
     bytesRead=totalSize-offset<capacity?totalSize-offset:capacity;
     memset(output,0,bytesRead);
     const size_t chunkEnd=offset+bytesRead;
