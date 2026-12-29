@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "scaleprinter_catalog_repository.h"
 #include "scaleprinter_template_tar.h"
+#include "scaleprinter_template_tar_validation.h"
 
 namespace scaleprinter {
 
@@ -188,6 +189,47 @@ inline bool cleanupUnreferencedTemplateAssets()
         if (!found) return true;
         if (!commonAppFileRemove(candidate)) return false;
     }
+}
+
+
+struct TemplateStartupValidation {
+    uint8_t checked;
+    uint8_t invalid;
+};
+
+inline bool validateTemplateRecordAtStartup(const TemplateRecord& record,
+                                            void* context)
+{
+    TemplateStartupValidation* result =
+        static_cast<TemplateStartupValidation*>(context);
+    if (result == nullptr) return false;
+    if (result->checked < CATALOG_MAX_TEMPLATES) ++result->checked;
+    if (!validateStoredTemplateAssets(record) &&
+        result->invalid < CATALOG_MAX_TEMPLATES) ++result->invalid;
+    return true;
+}
+
+// One bounded, read-only pass at boot. Invalid records are isolated; the
+// registry and stored member bytes are never repaired or removed here.
+inline bool validateTemplateAssetsAtStartup()
+{
+    TemplateStartupValidation result = {};
+    size_t fileLength = 0;
+    if (!commonAppFileOpenRead(TEMPLATE_CATALOG_PATH, fileLength)) {
+        return !commonAppFileExists(TEMPLATE_CATALOG_PATH);
+    }
+    CatalogFileReader reader = {{0}, 0, 0, fileLength, false};
+    uint8_t count = 0;
+    const bool parsed = parseTemplateCatalog(
+        readCatalogByte, &reader, fileLength,
+        validateTemplateRecordAtStartup, &result, count);
+    commonAppFileClose();
+    if (!parsed || reader.failed) return false;
+    if (result.invalid != 0)
+        Serial.printf("ScalePrinter: %u of %u templates unavailable (asset validation failed).\\n",
+            static_cast<unsigned>(result.invalid),
+            static_cast<unsigned>(result.checked));
+    return true;
 }
 
 inline bool installTemplateTar(const char* archivePath)
