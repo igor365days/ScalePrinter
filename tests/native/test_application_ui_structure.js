@@ -13,6 +13,13 @@ assert.ok(handlersStart > mainStart);
 assert.doesNotMatch(source, /appTemplateBuilderPage|handleScalePrinterTemplateBuilderPage|\/templates\/builder/,
   "legacy standalone-ZPL builder must be removed from the TAR-only application");
 
+const boot = source.slice(source.indexOf("inline void appLoadConfig()"), source.indexOf("inline void appSaveConfig()"));
+assert.ok(boot.indexOf("recoverInterruptedTemplateInstall()") >= 0 &&
+  boot.indexOf("recoverInterruptedTemplateInstall()") < boot.indexOf("loadProfiles()"),
+  "interrupted template installation must be recovered before application services start");
+assert.ok(boot.includes("recoverTemplateCatalogBackup()"),
+  "catalog backup recovery must run during application boot");
+
 const settings = source.slice(settingsStart, settingsEnd);
 const profiles = source.slice(profilesStart, mainStart);
 const main = source.slice(mainStart, handlersStart);
