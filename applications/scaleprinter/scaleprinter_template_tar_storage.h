@@ -423,7 +423,8 @@ inline bool templateTarExportChunkById(const char* id,size_t offset,uint8_t* out
     const bool parsed=parseTemplateCatalog(readCatalogByte,&reader,fileLength,
         captureTemplateTarExportRecord,&lookup,count);
     commonAppFileClose();
-    if(!parsed||reader.failed||!lookup.found)return false;
+    if(!parsed||reader.failed||!lookup.found||
+       !validateStoredTemplateAssets(lookup.record))return false;
     return templateTarBuildExportChunk(lookup.record,offset,output,capacity,total,bytesRead);
 }
 
