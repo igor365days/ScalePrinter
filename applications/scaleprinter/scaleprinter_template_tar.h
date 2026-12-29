@@ -722,7 +722,8 @@ inline bool templateTarValidateZpl(TemplateTarReadAt readAt, void* context,
         strstr(productHeader,ll)&&strstr(workingHeader,"^CI33")&&
         strstr(workingHeader,pw)&&strstr(workingHeader,ll);
     *productHeaderEnd=savedProductHeaderEnd;*workingHeaderEnd=savedWorkingHeaderEnd;
-    return headersValid;
+    return headersValid&&strstr(product,"^TBN")!=nullptr&&
+           strstr(working,"^TBN")!=nullptr&&strstr(working,"^BEN")!=nullptr;
 }
 
 inline bool templateTarValidate(TemplateTarReadAt readAt, void* context,
