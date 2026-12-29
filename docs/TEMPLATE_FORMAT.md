@@ -88,3 +88,21 @@ The shared contract is normative. ScalePrinter implementation is under PR #28. N
 ## Firmware PNG validation boundary
 
 The ScalePrinter importer checks PNG signature, IHDR dimensions, chunk bounds/order needed for the preview, IDAT/IEND presence, CRC for each chunk and absence of trailing bytes. It does not inflate IDAT in firmware. LabelEditor CI separately exercises the real browser canvas, validates all PNG CRCs and inflates IDAT to verify the generated image scanlines. PNG remains preview-only and is never part of the print path.
+
+
+## Planned next simplification — single-format storage and cleanup (agreed plan, not yet implemented)
+
+The intended product policy is to support **TAR V1 as the only installed template format**. The current branch still contains legacy standalone-ZPL compatibility; that code is not yet removed. A follow-up implementation must:
+
+- Remove legacy standalone-ZPL import, storage, selection and print compatibility. Do not silently migrate legacy records. Existing legacy templates will cease to be supported after this transition; any required templates must be recreated/exported as TAR V1 from LabelEditor.
+- Keep /templates.json as the single ScalePrinter-owned installed-template registry. It is updated automatically on successful install, replacement and removal; users never maintain it manually.
+- At controller startup (power-on or any ESP32 restart), perform one bounded consistency check for each registered TAR V1 template: verify that its .zpl, .png and .json files all exist, are readable, have matching technical names/identity, and pass the applicable integrity checks. A missing or damaged member makes that template incomplete; it must not be offered as a working template. Other complete templates remain available. Do not fabricate or rewrite missing assets.
+- Provide an explicit user-invoked full storage cleanup. It compares /templates/ with /templates.json, retains only complete, valid, registered TAR V1 sets, and removes orphaned, obsolete and temporary files. Startup checking is not a destructive full cleanup. If the registry cannot be read or safely updated, cleanup must stop without deleting template files.
+- Keep interrupted add/replace/remove handling deliberately small: stage new files, verify them, switch the registry safely, then remove obsolete files. Deletion updates the registry before deleting assets. Use the existing recovery mechanism and CT storage APIs; avoid a large operation-state protocol. After power loss/restart, the old or new complete template set must remain usable; mixed sets must never be exposed.
+- Protect /templates.json itself against interrupted writes using a supported safe-write/backup mechanism. Recovery must be idempotent and bounded-memory.
+- Keep the original three asset byte streams unchanged. ScalePrinter may validate but must not repair or regenerate ZPL, PNG or JSON.
+- In the JSON passport, introduce independent package-format and project-schema version identifiers in the agreed next schema revision. Reject unsupported package versions; handle unknown editor-owned JSON properties by preserving the original JSON bytes unchanged.
+- Define validation outcomes as fatal installation errors versus non-fatal compatibility warnings. Warnings never authorize modification of source files.
+- Add SHA-256 integrity values for the three members in the next contract revision (or a clearly defined package integrity manifest location) and verify them on import/export where the format contract makes them available.
+
+This section records agreed direction only. It does not claim that legacy removal, full cleanup, startup completeness checking, SHA-256 member integrity or the revised version fields are implemented. Before coding, reconcile this plan with the current parser, catalog model, storage transaction and CT file APIs; update both repository contracts together and add power-cut/restart tests for add, replace, remove, registry-write failure and cleanup failure.
