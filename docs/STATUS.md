@@ -158,6 +158,19 @@ Live GitHub check on 2026-12-29: main HEAD is 83eb2032fd63274cd1ca3a8b15fc820482
 
 ## Remaining TAR V1 work
 
-The final shared contract is normative and synchronized byte-for-byte in both repositories. It includes separate package/project versions, SHA-256 for all three members, JSON self-digest masking, fatal package incompatibility versus forward-compatible project-schema handling, preservation of original member bytes, and safe storage/recovery requirements.
+The final shared contract is normative and synchronized in ScalePrinter and LabelEditor. It specifies the three-member TAR V1 package, version compatibility, SHA-256 member integrity and JSON self-digest masking, byte-preserving storage/export, safe installation/recovery and explicit cleanup.
 
-The implementation passes exact-head native tests and both CT integration builds plus complete packaging on `9d535dddf5760a7e3aca12ec345895904b963f05`. Remaining work is listed in the active TAR V1 section: power-loss/fault-injection coverage, cleanup pruning of invalid registered entries with safe registry-first commit, and physical HPRT HD600 end-to-end acceptance. Do not mark TAR V1 physically accepted based on CI.
+ScalePrinter PR #28 now implements:
+- TAR V1-only upload and installation; staged ZPL/PNG/JSON writes with install journal and registry transaction.
+- Read-only startup validation and validation before listing, selection, printing and export.
+- Explicit selective cleanup of orphan assets and invalid registered entries. Each invalid record is removed from the committed registry before its now-unreferenced assets are deleted; the operation is repeatable after interruption.
+- LittleFS capacity display on the template page: selected TAR size, current free bytes and a conservative peak-space estimate, localized EN/UK/RU.
+- Capacity checks before accepting the TAR upload and again after upload, before extracting members. The install check reserves the archive size plus 4 KiB metadata headroom; because total extracted member bytes cannot exceed the TAR size, this is a conservative bound.
+
+Validation:
+- Earlier exact SHA `1c6ff99fbc8f25a67881c867b06db931fc75ab79`: native tests PASS; Classic ESP32, ESP32-C3 and complete package PASS (run #52508716518).
+- Capacity UI native tests: run #52514219063 PASS on SHA `f24b7ef5c17f1a253a55c78dae3f9e51d5b454be`.
+- Capacity UI integration run #52514219084 is pending/completing; verify both targets and package on the final documentation/source SHA before declaring CI complete.
+- Physical HPRT HD600 workflow remains pending: import TAR, reboot/persistence, two manual-weight prints with different products, scale-driven print, and export/member-byte comparison. CI does not establish printer output correctness.
+
+Do not merge PR #28 or LabelEditor PR #1 until physical acceptance is complete and the user authorizes merging.
