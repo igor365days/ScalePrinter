@@ -150,6 +150,46 @@ inline bool templateTarRemovePreviousAssets(const TemplateRecord& previous)
     return ok;
 }
 
+struct TemplateCleanupLookup {
+    bool catalogValidated;
+};
+
+inline bool templateCleanupCandidate(const char* entryPath,
+                                     bool isDirectory,
+                                     void* context)
+{
+    TemplateCleanupLookup* lookup =
+        static_cast<TemplateCleanupLookup*>(context);
+    if (lookup == nullptr || !lookup->catalogValidated || isDirectory ||
+        entryPath == nullptr) return false;
+    static const char prefix[] = "/templates/";
+    if (strncmp(entryPath, prefix, sizeof(prefix) - 1) != 0) return false;
+    const char* filename = entryPath + sizeof(prefix) - 1;
+    if (filename[0] == '\\0' || strchr(filename, '/') != nullptr) return false;
+    // A valid catalog is the authority. If parsing fails while checking a
+    // reference, templateAssetReferenced() fails closed and retains the file.
+    return !templateAssetReferenced(filename);
+}
+
+// Explicit, selective cleanup. Never runs at boot and never removes a file
+// referenced by a readable, structurally valid template catalog.
+inline bool cleanupUnreferencedTemplateAssets()
+{
+    if (!commonAppFileExists(TEMPLATE_CATALOG_PATH) ||
+        !validateTemplateCatalogFile(TEMPLATE_CATALOG_PATH) ||
+        !commonAppFileMakeDirectory("/templates")) return false;
+    TemplateCleanupLookup lookup = {true};
+    while (true) {
+        char candidate[64] = {};
+        bool found = false;
+        if (!commonAppFileFindDirectoryEntry(
+                "/templates", templateCleanupCandidate, &lookup,
+                candidate, sizeof(candidate), found)) return false;
+        if (!found) return true;
+        if (!commonAppFileRemove(candidate)) return false;
+    }
+}
+
 inline bool installTemplateTar(const char* archivePath)
 {
     if(archivePath==nullptr||!recoverInterruptedTemplateInstall()||
