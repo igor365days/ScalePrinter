@@ -113,6 +113,11 @@ static std::string makeJson(const std::string& print,const std::vector<uint8_t>&
     replaceDigest(json,"json",digestHex(reinterpret_cast<const uint8_t*>(json.data()),json.size()));
     return json;
 }
+static void testSha256(){
+    const char abc[]="abc";
+    assert(digestHex(reinterpret_cast<const uint8_t*>(abc),3)==
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+}
 static std::vector<uint8_t> makeArchive(){
     std::vector<uint8_t> tar;const std::string print=zpl();const std::vector<uint8_t> png=makePng(464,480);
     const std::string json=makeJson(print,png);
@@ -122,6 +127,7 @@ static std::vector<uint8_t> makeArchive(){
     tar.resize(tar.size()+1024,0);return tar;
 }
 int main(){
+    testSha256();
     std::vector<uint8_t> archive=makeArchive();ArchiveReader reader={&archive};
     TemplateTarInfo info={};
     uint8_t h[512];char memberName[64];size_t memberSize=0;
