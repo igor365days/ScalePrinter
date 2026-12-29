@@ -1052,6 +1052,11 @@
       "uk": "Вибрано",
       "ru": "Выбран"
     },
+    "scaleprinter.catalog.export_tar": {
+      "en": "Export TAR",
+      "uk": "Експортувати TAR",
+      "ru": "Экспортировать TAR"
+    },
     "scaleprinter.catalog.id_label": {
       "en": "ID: {id}",
       "uk": "ID: {id}",
