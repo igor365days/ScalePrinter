@@ -1,6 +1,6 @@
 # ScalePrinter — current project status
 
-Updated: 2026-12-28. GitHub is authoritative. This document describes the current operational state; historical development notes belong in Git history or explicitly labeled historical sections.
+Updated: 2026-12-29. GitHub is authoritative. This document describes the current operational state; historical development notes belong in Git history or explicitly labeled historical sections.
 
 ## Current state
 
@@ -52,6 +52,31 @@ Updated: 2026-12-28. GitHub is authoritative. This document describes the curren
 - Worker-side protocol deadlines remain bounded and diagnostic; they do not block the button.
 - User confirmed physical operation on both boards.
 
+## Label template TAR V1 transition — active implementation
+
+The shared versioned contract is normative in docs/TEMPLATE_FORMAT.md and is aligned with igor365days/LabelEditor/docs/TEMPLATE_FORMAT.md.
+
+- Agreed contract: one ustar archive with exactly <name>.zpl, <name>.png, <name>.json at archive root. templates.json remains a separate ScalePrinter-owned catalog at the existing /templates.json path.
+- JSON passport separates metadata, the exact FN1–FN6 field descriptions, and editor.objects; it carries physical dimensions, DPI and dot dimensions. The editor layout is the recovery/editing source; PNG is preview-only.
+- One ZPL member contains PRODUCT_NAME.ZPL (FN1) and WORKING.ZPL (FN2–FN6 plus graphics). The existing HPRT HD600 transport, TCP 9100, three-session exchange, form transfer order and print command remain unchanged.
+- New TAR installs validate archive structure, names, checksums, sizes, padding, JSON/UTF-8, PNG structure/CRCs/dimensions and ZPL form/field ownership. TAR and assets are streamed with bounded buffers.
+- Installation stages three assets, records a recovery journal, atomically upserts the existing catalog by stable metadata.name, and cleans old assets only after commit and only when unreferenced. Interrupted installs are reconciled at startup.
+- Existing legacy catalog entries and their ZPL assets remain usable. No automatic migration is performed. The legacy standalone-ZPL builder is marked as compatibility-only.
+- Installed TAR V1 templates can be exported from the catalog UI and reopened in LabelEditor. Legacy records without a passport are not offered as TAR exports.
+- TemplateRecord remains the single catalog model; it gained an optional manifest asset field. Existing /templates.json path and old record compatibility are retained.
+
+**Active source branches / review state (2026-12-29):**
+- ScalePrinter PR #28, branch feature/tar-v1-contract, based on main SHA 83eb2032fd63274cd1ca3a8b15fc820482ea9a68; current branch SHA ce6742bd428bd51347940fb797a12f6a799f5600.
+- LabelEditor PR #1, branch feature/tar-v1-contract, based on LabelEditor main SHA e9022774b6dacd7e5fdd6d7fa787be1a82d15c55; current branch SHA bd539fedb4c3537e0b7a5dc093bac7998e96371f.
+- CT was not changed; live CT main remains 8d0995d7108277168d22055625404622bf6c6536.
+
+**Automated validation:**
+- ScalePrinter native suite: PASS on exact SHA ce6742bd428bd51347940fb797a12f6a799f5600, run #52462696977. Includes TAR parser negatives, JSON passport validation, catalog upsert, streamed TAR export, install/export round-trip, replacement and catalog-commit rollback, and interrupted-install recovery.
+- LabelEditor tests: PASS on exact SHA bd539fedb4c3537e0b7a5dc093bac7998e96371f, run #52462253442. Includes TAR generation/restore, passport checks, PNG signature/dimensions and ZPL form semantics.
+- CT + APPLICATION integration builds for Classic ESP32 and ESP32-C3 are still running on ScalePrinter SHA ce6742bd428bd51347940fb797a12f6a799f5600; do not report firmware compile PASS until both jobs finish.
+- No TAR V1 printer hardware acceptance has been performed yet. A successful build does not verify label output; test the exported/installed template on the HPRT HD600 before treating the new template format as physically accepted.
+- No firmware delivery package or release was created for this feature branch.
+
 ## Architecture boundary
 
 Hardware → CT (COMMON) → APPLICATION.
@@ -90,4 +115,4 @@ Verified against GitHub on 2026-12-28:
 - **`main` is the authoritative current development state and the starting point for all further development.** Create new feature/fix branches from `main`, or work directly on `main` only when the task explicitly calls for it. `develop` currently mirrors the same file tree, but is not the source-of-truth branch and must not be treated as the default starting point. Do not reset or force-push either branch.
 - Earlier fixed ahead counts, old branch-tip SHAs, and the isolated `21f570a...` note are historical only. Use the live GitHub compare, not copied counts, to establish the current relationship.
 
-Live GitHub check on 2026-12-28: no open ScalePrinter pull requests. `main` HEAD is `c7957a2e9e380b977c7330e8848ecba2c7e1fafe`. `develop` is ahead of `main`, 0 behind, and has no file differences in the live compare; its additional commits do not make it authoritative. A live inventory of remaining remote branches is maintained in [BRANCH_INVENTORY.md](BRANCH_INVENTORY.md). Branch cleanup is not complete: no remote branch deletions have been performed. Preserve branches with unique commits or release provenance until their content is accounted for. Never merge an old diverged branch wholesale merely to clean it up.
+Live GitHub check on 2026-12-29: main HEAD is 83eb2032fd63274cd1ca3a8b15fc820482ea9a68. feature/tar-v1-contract is based directly on this main and is under PR #28; do not merge it until both target builds and review are complete. develop is 35 commits ahead, 0 behind, and remains content-synchronized with main; it is not the authoritative starting branch. The branch inventory records the active TAR V1 branch and PR. Branch cleanup is not complete: no remote branch deletions have been performed.
