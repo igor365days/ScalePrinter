@@ -26,24 +26,6 @@ inline bool templateStoredAssetReadAt(void* context, size_t offset,
            actual == reader->size && bytesRead == length;
 }
 
-inline bool templateStoredAssetOpen(const char* filename,
-                                    TemplateStoredAssetReader& reader,
-                                    size_t maximum)
-{
-    if (filename == nullptr || filename[0] == '\0' ||
-        strchr(filename, '/') != nullptr || strchr(filename, '\\') != nullptr)
-        return false;
-    char path[80];
-    const int length = snprintf(path, sizeof(path), "/templates/%s", filename);
-    if (length <= 0 || static_cast<size_t>(length) >= sizeof(path)) return false;
-    size_t size = 0;
-    if (!commonAppFileSize(path, size) || size == 0 || size > maximum) return false;
-    reader.path = path;
-    reader.size = size;
-    // The path is copied into caller-owned storage by the wrapper below.
-    return true;
-}
-
 struct TemplateStoredAssetSet {
     char paths[3][80];
     size_t sizes[3];
