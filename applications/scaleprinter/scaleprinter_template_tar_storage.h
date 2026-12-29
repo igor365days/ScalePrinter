@@ -165,7 +165,7 @@ inline bool templateCleanupCandidate(const char* entryPath,
     static const char prefix[] = "/templates/";
     if (strncmp(entryPath, prefix, sizeof(prefix) - 1) != 0) return false;
     const char* filename = entryPath + sizeof(prefix) - 1;
-    if (filename[0] == '\\0' || strchr(filename, '/') != nullptr) return false;
+    if (filename[0] == '\0' || strchr(filename, '/') != nullptr) return false;
     // A valid catalog is the authority. If parsing fails while checking a
     // reference, templateAssetReferenced() fails closed and retains the file.
     return !templateAssetReferenced(filename);
