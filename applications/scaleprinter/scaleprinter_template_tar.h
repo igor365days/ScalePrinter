@@ -527,7 +527,9 @@ inline bool templateTarValidUtf8(const uint8_t* bytes,size_t length)
         const uint8_t c=bytes[i++];
         if(c<=0x7F)continue;
         if(c>=0xC2&&c<=0xDF){
-            if(i>=length||(bytes[i]&0xC0)!=0x80)return false;++i;continue;
+            if(i>=length||(bytes[i]&0xC0)!=0x80)return false;
+            ++i;
+            continue;
         }
         if(c>=0xE0&&c<=0xEF){
             if(i+1>=length)return false;
