@@ -25,6 +25,13 @@ inline void appLoadConfig()
         Serial.println("ScalePrinter: LittleFS initialization failed.");
         return;
     }
+    // Resolve an interrupted TAR installation before COMMON starts web services.
+    // A malformed journal or unreadable catalog is fail-closed: leave staged data
+    // untouched for diagnosis rather than exposing a partially committed install.
+    if (!scaleprinter::recoverInterruptedTemplateInstall() ||
+        !scaleprinter::recoverTemplateCatalogBackup()) {
+        Serial.println("ScalePrinter: template storage recovery failed; template writes are blocked.");
+    }
     scaleprinter::loadProfiles();
 }
 
