@@ -16,7 +16,7 @@ Use `main` as the starting point for ordinary work. Do not reset or force-push e
 ## Active feature branch — preserve
 
 - feature/tar-v1-contract: 81 commits ahead, 0 behind ScalePrinter main at the 2026-12-29 compare; PR #28 is open. It is the active implementation branch for the agreed LabelEditor ↔ ScalePrinter TAR V1 contract. It contains the normative ScalePrinter contract, bounded TAR parser, streaming install/export, catalog upsert/recovery, UI integration and native tests. Do not delete or merge until both target integration builds, review and physical printer validation are resolved.
-- Matching LabelEditor work is in igor365days/LabelEditor branch feature/tar-v1-contract, PR #1. Its current contract and implementation SHA is bd539fedb4c3537e0b7a5dc093bac7998e96371f.
+- Matching LabelEditor work is in igor365days/LabelEditor branch feature/tar-v1-contract, PR #1. Its current contract and implementation SHA is 048fbdd0cc2095eb7948cd22b36101ba7c49c8ac.
 
 ## Remote branch classification
 
