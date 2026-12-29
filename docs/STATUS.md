@@ -170,7 +170,8 @@ ScalePrinter PR #28 now implements:
 Validation:
 - Earlier exact SHA `1c6ff99fbc8f25a67881c867b06db931fc75ab79`: native tests PASS; Classic ESP32, ESP32-C3 and complete package PASS (run #52508716518).
 - Capacity UI native tests: run #52514219063 PASS on SHA `f24b7ef5c17f1a253a55c78dae3f9e51d5b454be`.
-- Capacity UI integration run #52514219084 is pending/completing; verify both targets and package on the final documentation/source SHA before declaring CI complete.
+- Final two-target integration and delivery package: run #52514344414 PASS on application SHA `8733337251fab68594a6a90063f8eaa092d2c30b`; Classic ESP32, ESP32-C3 and package jobs all PASS. Native tests: run #52514344603 PASS on the same SHA.
+- Complete artifact #18140344950 independently downloaded and inspected. It contains both OTA application images, exact CT+APPLICATION SOURCE ZIP, `manifest.json` and `SHA256SUMS`; all listed SHA-256 checksums verified locally. CT SHA `424992997021c469abf6f277c0cf611f86375e79`; APPLICATION SHA `8733337251fab68594a6a90063f8eaa092d2c30b`. Build type is `pull_request` (development test build, not release).
 - Physical HPRT HD600 workflow remains pending: import TAR, reboot/persistence, two manual-weight prints with different products, scale-driven print, and export/member-byte comparison. CI does not establish printer output correctness.
 
 Do not merge PR #28 or LabelEditor PR #1 until physical acceptance is complete and the user authorizes merging.
