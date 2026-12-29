@@ -202,7 +202,7 @@ inline bool installTemplateTar(const char* archivePath)
     memcpy(record.id,info.id,strlen(info.id)+1);
     memcpy(record.name,info.displayName,strlen(info.displayName)+1);
     memcpy(record.description,info.description,strlen(info.description)+1);
-    record.width=info.widthDots;record.height=info.heightDots;
+    record.width=info.widthMm;record.height=info.heightMm;
     memcpy(record.file,zplName,strlen(zplName)+1);
     memcpy(record.preview,pngName,strlen(pngName)+1);
     memcpy(record.manifest,jsonName,strlen(jsonName)+1);
