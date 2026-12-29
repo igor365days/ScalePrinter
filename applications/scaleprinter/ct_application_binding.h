@@ -754,7 +754,7 @@ inline bool scalePrinterHandleWebActionCommand(const char* action, const char* p
         identifier[payloadLength] = '\0';
         if (strcmp(action, "product-select") == 0)
             return scaleprinter::selectProductById(identifier);
-        return scaleprinter::selectTemplateById(identifier);
+        if (!scaleprinter::validateTemplateAssetsById(identifier)) return false;\n        return scaleprinter::selectTemplateById(identifier);
     }
 
     if (!scaleprinter::profileSetLoaded ||
